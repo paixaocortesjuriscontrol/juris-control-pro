@@ -1,19 +1,14 @@
 # Cartões do Painel de Controle mais rápidos
 
 ## O que o banco mostrou (conferido)
-- Os índices que o Painel usa já existem: tarefas por data, coordenação, modelo e situação, e comentários por tarefa. Um índice novo não acelera essas buscas.
-- A busca mais pesada do sistema inteiro é a que o Painel faz para saber quais tarefas têm comentário: 10.176 chamadas, média de 0,54 s e pico de 3,2 s. A causa não é falta de índice: a regra de acesso confere a permissão de cada comentário, um por um (`can_comment_tarefa`).
-- A busca de modelos de tarefa por período (cor dos modelos) leva em média 0,79 s, também por causa da regra de acesso de cada tarefa.
-- Os cartões só mostram o número final quando todas as partes da agenda do mês chegam, e essas buscas pesadas disputam o banco ao mesmo tempo.
+- Os cartões contam os itens da agenda do mês. Essa busca já é rápida: média de 0,15 s por parte (`get_agenda_escritorio` e `get_agenda_pessoal`), e os índices que ela usa já existem. Um índice novo não traria ganho.
+- O Painel ainda dispara `get_painel_totais` enquanto a agenda carrega, mas o resultado não aparece mais nos cartões, porque foi desligado quando os cartões passaram a seguir a lista. Uma busca desse tipo leva em média 2,3 s, com pico de 7,9 s, e ocupa o banco à toa justamente nessa hora. Vou confirmar que é essa a função antes de mexer.
 
-## O que fazer (sem mudar nenhum resultado)
-1. **Comentários**: trocar a conferência linha por linha por uma única conferência por busca, usando a mesma regra de quem pode ver a tarefa que a agenda já usa (`_agenda_tarefas_visiveis`). Quem vê a tarefa continua vendo os comentários, e quem não vê continua sem ver.
-2. **Cor dos modelos**: aplicar o mesmo ajuste na busca `modelos_tarefas_periodo`.
-3. **Comparação obrigatória**: rodar as buscas antiga e nova com 3 usuários de perfis diferentes (Dr. Jhonatan, Geovana Farias e um admin) e confirmar que os resultados são idênticos antes de trocar. Medir o tempo antes e depois.
-4. Se depois disso os cartões ainda demorarem, o passo seguinte é a contagem pronta no banco com os mesmos filtros da lista (proposta anterior), em outra etapa.
+## O que fazer (sem mudar nenhum número)
+1. Parar de chamar `get_painel_totais` no Painel, porque o resultado não é usado. Os cartões continuam contando exatamente a lista.
+2. Medir antes e depois, com o Dr. Jhonatan e a Geovana Farias na visão Escritório: o tempo até os cartões perderem o "…" e o número final de cada cartão, que precisa ser igual.
+3. Se ainda ficar lento, analisar a busca de cada parte da agenda (EXPLAIN) e só então criar um índice específico, se o plano de execução apontar falta de um.
 
 ## Detalhes técnicos
-- Migração: nova função `comentarios_tarefas_resumo(p_ids uuid[])` (STABLE, SECURITY DEFINER, search_path=public) que retorna tarefa_id, created_at, autor_id e is_cobranca apenas das tarefas em `_agenda_tarefas_visiveis(auth.uid())`. A política da tabela não muda, então as outras telas continuam iguais.
-- Frontend: o indicador de comentários do Painel chama a função em lotes, no lugar do `select ... in(tarefa_id)`.
-- `modelos_tarefas_periodo`: mesma junção com `_agenda_tarefas_visiveis`, mantendo a assinatura.
-- Registrar no AGENTS.md: os resumos do Painel usam uma conferência de visibilidade por busca, nunca uma regra por linha.
+- `src/pages/PainelControle.tsx`: remover `usePainelTotais(...)` e `semFiltrosExtras`, e manter `totalCard` só com `n` e o indicador "…".
+- Nenhuma mudança no banco nesta etapa.
