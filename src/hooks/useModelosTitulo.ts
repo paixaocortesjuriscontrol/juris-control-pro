@@ -71,3 +71,25 @@ export function useDeleteModeloTitulo() {
     onError: (e: any) => toast.error("Erro: " + (e?.message ?? e)),
   });
 }
+/** Remove (desativa) vários modelos; tarefas já criadas não são alteradas. */
+export function useDeleteModelosTitulo() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (ids: string[]) => {
+      let removidos = 0;
+      for (let i = 0; i < ids.length; i += 200) {
+        const lote = ids.slice(i, i + 200);
+        const { data, error } = await supabase.from("modelos_titulo_coordenacao").update({ ativo: false }).in("id", lote).select("id");
+        if (error) throw error;
+        removidos += data?.length ?? 0;
+      }
+      return { removidos, total: ids.length };
+    },
+    onSuccess: async ({ removidos, total }) => {
+      await qc.invalidateQueries({ queryKey: KEY });
+      if (removidos < total) toast.warning(`${removidos} de ${total} modelos removidos; os demais não puderam ser removidos.`);
+      else toast.success(`${removidos} modelo(s) removido(s)`);
+    },
+    onError: (e: any) => toast.error("Erro: " + (e?.message ?? e)),
+  });
+}

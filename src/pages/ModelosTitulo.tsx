@@ -9,7 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Plus, Trash2, Save, X } from "lucide-react";
-import { useModelosTitulo, useSaveModeloTitulo, useDeleteModeloTitulo, type TipoModelo, type ModeloTitulo } from "@/hooks/useModelosTitulo";
+import { useModelosTitulo, useSaveModeloTitulo, useDeleteModelosTitulo, type TipoModelo, type ModeloTitulo } from "@/hooks/useModelosTitulo";
 import { useUserRole } from "@/hooks/useUserRole";
 import { useCoordenacoesDoUsuario } from "@/hooks/useCoordenacoesDoUsuario";
 import { useEffect } from "react";
@@ -17,6 +17,8 @@ import { PadroesModeloEditor } from "@/components/modelos/PadroesModeloEditor";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { Checkbox } from "@/components/ui/checkbox";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { PeoplePicker } from "@/components/shared/PeoplePicker";
 
 const TIPOS: { value: TipoModelo; label: string }[] = [
@@ -47,7 +49,11 @@ export default function ModelosTitulo() {
     coordenacao_id: coordId && coordId !== "__all__" ? coordId : undefined,
   });
   const salvar = useSaveModeloTitulo();
-  const remover = useDeleteModeloTitulo();
+  const remover = useDeleteModelosTitulo();
+  const [selecionados, setSelecionados] = useState<Set<string>>(new Set());
+  const [confirmar, setConfirmar] = useState<string[] | null>(null);
+  useEffect(() => { setSelecionados(new Set()); }, [tipo, coordId]);
+  const alternar = (id: string) => setSelecionados((s) => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
   const { data: checklists = [] } = useQuery({
     queryKey: ["checklist-modelos-ativos"],
     queryFn: async () => ((await (supabase as any).from("checklist_modelos").select("id,nome").eq("ativo", true).order("nome")).data || []),
@@ -225,26 +231,49 @@ export default function ModelosTitulo() {
                 <p className="text-sm text-muted-foreground">Nenhum modelo de {t.label.toLowerCase()} cadastrado.</p>
               ) : (
                 <Card>
-                  <CardHeader className="pb-2 flex flex-row items-center gap-2">
+                  <CardHeader className="pb-2 flex flex-row flex-wrap items-center gap-2 space-y-0">
                     <CardTitle className="text-base">{t.label}</CardTitle>
                     <Badge variant="secondary">{modelosPorTipo.get(t.value)?.length}</Badge>
+                    {(() => {
+                      const visiveis = (modelosPorTipo.get(t.value) ?? []).slice(0, limite).filter((m) => podeEditar(m.coordenacao_id));
+                      if (!visiveis.length) return null;
+                      const todos = visiveis.every((m) => selecionados.has(m.id));
+                      return (
+                        <div className="ml-auto flex items-center gap-3">
+                          <label className="flex items-center gap-2 text-sm cursor-pointer">
+                            <Checkbox checked={todos} onCheckedChange={(v) => setSelecionados(v ? new Set(visiveis.map((m) => m.id)) : new Set())} />
+                            Selecionar todos
+                          </label>
+                          {selecionados.size > 0 && <span className="text-sm text-muted-foreground">{selecionados.size} selecionado(s)</span>}
+                          <Button size="sm" variant="destructive" disabled={!selecionados.size || remover.isPending}
+                            onClick={() => setConfirmar([...selecionados])}>
+                            <Trash2 className="h-3.5 w-3.5 mr-1" /> Excluir selecionados
+                          </Button>
+                        </div>
+                      );
+                    })()}
                   </CardHeader>
                   <CardContent className="grid gap-2">
                     {tipo === t.value && modelosPorTipo.get(t.value)?.slice(0, limite).map((m) => (
                       <div key={m.id} className="flex items-start justify-between border rounded p-2 gap-2"
                         style={(m.padroes as any)?.cor ? { borderLeft: `4px solid ${(m.padroes as any).cor}` } : undefined}>
-                        <div className="min-w-0">
+                        <div className="min-w-0 flex items-start gap-2">
+                          {podeEditar(m.coordenacao_id) && (
+                            <Checkbox className="mt-0.5" checked={selecionados.has(m.id)} onCheckedChange={() => alternar(m.id)} aria-label={`Selecionar ${m.nome}`} />
+                          )}
+                          <div className="min-w-0">
                           <div className="font-medium text-sm truncate">
                             {m.nome}
                             {(m.padroes as any)?.checklist_modelo_id && <Badge variant="outline" className="ml-2 text-[10px]">Checklist</Badge>}
                           </div>
                           <div className="text-xs text-muted-foreground truncate">{m.titulo}</div>
                           {m.descricao && <div className="text-xs text-muted-foreground mt-1 line-clamp-2">{m.descricao}</div>}
+                          </div>
                         </div>
                         {podeEditar(m.coordenacao_id) && (
                           <div className="flex gap-1 flex-shrink-0">
                             <Button size="sm" variant="ghost" onClick={() => setEditando(m)}>Editar</Button>
-                            <Button size="sm" variant="ghost" onClick={() => remover.mutate(m.id)}>
+                            <Button size="sm" variant="ghost" onClick={() => setConfirmar([m.id])}>
                               <Trash2 className="h-3.5 w-3.5 text-destructive" />
                             </Button>
                           </div>
@@ -262,6 +291,22 @@ export default function ModelosTitulo() {
             </TabsContent>
           ))}
         </Tabs>
+        <AlertDialog open={!!confirmar} onOpenChange={(o) => !o && setConfirmar(null)}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Excluir {confirmar?.length ?? 0} modelo(s)?</AlertDialogTitle>
+              <AlertDialogDescription>Os modelos serão removidos. As tarefas já criadas não serão alteradas.</AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancelar</AlertDialogCancel>
+              <AlertDialogAction onClick={async () => {
+                const ids = confirmar ?? []; setConfirmar(null);
+                await remover.mutateAsync(ids).catch(() => {});
+                setSelecionados((s) => { const n = new Set(s); ids.forEach((i) => n.delete(i)); return n; });
+              }}>Excluir</AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </div>
     </MainLayout>
   );
