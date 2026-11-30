@@ -3465,6 +3465,7 @@ export default function PainelControle() {
             <div>
             <ListaAtividadesView
               embedded
+              onItemClick={handleItemClick}
               onRequestNovo={() => { setSelectedItem(null); setViewMode("agenda"); setNovoItemData(null); setNovoItemTipo("tarefa"); }}
               externalItems={comDataPublicacao(itensListaVisiveis)}
               externalLoading={
