@@ -58,5 +58,5 @@
 - Painel model colors via `modelos_tarefas_periodo`.
 - Workflow next steps inherit prior step notes.
 - Projuris duplicate checks pair TAR code with same coordination and process; each base restarts TAR numbering.
-- Process links (apensos, agravos, cumprimentos) live in `processos_vinculos` (origin = principal, unique pair, audited by trigger into `processos_vinculos_auditoria`); each linked case keeps its own process record so data and access stay separate.
-- New activities accept item-only tags via `EtiquetaPicker` local mode, saved with `aplicarEtiquetasNovoItem` after insert; they never touch the process tags.
+- Process links: `processos_vinculos` (origin=principal, unique pair, trigger-audited); linked cases keep own records.
+- New-activity tags: `EtiquetaPicker` local mode + `aplicarEtiquetasNovoItem`; never touch process tags.
