@@ -123,8 +123,8 @@ export function usePessoasEmLoteItens(
     staleTime: 30 * 1000,
     queryFn: async (): Promise<LoteItem[]> => {
       const { inicio, fim, tipos } = filtros;
-      const inicioTs = `${inicio}T00:00:00`;
-      const fimTs = `${fim}T23:59:59`;
+      const inicioTs = `${inicio}T00:00:00-03:00`;
+      const fimTs = `${fim}T23:59:59.999-03:00`;
 
       // Escopo de coordenação: seleção explícita ou, para não-admin, as suas.
       const escopo = filtros.coordenacaoIds.length
@@ -178,8 +178,8 @@ export function usePessoasEmLoteItens(
             .select(
               "id, titulo, tipo_audiencia, status, data_audiencia, processo_id, processo_numero, coordenacao_id, observacoes, modalidade",
             )
-            .gte("data_audiencia", inicio)
-            .lte("data_audiencia", fim)
+            .gte("data_audiencia", inicioTs)
+            .lte("data_audiencia", fimTs)
             .order("data_audiencia", { ascending: true })
             .limit(5000);
           if (escopo) q = q.in("coordenacao_id", escopo);
