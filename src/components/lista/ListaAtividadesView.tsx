@@ -54,6 +54,10 @@ import { AtividadeBadge } from "@/components/comum/AtividadeBadge";
 import { ComentarioBadge } from "@/components/comum/ComentarioBadge";
 import { AnexoBadge } from "@/components/comum/AnexoBadge";
 import { AcompanhamentoEspecialBadge } from "@/components/comum/AcompanhamentoEspecialBadge";
+import { WorkflowBadge } from "@/components/comum/WorkflowBadge";
+import { PublicacaoBadge } from "@/components/comum/PublicacaoBadge";
+import { useItensDeWorkflow } from "@/hooks/useItensDeWorkflow";
+import { useItensDePublicacao } from "@/hooks/useItensDePublicacao";
 import { itemEmAcompanhamentoEspecial } from "@/lib/acompanhamentoEspecialItem";
 import { useItensComComentarios, temComentarioItem, autoriaComentarioItem } from "@/hooks/useItensComComentarios";
 import { CobrancaBotao } from "@/components/comum/CobrancaBotao";
@@ -539,6 +543,9 @@ export default function ListaAtividadesView({
     },
   });
   const { data: itensComAtividades = new Set<string>() } = useItensComAtividades(rows.map(tarefaToAgendaItem));
+  const itensOrigem = useMemo(() => rows.map(tarefaToAgendaItem), [rows]);
+  const { data: itensDeWorkflow = new Set<string>() } = useItensDeWorkflow(itensOrigem as any);
+  const { data: itensDePublicacao } = useItensDePublicacao(itensOrigem as any, true);
   const { data: itensComComentarios = new Set<string>() } = useItensComComentarios(rows.map(tarefaToAgendaItem));
   const { data: mapaCobrancas } = useCobrancasItens(rows.map(tarefaToAgendaItem), getEscopoCobrancaPreferido());
 
@@ -1224,6 +1231,8 @@ export default function ListaAtividadesView({
                                 {itensComAtividades.has(getItemRawId(r.id)) && <AtividadeBadge className="w-3.5 h-3.5 text-[8px]" />}
                                 {temComentarioItem(itensComComentarios, r as any) && <ComentarioBadge className="w-3.5 h-3.5 text-[8px]" autoria={autoriaComentarioItem(itensComComentarios, r as any)} />}
                                 {(item.anexos_count ?? 0) > 0 && <AnexoBadge className="w-3.5 h-3.5" />}
+                                {itensDeWorkflow.has(getItemRawId(r.id)) && <WorkflowBadge className="w-3.5 h-3.5 text-[8px]" />}
+                                {!!itensDePublicacao?.has(getItemRawId(r.id)) && <PublicacaoBadge className="w-3.5 h-3.5 text-[8px]" />}
                                 {itemEmAcompanhamentoEspecial(item, processosAcompanhados) && <AcompanhamentoEspecialBadge className="w-3.5 h-3.5 text-[8px]" />}
                                 <span data-stop className="inline-flex">
                                   <CobrancaBotao
