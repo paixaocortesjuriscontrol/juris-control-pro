@@ -413,7 +413,7 @@ export default function PainelControle() {
         processo_id: row.processo_id ?? null,
         coordenacao_id: row.coordenacao_id ?? null,
       };
-      setSelectedItem(item);
+      setSelectedItemCalendario(item);
       setSearchParams({}, { replace: true });
     })();
   }, [searchParams, setSearchParams]);
@@ -2486,13 +2486,15 @@ export default function PainelControle() {
     if (!ok) toast.error("Não foi possível abrir a tarefa vinculada a esta atividade.");
   };
 
+  // Todos os modos abrem a ficha ampla, igual ao modo Agenda.
   const handleEditItem = (item: ItemAgendaUnificado) => {
-    setSelectedItem(item);
+    setDiaLateralKey(null);
+    setSelectedItemCalendario(item);
   };
 
   // Abre o item (tarefa/prazo/evento/audiência) vinculado a um alerta recebido
   const abrirItemPorReferencia = async (referenciaId: string, silencioso = false, fichaAmpla = false): Promise<boolean> => {
-    const selecionarItem = fichaAmpla ? setSelectedItemCalendario : setSelectedItem;
+    const selecionarItem = setSelectedItemCalendario; void fichaAmpla;
     const local = itensPainelFiltrados.find(
       (i) =>
         i.id === referenciaId ||
