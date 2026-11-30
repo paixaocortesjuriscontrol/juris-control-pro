@@ -2208,21 +2208,23 @@ export default function PainelControle() {
   }, [itensAgenda, painelFiltros, itemPassaFiltroComentario, user?.id, somenteHoje, hoje_str, situacaoFilter, vinculosPessoas]);
 
   // Segundo número dos cards: itens exibidos com TODOS os filtros selecionados.
+  // Na visão Lista os cards seguem exatamente os itens da lista (o dia escolhido).
+  const itensBaseCards: any[] = viewMode === "lista" ? itensListaVisiveis : itensPainelFiltrados;
   const contagensFiltradas = useMemo(() => {
     const c = { tarefa: 0, ata: 0, evento: 0, prazo: 0, audiencia: 0, parcelamento: 0 };
-    itensPainelFiltrados.forEach((it) => { c[classificarItem(it)]++; });
+    itensBaseCards.forEach((it) => { c[classificarItem(it)]++; });
     return c;
-  }, [itensPainelFiltrados]);
+  }, [itensBaseCards]);
 
   // Itens em aberto dentro do mesmo recorte exibido na lista.
   const abertosFiltrados = useMemo(() => {
     const c = { tarefa: 0, ata: 0, evento: 0, prazo: 0, audiencia: 0, parcelamento: 0 };
-    itensPainelFiltrados.forEach((it) => {
+    itensBaseCards.forEach((it) => {
       if (isItemEncerrado(it) || isItemTratado(it) || isItemCancelado(it)) return;
       c[classificarItem(it)]++;
     });
     return c;
-  }, [itensPainelFiltrados]);
+  }, [itensBaseCards]);
 
   // Cada situação obedece a TODOS os demais filtros. Somente os filtros de
   // situação são ignorados nesta contagem, para permitir trocar de um cartão
