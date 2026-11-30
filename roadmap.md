@@ -1,5 +1,10 @@
 # Roadmap — pedidos da Isabela (Santander Cível)
 
+## Cartões do Painel e versão (30/11/2026)
+- [x] Cartões contam o que aparece na lista, com quantidade em aberto por tipo
+- [x] No modo Lista, cartões contam só os itens do dia exibido; nas outras visões, o mês
+- [x] Menu atualizado para v10.5.1
+
 ## Painel Judit e versão (27/11/2026)
 - [x] Mostrar total, cobradas e custo por coordenação atual do processo, com linha separada para processos não cadastrados
 - [x] Atualizar o menu para v10.5.0; 2 testes e compilação aprovados (conferência autenticada indisponível no Supabase externo)
