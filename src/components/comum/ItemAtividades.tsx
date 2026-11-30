@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Loader2, Plus, ListChecks, AlertTriangle } from "lucide-react";
+import { Loader2, Plus, ListChecks, AlertTriangle, Ban } from "lucide-react";
 import { PeoplePicker } from "@/components/shared/PeoplePicker";
 import { AGENDA_INFINITE_QUERY_KEY } from "@/hooks/useAgendaUnificada";
 import { toast } from "sonner";
@@ -256,7 +256,8 @@ export function ItemAtividades({ tipo, itemId, className }: Props) {
                     emptyLabel="Sem responsável"
                   />
                 </div>
-                <div className="pl-6">
+                <div className="pl-6 flex items-center gap-2">
+                  <div className="flex-1">
                   <Select
                     value={a.situacao ?? "pendente"}
                     onValueChange={(v) =>
@@ -281,6 +282,23 @@ export function ItemAtividades({ tipo, itemId, className }: Props) {
                       ))}
                     </SelectContent>
                   </Select>
+                  </div>
+                  {a.situacao !== "cancelada" && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="h-8 text-xs text-destructive hover:text-destructive"
+                      onClick={() =>
+                        atualizar.mutate({
+                          id: a.id,
+                          patch: { situacao: "cancelada", concluida_em: null, concluida_por: null },
+                        })
+                      }
+                    >
+                      <Ban className="h-3.5 w-3.5 mr-1" /> Cancelar atividade
+                    </Button>
+                  )}
                 </div>
                 <Textarea
                   defaultValue={a.observacao ?? ""}
