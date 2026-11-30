@@ -793,7 +793,7 @@ export default function PainelControle() {
   const painelTotaisQuery = usePainelTotais(filters, semFiltrosExtras && (totaisCarregando || agendaQuery.isError), user?.id);
   const totalCard = (n: number, chave?: keyof PainelTotais) => {
     if (!(totaisCarregando || agendaQuery.isError)) return n;
-    const doBanco = chave && semFiltrosExtras ? painelTotaisQuery.data?.[chave] : undefined;
+    const doBanco = undefined as number | undefined; void chave;
     return (
       <span title={agendaQuery.isError ? "Falha ao carregar parte da agenda; tentando de novo" : "Carregando o restante do mês"}>
         {doBanco ?? n}<span className="ml-0.5 text-xs opacity-60 animate-pulse">{agendaQuery.isError ? "!" : "…"}</span>
@@ -2214,6 +2214,16 @@ export default function PainelControle() {
     return c;
   }, [itensPainelFiltrados]);
 
+  // Itens em aberto dentro do mesmo recorte exibido na lista.
+  const abertosFiltrados = useMemo(() => {
+    const c = { tarefa: 0, ata: 0, evento: 0, prazo: 0, audiencia: 0, parcelamento: 0 };
+    itensPainelFiltrados.forEach((it) => {
+      if (isItemEncerrado(it) || isItemTratado(it) || isItemCancelado(it)) return;
+      c[classificarItem(it)]++;
+    });
+    return c;
+  }, [itensPainelFiltrados]);
+
   // Cada situação obedece a TODOS os demais filtros. Somente os filtros de
   // situação são ignorados nesta contagem, para permitir trocar de um cartão
   // para outro sem precisar limpar a seleção antes.
@@ -3025,7 +3035,7 @@ export default function PainelControle() {
                 <CardContent className="px-2 py-1 md:px-3 md:py-1.5">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-baseline gap-1.5 min-w-0">
-                      <p className="text-lg md:text-xl font-bold leading-none text-blue-700 dark:text-blue-300">{totalCard(contagensPorClassificacao.tarefa, "tarefa")}<span className="text-sm font-semibold opacity-70" title="De acordo com os filtros selecionados">/{contagensFiltradas.tarefa}</span></p>
+                      <p className="text-lg md:text-xl font-bold leading-none text-blue-700 dark:text-blue-300">{totalCard(contagensFiltradas.tarefa, "tarefa")}<span className="ml-1 text-[10px] font-medium opacity-70" title="Itens em aberto entre os exibidos na lista">{abertosFiltrados.tarefa} em aberto</span></p>
                       <p className="text-[11px] md:text-xs font-medium leading-none text-blue-600 dark:text-blue-400 truncate">Tarefas</p>
                     </div>
                     <ClipboardList className="w-4 h-4 md:w-5 md:h-5 text-blue-500/50 flex-shrink-0" />
@@ -3049,7 +3059,7 @@ export default function PainelControle() {
                 <CardContent className="px-2 py-1 md:px-3 md:py-1.5">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-baseline gap-1.5 min-w-0">
-                      <p className="text-lg md:text-xl font-bold leading-none text-violet-700 dark:text-violet-300">{totalCard(contagensPorClassificacao.ata, "ata")}<span className="text-sm font-semibold opacity-70" title="De acordo com os filtros selecionados">/{contagensFiltradas.ata}</span></p>
+                      <p className="text-lg md:text-xl font-bold leading-none text-violet-700 dark:text-violet-300">{totalCard(contagensFiltradas.ata, "ata")}<span className="ml-1 text-[10px] font-medium opacity-70" title="Itens em aberto entre os exibidos na lista">{abertosFiltrados.ata} em aberto</span></p>
                       <p className="text-[11px] md:text-xs font-medium leading-none text-violet-600 dark:text-violet-400 truncate">Atas</p>
                     </div>
                     <FileText className="w-4 h-4 md:w-5 md:h-5 text-violet-500/50 flex-shrink-0" />
@@ -3073,7 +3083,7 @@ export default function PainelControle() {
                 <CardContent className="px-2 py-1 md:px-3 md:py-1.5">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-baseline gap-1.5 min-w-0">
-                      <p className="text-lg md:text-xl font-bold leading-none text-green-700 dark:text-green-300">{totalCard(contagensPorClassificacao.evento, "evento")}<span className="text-sm font-semibold opacity-70" title="De acordo com os filtros selecionados">/{contagensFiltradas.evento}</span></p>
+                      <p className="text-lg md:text-xl font-bold leading-none text-green-700 dark:text-green-300">{totalCard(contagensFiltradas.evento, "evento")}<span className="ml-1 text-[10px] font-medium opacity-70" title="Itens em aberto entre os exibidos na lista">{abertosFiltrados.evento} em aberto</span></p>
                       <p className="text-[11px] md:text-xs font-medium leading-none text-green-700 dark:text-green-400 truncate">Eventos</p>
                     </div>
                     <CalendarPlus className="w-4 h-4 md:w-5 md:h-5 text-green-500/50 flex-shrink-0" />
@@ -3097,7 +3107,7 @@ export default function PainelControle() {
                 <CardContent className="px-2 py-1 md:px-3 md:py-1.5">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-baseline gap-1.5 min-w-0">
-                      <p className="text-lg md:text-xl font-bold leading-none text-red-700 dark:text-red-300">{totalCard(contagensPorClassificacao.prazo, "prazo")}<span className="text-sm font-semibold opacity-70" title="De acordo com os filtros selecionados">/{contagensFiltradas.prazo}</span></p>
+                      <p className="text-lg md:text-xl font-bold leading-none text-red-700 dark:text-red-300">{totalCard(contagensFiltradas.prazo, "prazo")}<span className="ml-1 text-[10px] font-medium opacity-70" title="Itens em aberto entre os exibidos na lista">{abertosFiltrados.prazo} em aberto</span></p>
                       <p className="text-[11px] md:text-xs font-medium leading-none text-red-600 dark:text-red-400 truncate">Prazos</p>
                     </div>
                     <Clock className="w-4 h-4 md:w-5 md:h-5 text-red-500/50 flex-shrink-0" />
@@ -3121,7 +3131,7 @@ export default function PainelControle() {
                 <CardContent className="px-2 py-1 md:px-3 md:py-1.5">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-baseline gap-1.5 min-w-0">
-                      <p className="text-lg md:text-xl font-bold leading-none text-yellow-700 dark:text-yellow-300">{totalCard(contagensPorClassificacao.audiencia, "audiencia")}<span className="text-sm font-semibold opacity-70" title="De acordo com os filtros selecionados">/{contagensFiltradas.audiencia}</span></p>
+                      <p className="text-lg md:text-xl font-bold leading-none text-yellow-700 dark:text-yellow-300">{totalCard(contagensFiltradas.audiencia, "audiencia")}<span className="ml-1 text-[10px] font-medium opacity-70" title="Itens em aberto entre os exibidos na lista">{abertosFiltrados.audiencia} em aberto</span></p>
                       <p className="text-[11px] md:text-xs font-medium leading-none text-yellow-700 dark:text-yellow-400 truncate">Audiências</p>
                     </div>
                     <Gavel className="w-4 h-4 md:w-5 md:h-5 text-yellow-500/50 flex-shrink-0" />
@@ -3145,7 +3155,7 @@ export default function PainelControle() {
                 <CardContent className="px-2 py-1 md:px-3 md:py-1.5">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-baseline gap-1.5 min-w-0">
-                      <p className="text-lg md:text-xl font-bold leading-none text-emerald-700 dark:text-emerald-300">{totalCard(contagensPorClassificacao.parcelamento, "parcelamento")}<span className="text-sm font-semibold opacity-70" title="De acordo com os filtros selecionados">/{contagensFiltradas.parcelamento}</span></p>
+                      <p className="text-lg md:text-xl font-bold leading-none text-emerald-700 dark:text-emerald-300">{totalCard(contagensFiltradas.parcelamento, "parcelamento")}<span className="ml-1 text-[10px] font-medium opacity-70" title="Itens em aberto entre os exibidos na lista">{abertosFiltrados.parcelamento} em aberto</span></p>
                       <p className="text-[11px] md:text-xs font-medium leading-none text-emerald-600 dark:text-emerald-400 truncate">Parcelamentos</p>
                     </div>
                     <Coins className="w-4 h-4 md:w-5 md:h-5 text-emerald-500/50 flex-shrink-0" />
