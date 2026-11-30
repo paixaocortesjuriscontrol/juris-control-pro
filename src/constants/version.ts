@@ -1,8 +1,9 @@
 // Versão do sistema - atualizar a cada release
-export const APP_VERSION = "10.5.0";
+export const APP_VERSION = "10.5.1";
 
 // Changelog resumido (opcional, para referência interna)
 export const VERSION_HISTORY = [
+  { version: "10.5.1", date: "2026-11-30", notes: "Painel de Controle: os cartões de cima passam a contar exatamente o que aparece na lista (com a quantidade em aberto de cada tipo) e, no modo Lista, contam só os itens do dia exibido — trocando a data pelas setas, os números mudam junto; nas outras visões continuam contando o mês. Consumo Judit: painel separado em abas para a diretoria (Visão geral, Acompanhamento Especial, Por coordenação, Usuários e telas, Consultas detalhadas), com os gráficos maiores em subabas e as tabelas sem caixa de rolagem; franquia agora em reais (plano de R$ 3.000/mês) com ciclo sempre a partir do dia 1 do mês; toda tela que consulta a Judit grava de onde veio a consulta; índice e regra de acesso mais leves, tela carrega mais rápido. Acompanhamento Especial: processos que falharam num dia são tentados de novo na repescagem. Remanejamento em lote: audiências e eventos são buscados pelo dia inteiro no horário de Brasília" },
   { version: "10.5.0", date: "2026-11-27", notes: "Consumo Judit: filtros de data mais estáveis, leitura completa do período, consultas do Acompanhamento Especial por dia e novo total por coordenação, com quantidade cobrada e custo" },
   { version: "10.4.9", date: "2026-11-27", notes: "Workflows: a próxima etapa passa a trazer as observações da etapa anterior (como o prazo recursal); Remanejar em lote: novo filtro Tipo de atividade" },
   { version: "10.4.8", date: "2026-11-26", notes: "Exportar Atividades: a coluna 'Data da publicação DJEN' passa a ser a primeira coluna da planilha, antes de Tipo, para localizar a publicação logo ao abrir o arquivo" },
