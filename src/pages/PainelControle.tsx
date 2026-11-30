@@ -67,7 +67,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Loader2 } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { usePainelTotais, type PainelTotais } from "@/hooks/usePainelTotais";
+type PainelTotais = Record<"tarefa"|"ata"|"evento"|"prazo"|"audiencia"|"parcelamento", number>;
 import { SeletorTipoItem } from "@/components/shared/SeletorTipoItem";
 import { escopoEscritorio } from "@/lib/escopoEscritorio";
 import { podeRemanejarNoPainel } from "@/lib/permissoesPainel";
@@ -785,18 +785,13 @@ export default function PainelControle() {
   // Totais exatos vêm da agenda com todas as páginas; enquanto carrega, mostra a
   // contagem feita no banco (só sem filtros extras, que o banco não reproduz).
   const totaisCarregando = agendaQuery.isLoading || agendaQuery.hasNextPage || agendaQuery.isFetchingNextPage;
-  const semFiltrosExtras =
-    painelFiltros.situacoes.length === 0 && painelFiltros.responsavelIds.length === 0 &&
-    !painelFiltros.souResponsavel && !painelFiltros.estouEnvolvido &&
-    (painelFiltros.comentarios ?? "todas") === "todas" && (painelFiltros.statusGroup ?? "todas") === "todas" &&
-    !somenteHoje && (!situacaoFilter || situacaoFilter === "todos") && !modoProtocoladosBaixados && !drill;
-  const painelTotaisQuery = usePainelTotais(filters, semFiltrosExtras && (totaisCarregando || agendaQuery.isError), user?.id);
+  // Sem busca paralela de totais: o resultado não era usado e ocupava o banco (~2 s) durante a carga.
   const totalCard = (n: number, chave?: keyof PainelTotais) => {
     if (!(totaisCarregando || agendaQuery.isError)) return n;
-    const doBanco = undefined as number | undefined; void chave;
+    void chave;
     return (
       <span title={agendaQuery.isError ? "Falha ao carregar parte da agenda; tentando de novo" : "Carregando o restante do mês"}>
-        {doBanco ?? n}<span className="ml-0.5 text-xs opacity-60 animate-pulse">{agendaQuery.isError ? "!" : "…"}</span>
+        {n}<span className="ml-0.5 text-xs opacity-60 animate-pulse">{agendaQuery.isError ? "!" : "…"}</span>
       </span>
     );
   };
