@@ -1,16 +1,19 @@
 # Cartões do Painel de Controle mais rápidos
 
-## Como funciona hoje (conferido no código)
-- Os cartões contam a lista do mês inteiro, que chega em partes de 1.000 itens, uma parte de cada vez. Enquanto falta alguma parte, o número fica com "…" e vai subindo.
-- A contagem rápida feita direto no banco (`get_painel_totais`) foi desligada quando os cartões passaram a seguir a lista, porque contava o mês sem os filtros da tela e os números não batiam.
+## O que o banco mostrou (conferido)
+- Os índices que o Painel usa já existem: tarefas por data, coordenação, modelo e situação, e comentários por tarefa. Um índice novo não acelera essas buscas.
+- A busca mais pesada do sistema inteiro é a que o Painel faz para saber quais tarefas têm comentário: 10.176 chamadas, média de 0,54 s e pico de 3,2 s. A causa não é falta de índice: a regra de acesso confere a permissão de cada comentário, um por um (`can_comment_tarefa`).
+- A busca de modelos de tarefa por período (cor dos modelos) leva em média 0,79 s, também por causa da regra de acesso de cada tarefa.
+- Os cartões só mostram o número final quando todas as partes da agenda do mês chegam, e essas buscas pesadas disputam o banco ao mesmo tempo.
 
-## O que fazer
-1. **Medir antes**: cronometrar, com um usuário de agenda cheia (ex.: Dr. Jhonatan, Santander Cível, visão Escritório), quanto tempo leva cada parte e quantas partes o mês tem. Isso mostra se o gargalo está no banco ou no navegador.
-2. **Contagem pronta no banco, com as mesmas regras da lista**: atualizar `get_painel_totais` para contar por tipo com a mesma visibilidade, a mesma janela de datas (mês, ou o dia no modo Lista) e os filtros mais usados (coordenação, pessoas, "Sou responsável", "Estou envolvido", situação). Os cartões mostram esse número na hora; quando a lista termina de carregar, passam a mostrar a contagem da lista (que precisa ser igual).
-3. **Conferência obrigatória**: comparar a contagem do banco com a da lista em pelo menos 4 combinações (Pessoal, Escritório, modo Lista, com filtro de pessoa). Se algum número diferir, a contagem rápida não é ligada para aquela combinação. A regra "essa busca nova não pode alterar o resultado" continua valendo.
-4. Para filtros que o banco não reproduz (comentários, recorte por cartão), os cartões continuam esperando a lista, como hoje.
+## O que fazer (sem mudar nenhum resultado)
+1. **Comentários**: trocar a conferência linha por linha por uma única conferência por busca, usando a mesma regra de quem pode ver a tarefa que a agenda já usa (`_agenda_tarefas_visiveis`). Quem vê a tarefa continua vendo os comentários, e quem não vê continua sem ver.
+2. **Cor dos modelos**: aplicar o mesmo ajuste na busca `modelos_tarefas_periodo`.
+3. **Comparação obrigatória**: rodar as buscas antiga e nova com 3 usuários de perfis diferentes (Dr. Jhonatan, Geovana Farias e um admin) e confirmar que os resultados são idênticos antes de trocar. Medir o tempo antes e depois.
+4. Se depois disso os cartões ainda demorarem, o passo seguinte é a contagem pronta no banco com os mesmos filtros da lista (proposta anterior), em outra etapa.
 
 ## Detalhes técnicos
-- Migração: nova versão de `get_painel_totais(...)` (STABLE, SECURITY INVOKER) apoiada em `_agenda_tarefas_visiveis` e nos mesmos critérios de `get_agenda_pessoal/escritorio`, com parâmetros de data início/fim, pessoas e situações; retorna uma linha com tarefa, ata, evento, prazo, audiência e parcelamento.
-- `PainelControle.tsx`: reativar `doBanco` em `totalCard` usando `painelTotaisQuery` quando a combinação é suportada; `usePainelTotais` recebe a janela do modo Lista.
-- Sem mudança nas telas além dos números aparecerem antes.
+- Migração: nova função `comentarios_tarefas_resumo(p_ids uuid[])` (STABLE, SECURITY DEFINER, search_path=public) que retorna tarefa_id, created_at, autor_id e is_cobranca apenas das tarefas em `_agenda_tarefas_visiveis(auth.uid())`. A política da tabela não muda, então as outras telas continuam iguais.
+- Frontend: o indicador de comentários do Painel chama a função em lotes, no lugar do `select ... in(tarefa_id)`.
+- `modelos_tarefas_periodo`: mesma junção com `_agenda_tarefas_visiveis`, mantendo a assinatura.
+- Registrar no AGENTS.md: os resumos do Painel usam uma conferência de visibilidade por busca, nunca uma regra por linha.
