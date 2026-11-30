@@ -9,6 +9,7 @@ import { usePermissoesSituacao } from "@/hooks/usePermissoesSituacao";
 import { ModeloTituloPicker } from "@/components/modelos/ModeloTituloPicker";
 import { aplicarPessoasModelo } from "@/lib/pessoasModelo";
 import { EtiquetaPicker } from "@/components/etiquetas/EtiquetaPicker";
+import { aplicarEtiquetasNovoItem } from "@/hooks/useEtiquetas";
 import { resolverPadroes, resolverPrazoModelo } from "@/lib/aplicarPadroesModelo";
 import { fatalAcompanhando } from "@/lib/datasBase";
 import { usePodeCancelarItens } from "@/hooks/usePodeCancelarItens";
@@ -165,6 +166,7 @@ export function PrazoDialog({
   const createPrazo = useCreatePrazo();
   const updatePrazo = useUpdatePrazo();
   const secondaryClickedRef = useRef(false);
+  const etiquetasNovasRef = useRef<string[]>([]);
   const tertiaryClickedRef = useRef(false);
   const outroPrazoClickedRef = useRef(false);
   const anexosRef = useRef<ItemAnexosHandle>(null);
@@ -712,6 +714,7 @@ export function PrazoDialog({
       } else {
         const result = await createPrazo.mutateAsync({ ...payload, criado_por: user?.id });
         tarefaId = result?.id || null;
+        await aplicarEtiquetasNovoItem("prazo", tarefaId, etiquetasNovasRef.current);
       }
 
       if (tarefaId) {
@@ -957,14 +960,13 @@ export function PrazoDialog({
               Título do prazo<span className="text-destructive">*</span>
             </Label>
             <div className="flex items-center gap-1.5">
-              {prazo?.id && (
-                <EtiquetaPicker
-                  entidade="prazo"
-                  entidadeId={prazo.id}
-                  coordenacaoId={coordenacaoId}
-                  compact
-                />
-              )}
+              <EtiquetaPicker
+                entidade="prazo"
+                entidadeId={prazo?.id}
+                coordenacaoId={coordenacaoId}
+                compact
+                onSelecaoLocalChange={prazo?.id ? undefined : (ids) => { etiquetasNovasRef.current = ids; }}
+              />
               <ModeloTituloPicker
               tipo="prazo"
               coordenacaoId={coordenacaoId}

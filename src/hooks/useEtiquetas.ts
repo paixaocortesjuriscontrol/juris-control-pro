@@ -418,3 +418,18 @@ function useQueryEtiquetasDoItem(entidade: EtiquetaEntidade, entidadeId?: string
     },
   });
 }
+/** Grava as etiquetas escolhidas antes de salvar um item novo (só no item, nunca no processo). */
+export async function aplicarEtiquetasNovoItem(
+  entidade: EtiquetaEntidade,
+  entidadeId: string | null | undefined,
+  etiquetaIds: string[],
+): Promise<void> {
+  if (!entidadeId || !etiquetaIds.length) return;
+  const { data: userData } = await supabase.auth.getUser();
+  const { error } = await supabase.from("etiquetas_itens").insert(
+    etiquetaIds.map((id) => ({ etiqueta_id: id, entidade, entidade_id: entidadeId, created_by: userData.user?.id })) as any,
+  );
+  if (error && !String(error.message).toLowerCase().includes("duplicate")) {
+    toast.error("Item salvo, mas não foi possível aplicar as etiquetas: " + error.message);
+  }
+}

@@ -7,6 +7,7 @@ import { usePermissoesSituacao } from "@/hooks/usePermissoesSituacao";
 import { ModeloTituloPicker } from "@/components/modelos/ModeloTituloPicker";
 import { aplicarPessoasModelo } from "@/lib/pessoasModelo";
 import { EtiquetaPicker } from "@/components/etiquetas/EtiquetaPicker";
+import { aplicarEtiquetasNovoItem } from "@/hooks/useEtiquetas";
 import { resolverPadroes, resolverPrazoModelo } from "@/lib/aplicarPadroesModelo";
 import { usePodeCancelarItens } from "@/hooks/usePodeCancelarItens";
 import { useState, useEffect, useRef } from "react";
@@ -136,6 +137,7 @@ export function EventoDialog({ open, onOpenChange, evento, defaultProcessoId, pu
   const queryClient = useQueryClient();
   const isEditing = !!evento;
   const secondaryClickedRef = useRef(false);
+  const etiquetasNovasRef = useRef<string[]>([]);
   const tertiaryClickedRef = useRef(false);
   const anexosRef = useRef<ItemAnexosHandle>(null);
   const { precisaSelecionar, unicaCoordenacaoId } = useCoordenacoesDoUsuario();
@@ -511,6 +513,7 @@ export function EventoDialog({ open, onOpenChange, evento, defaultProcessoId, pu
       } else {
         const novo = await createEvento.mutateAsync(payload);
         if (novo?.id) await persistirRelacionamentos(novo.id);
+        await aplicarEtiquetasNovoItem("evento", novo?.id, etiquetasNovasRef.current);
         if (novo?.id) await anexosRef.current?.uploadPendentes(novo.id, processoIdParaSalvar);
         await registrarAuditoriaTarefa({
           acao: 'criar', sucesso: true,
@@ -681,14 +684,13 @@ export function EventoDialog({ open, onOpenChange, evento, defaultProcessoId, pu
                 Título do evento <span className="text-destructive">*</span>
               </Label>
               <div className="mt-1 flex justify-end items-center gap-1.5">
-                {evento?.id && (
-                  <EtiquetaPicker
-                    entidade="evento"
-                    entidadeId={evento.id}
-                    coordenacaoId={coordenacaoId}
-                    compact
-                  />
-                )}
+                <EtiquetaPicker
+                  entidade="evento"
+                  entidadeId={evento?.id}
+                  coordenacaoId={coordenacaoId}
+                  compact
+                  onSelecaoLocalChange={evento?.id ? undefined : (ids) => { etiquetasNovasRef.current = ids; }}
+                />
                 <ModeloTituloPicker
                   tipo="evento"
                   coordenacaoId={coordenacaoId}

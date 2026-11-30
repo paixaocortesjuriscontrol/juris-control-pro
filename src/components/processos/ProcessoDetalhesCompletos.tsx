@@ -73,6 +73,8 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { ProcessosVinculadosSection } from "@/components/processos/ProcessosVinculadosSection";
+import { Link2 as Link2Vinculo } from "lucide-react";
 import { AcompanhamentoEspecialEventos } from "./AcompanhamentoEspecialEventos";
 import { supabase } from "@/integrations/supabase/client";
 import { EventoProcessoCard, useEventosPessoas } from "./EventoProcessoCard";
@@ -1153,6 +1155,7 @@ export function ProcessoDetalhesCompletos({
       label: "Documentos",
       items: [
         { id: "documentos", label: "Pasta", icon: FileBox, count: documentos.length },
+        { id: "vinculados", label: "Proc. vinculados", icon: Link2Vinculo },
       ],
     },
     {
@@ -2228,6 +2231,10 @@ export function ProcessoDetalhesCompletos({
                     </div>
                   )}
                 </div>
+              )}
+
+              {activeSection === "vinculados" && processo?.id && (
+                <ProcessosVinculadosSection processo={processo as any} />
               )}
 
               {/* Cobrança Section */}

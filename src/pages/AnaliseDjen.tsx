@@ -4513,6 +4513,30 @@ const AnaliseDjen = () => {
                   ← Voltar para a lista
                 </Button>
               </div>
+              {selectedPublicacao?.id && (
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-md border bg-muted/30 px-3 py-2 text-xs">
+                  <span className="flex items-center gap-1.5">
+                    <span className="font-medium text-muted-foreground">Etiquetas da publicação:</span>
+                    <EtiquetaPicker
+                      entidade="publicacao"
+                      entidadeId={selectedPublicacao.id}
+                      coordenacaoId={(selectedPublicacao as any).coordenacao_id ?? undefined}
+                      etiquetaIds={etiquetasPorPublicacao.get(selectedPublicacao.id) ?? undefined}
+                      readOnly
+                    />
+                  </span>
+                  {(adicionarProcessoId || (selectedPublicacao as any).processo_id) && (
+                    <span className="flex items-center gap-1.5">
+                      <span className="font-medium text-muted-foreground">Etiquetas do processo:</span>
+                      <EtiquetaPicker
+                        entidade="processo"
+                        entidadeId={adicionarProcessoId || (selectedPublicacao as any).processo_id}
+                        readOnly
+                      />
+                    </span>
+                  )}
+                </div>
+              )}
               <ItensCriadosPublicacaoCard itens={itensDoCard} onSelecionarItem={abrirEdicaoItem} />
               {/* Barra "+ Adicionar" acima do formulário, sempre visível quando o
                   wrapper está aberto — permite alternar o tipo sem fechar. */}

@@ -11,6 +11,7 @@ import { ehDataPassada, avisoSeDataPassada, resumoDatas } from "@/lib/dataPassad
 import { usePermissoesSituacao } from "@/hooks/usePermissoesSituacao";
 import { ModeloTituloPicker } from "@/components/modelos/ModeloTituloPicker";
 import { EtiquetaPicker } from "@/components/etiquetas/EtiquetaPicker";
+import { aplicarEtiquetasNovoItem } from "@/hooks/useEtiquetas";
 import { ProcessoResumoInline } from "@/components/processos/ProcessoResumoInline";
 import { somarDiasUteis, precarregarFeriados } from "@/lib/feriados";
 import { resolverPadroes, resolverPrazoModelo } from "@/lib/aplicarPadroesModelo";
@@ -207,6 +208,7 @@ export function NovaTarefaDialog({
   const ehAta = (tipoTarefa ?? tarefaParaEditar?.tipo_tarefa ?? "").toUpperCase().trim() === "ATA";
   const [loading, setLoading] = useState(false);
   const secondaryClickedRef = useRef(false);
+  const etiquetasNovasRef = useRef<string[]>([]);
   /** Padrões aplicados pelo último modelo escolhido (para limpar ao trocar) */
   const modeloPadroesRef = useRef<Record<string, string> | null>(null);
   const checklistModeloRef = useRef<string | null>(null);
@@ -945,6 +947,7 @@ export function NovaTarefaDialog({
       }).select("id").single();
 
       if (error) throw error;
+      await aplicarEtiquetasNovoItem("tarefa", novaTarefa?.id, etiquetasNovasRef.current);
 
       // Modelo de tarefa com checklist: copia os itens para a nova tarefa
       if (novaTarefa?.id && checklistModeloRef.current) {
@@ -1278,14 +1281,13 @@ export function NovaTarefaDialog({
                     <div className="flex items-center justify-between gap-2">
                       <FormLabel>Título</FormLabel>
                       <div className="flex items-center gap-1.5">
-                        {tarefaParaEditar?.id && (
-                          <EtiquetaPicker
-                            entidade="tarefa"
-                            entidadeId={tarefaParaEditar.id}
-                            coordenacaoId={coordenacaoId}
-                            compact
-                          />
-                        )}
+                        <EtiquetaPicker
+                          entidade="tarefa"
+                          entidadeId={tarefaParaEditar?.id}
+                          coordenacaoId={coordenacaoId}
+                          compact
+                          onSelecaoLocalChange={tarefaParaEditar?.id ? undefined : (ids) => { etiquetasNovasRef.current = ids; }}
+                        />
                         <ModeloTituloPicker
                         tipo="tarefa"
                         coordenacaoId={coordenacaoId}

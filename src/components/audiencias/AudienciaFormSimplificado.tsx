@@ -15,6 +15,8 @@ import {
 } from "@/lib/aplicarPadroesModelo";
 import { usePodeCancelarItens } from "@/hooks/usePodeCancelarItens";
 import { useState, useEffect, useRef } from "react";
+import { EtiquetaPicker } from "@/components/etiquetas/EtiquetaPicker";
+import { aplicarEtiquetasNovoItem } from "@/hooks/useEtiquetas";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -125,6 +127,7 @@ export function AudienciaFormSimplificado({
   const { criarAudiencia } = useAudienciasDetectadas();
   const isEditing = !!audienciaParaEditar?.id;
   const secondaryClickedRef = useRef(false);
+  const etiquetasNovasRef = useRef<string[]>([]);
   const anexosRef = useRef<ItemAnexosHandle>(null);
   const tertiaryClickedRef = useRef(false);
   const {
@@ -547,6 +550,7 @@ export function AudienciaFormSimplificado({
 
     } else {
       const criada: any = await criarAudiencia.mutateAsync(payload);
+      await aplicarEtiquetasNovoItem("audiencia", criada?.id, etiquetasNovasRef.current);
       // Vincular à publicação via tabela de junção correta conforme origem
       if (criada?.id && publicacaoId && publicacaoTipoOrigem) {
         try {
@@ -706,7 +710,14 @@ export function AudienciaFormSimplificado({
         <Label className="text-sm">
           Título da audiência<span className="text-destructive">*</span>
         </Label>
-        <div className="mb-1 flex justify-end">
+        <div className="mb-1 flex justify-end items-center gap-1.5">
+          <EtiquetaPicker
+            entidade="audiencia"
+            entidadeId={audienciaParaEditar?.id}
+            coordenacaoId={coordenacaoId || null}
+            compact
+            onSelecaoLocalChange={isEditing ? undefined : (ids) => { etiquetasNovasRef.current = ids; }}
+          />
           <ModeloTituloPicker
             tipo="audiencia"
             coordenacaoId={coordenacaoId}

@@ -9920,6 +9920,84 @@ export type Database = {
           },
         ]
       }
+      processos_vinculos: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          descricao: string | null
+          id: string
+          processo_origem_id: string
+          processo_vinculado_id: string
+          tipo_vinculo: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          descricao?: string | null
+          id?: string
+          processo_origem_id: string
+          processo_vinculado_id: string
+          tipo_vinculo: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          descricao?: string | null
+          id?: string
+          processo_origem_id?: string
+          processo_vinculado_id?: string
+          tipo_vinculo?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "processos_vinculos_processo_origem_id_fkey"
+            columns: ["processo_origem_id"]
+            isOneToOne: false
+            referencedRelation: "processos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "processos_vinculos_processo_vinculado_id_fkey"
+            columns: ["processo_vinculado_id"]
+            isOneToOne: false
+            referencedRelation: "processos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      processos_vinculos_auditoria: {
+        Row: {
+          acao: string
+          created_at: string
+          id: string
+          processo_origem_id: string | null
+          processo_vinculado_id: string | null
+          tipo_vinculo: string | null
+          usuario_id: string | null
+          vinculo_id: string | null
+        }
+        Insert: {
+          acao: string
+          created_at?: string
+          id?: string
+          processo_origem_id?: string | null
+          processo_vinculado_id?: string | null
+          tipo_vinculo?: string | null
+          usuario_id?: string | null
+          vinculo_id?: string | null
+        }
+        Update: {
+          acao?: string
+          created_at?: string
+          id?: string
+          processo_origem_id?: string | null
+          processo_vinculado_id?: string | null
+          tipo_vinculo?: string | null
+          usuario_id?: string | null
+          vinculo_id?: string | null
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           area_principal: string | null
