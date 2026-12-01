@@ -183,6 +183,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setSession(null);
     setUser(null);
 
+    void import("@/lib/agendaCachePersistido").then((m) => m.limparCacheAgenda());
     const { error } = await supabase.auth.signOut();
     if (error) throw error;
   };

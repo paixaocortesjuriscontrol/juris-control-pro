@@ -80,6 +80,7 @@ import {
   useUpdateItemAgenda,
   ItemAgendaUnificado,
   AGENDA_INFINITE_QUERY_KEY,
+  agendaInfiniteOptions,
 } from "@/hooks/useAgendaUnificada";
 import {
   RANKING_METRICA_LABELS,
@@ -763,7 +764,8 @@ export default function PainelControle() {
     [isAdmin, isAdminOrCoordinator, adminCoordFilter, coordLoading, coordRestritasLoading, JSON.stringify(coordRestritas), coordenacoesUsuario, user?.id],
   );
   // Modelos só das coordenações do escopo (Pessoal/Todas: sem filtro).
-  const agendaQuery = useAgendaUnificada(filters);
+  const filtersPainel = useMemo(() => ({ ...filters, persistir: true }), [filters]);
+  const agendaQuery = useAgendaUnificada(filtersPainel);
   const itensAgenda = agendaQuery.data;
   const isLoading = agendaQuery.isLoading;
   // Prioridade de carga: as atividades do mês vêm primeiro e sozinhas; cores,
@@ -771,6 +773,19 @@ export default function PainelControle() {
   // para não disputar o banco nem se repetir a cada página.
   const agendaPronta = !agendaQuery.isLoading && !agendaQuery.hasNextPage && !agendaQuery.isFetchingNextPage;
   useSincronizarWorkflows(agendaPronta);
+  // Adianta em silêncio o mês seguinte (só um), para a navegação ficar instantânea.
+  useEffect(() => {
+    if (!agendaPronta || drill || modoProtocoladosBaixados || !user?.id) return;
+    const t = window.setTimeout(() => {
+      const prox = {
+        ...filtersPainel,
+        dataInicio: new Date(mesAtual.getFullYear(), mesAtual.getMonth() + 1, 1, 0, 0, 0),
+        dataFim: new Date(mesAtual.getFullYear(), mesAtual.getMonth() + 2, 0, 23, 59, 59),
+      };
+      void queryClient.prefetchInfiniteQuery({ ...agendaInfiniteOptions(prox, user.id), pages: 20 } as any);
+    }, 1500);
+    return () => window.clearTimeout(t);
+  }, [agendaPronta, filtersPainel, mesAtual, drill, modoProtocoladosBaixados, user?.id]);
   const { data: modeloPorTarefa } = useModeloTarefaItens(dataInicio, dataFim, (filters as any)?.coordenacaoIds ?? null, agendaPronta);
 
   // ===== Vencidos anteriores ao mês exibido (Lista e Equipe) =====
@@ -3027,7 +3042,10 @@ export default function PainelControle() {
         </div>
 
         {/* Cards de Resumo — compactos no mobile */}
-        <div className="flex-shrink-0 px-3 md:px-6 py-2 md:py-3 border-b border-border bg-card">
+        <div className={cn("relative flex-shrink-0 px-3 md:px-6 py-2 md:py-3 border-b border-border bg-card transition-opacity", agendaQuery.isPlaceholderData && "opacity-50")}>
+          {agendaQuery.isFetching && !isLoading && !agendaQuery.isFetchingNextPage && (
+            <span className="absolute right-3 top-0.5 text-[10px] text-muted-foreground animate-pulse">atualizando…</span>
+          )}
           {!mostrarTotalizadores ? null : isLoading ? (
             <div className="flex gap-2">
               {[...Array(7)].map((_, i) => (

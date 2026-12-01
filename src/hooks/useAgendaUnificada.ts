@@ -1,6 +1,7 @@
 import { mensagemBloqueioSituacao } from "@/hooks/usePodeAlterarItem";
-import { useMemo } from "react";
-import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useMemo, useState } from "react";
+import { keepPreviousData, useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { desserializarAgenda, lerCacheAgenda, salvarCacheAgenda, serializarAgenda } from "@/lib/agendaCachePersistido";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
@@ -112,6 +113,7 @@ export interface AgendaUnificadaFilters {
   statusIn?: string[]; // Situações exatas (filtro aplicado no banco)
   strictCoordenacaoIsolation?: boolean; // Se true, exclui itens sem processo da visão por coordenação
   enabled?: boolean; // Se false, a query não é executada
+  persistir?: boolean; // Painel: guarda a última carga no navegador para abrir na hora
 }
 
 import { fonteAgendaCheia, proximaPaginaAgenda } from "@/lib/agendaPaginacao";
@@ -1611,14 +1613,53 @@ export async function fetchAgendaPage(
 /**
  * useAgendaUnificadaPaginated - usa useInfiniteQuery para carregar páginas de 1000 registros sob demanda.
  */
+export function agendaQueryKey(filters: AgendaUnificadaFilters, userId: string | undefined) {
+  return [AGENDA_INFINITE_QUERY_KEY, filters, userId] as const;
+}
+
+export function agendaInfiniteOptions(filters: AgendaUnificadaFilters, userId: string | undefined) {
+  return {
+    queryKey: agendaQueryKey(filters, userId),
+    initialPageParam: 0,
+    getNextPageParam: (lastPage: ItemAgendaUnificado[], allPages: ItemAgendaUnificado[][]) =>
+      Array.isArray(lastPage) ? proximaPaginaAgenda(lastPage, allPages.length) : undefined,
+    queryFn: async ({ pageParam }: { pageParam: unknown }) => fetchAgendaPage(filters, pageParam as number, userId),
+    staleTime: 5 * 60_000,
+  };
+}
+
 export function useAgendaUnificadaPaginated(filters: AgendaUnificadaFilters = {}) {
   const { user } = useAuth();
+  const queryClient = useQueryClient();
+  const persistir = !!filters.persistir && !!user?.id;
+  const chavePersistida = persistir ? JSON.stringify(agendaQueryKey(filters, user?.id)) : "";
+  // Antes de buscar, tenta abrir com a última carga guardada; a busca começa logo
+  // depois e substitui tudo de uma vez quando terminar.
+  const [hidratada, setHidratada] = useState<string>("");
+  useEffect(() => {
+    if (!persistir) return;
+    let ativo = true;
+    const key = agendaQueryKey(filters, user?.id);
+    if (queryClient.getQueryData(key)) { setHidratada(chavePersistida); return; }
+    lerCacheAgenda(chavePersistida).then((reg) => {
+      if (!ativo) return;
+      const d = desserializarAgenda(reg);
+      if (d && !queryClient.getQueryData(key)) {
+        queryClient.setQueryData(key, { pages: d.pages, pageParams: d.pageParams }, { updatedAt: d.salvoEm });
+        queryClient.invalidateQueries({ queryKey: key, exact: true, refetchType: "none" });
+      }
+      setHidratada(chavePersistida);
+    });
+    return () => { ativo = false; };
+  }, [chavePersistida]);
 
-  return useInfiniteQuery<ItemAgendaUnificado[], Error>({
+  const query = useInfiniteQuery<ItemAgendaUnificado[], Error>({
     // Important: new key avoids React Query cache shape mismatch (array vs InfiniteData)
     // that can crash hasNextPage/getNextPageParam.
     queryKey: [AGENDA_INFINITE_QUERY_KEY, filters, user?.id],
-    staleTime: 60_000,
+    staleTime: 5 * 60_000,
+    gcTime: 30 * 60_000,
+    placeholderData: keepPreviousData,
     initialPageParam: 0,
     getNextPageParam: (lastPage, allPages) => {
       if (!lastPage || !Array.isArray(lastPage)) {
@@ -1627,8 +1668,17 @@ export function useAgendaUnificadaPaginated(filters: AgendaUnificadaFilters = {}
       return proximaPaginaAgenda(lastPage, allPages.length);
     },
     queryFn: async ({ pageParam }) => fetchAgendaPage(filters, pageParam as number, user?.id),
-    enabled: !!user && filters.enabled !== false,
+    enabled: !!user && filters.enabled !== false && (!persistir || hidratada === chavePersistida),
   });
+
+  // Guarda a carga completa (todas as páginas) para a próxima visita.
+  const completa = persistir && query.isSuccess && !query.isPlaceholderData && !query.isFetching && !query.hasNextPage;
+  useEffect(() => {
+    if (!completa || !query.data) return;
+    salvarCacheAgenda(chavePersistida, serializarAgenda(query.data.pages as any, query.data.pageParams));
+  }, [completa, query.dataUpdatedAt, chavePersistida]);
+
+  return query;
 }
 
 /**
@@ -1655,6 +1705,7 @@ export function useAgendaUnificada(filters: AgendaUnificadaFilters = {}) {
     data,
     isLoading: infiniteQuery.isLoading,
     isFetching: infiniteQuery.isFetching,
+    isPlaceholderData: infiniteQuery.isPlaceholderData,
     isError: infiniteQuery.isError,
     error: infiniteQuery.error,
     // Infinite query specific methods
