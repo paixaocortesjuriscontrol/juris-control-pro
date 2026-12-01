@@ -8,7 +8,7 @@
 
 - Workflow coordination defaults reuse the user's default-coordination hook and validate it against accessible options; explicit filter choices are user-scoped and row names use the existing coordination join, avoiding new queries or permission changes.
 
-- Kurier capture and display share a conservative body-boundary helper; only uppercase headings after compact metadata may split a body, never decision words inside prose or institutional judicial text, to prevent losing publication content.
+- Kurier capture and display share one conservative body-boundary helper (only uppercase headings after compact metadata split a body), to avoid losing content.
 
 - Unified agenda pagination uses each source's final successful response (including fallback queries) for its fullness flag, never the merged page length; all consumers use that flag because combining sources and expanding recurrences changes page length and can omit later items from office totals. Failed sources must reject the page rather than silently show incomplete totals.
 - Unified agenda pages read sources sequentially (concurrency 1); parallel source reads shared mutable page state and left Painel counters empty.
@@ -60,4 +60,4 @@
 - Projuris duplicate checks pair TAR code with same coordination and process; each base restarts TAR numbering.
 - Process links: `processos_vinculos` (origin=principal), audited by trigger.
 - New-item tags: picker pre-checks locked process tags; trigger copies them to the new row only (speed).
-- `get_monitoramento_counts` starts from unread events/pending divergences and checks scope with EXISTS per row; building the full process scope first cost ~0.6 s per sidebar refresh.
+- `get_monitoramento_counts` checks scope per unread row via EXISTS (full scope cost ~0.6 s).
