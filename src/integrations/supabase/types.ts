@@ -2461,7 +2461,10 @@ export type Database = {
           linha: number
           nome: string | null
           numero: string | null
+          processo_id: string | null
           provisorio: string | null
+          qtd_encontrados: number | null
+          via: string | null
         }
         ComputedFields: never
         Insert: {
@@ -2470,7 +2473,10 @@ export type Database = {
           linha: number
           nome?: string | null
           numero?: string | null
+          processo_id?: string | null
           provisorio?: string | null
+          qtd_encontrados?: number | null
+          via?: string | null
         }
         Update: {
           coletivo?: string | null
@@ -2478,7 +2484,10 @@ export type Database = {
           linha?: number
           nome?: string | null
           numero?: string | null
+          processo_id?: string | null
           provisorio?: string | null
+          qtd_encontrados?: number | null
+          via?: string | null
         }
         Relationships: []
       }
