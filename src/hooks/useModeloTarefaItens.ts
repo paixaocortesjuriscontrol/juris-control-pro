@@ -9,12 +9,13 @@ export interface ModeloDoItem { nome: string; cor?: string | null }
  * Projuris): devolve, por ID da tarefa, o nome do modelo e a cor.
  * Uma única leitura por período (só as tarefas com modelo), sem listas de IDs.
  */
-export function useModeloTarefaItens(inicio: Date, fim: Date, coordenacaoIds?: string[] | null) {
+export function useModeloTarefaItens(inicio: Date, fim: Date, coordenacaoIds?: string[] | null, enabled = true) {
   const coords = coordenacaoIds && coordenacaoIds.length > 0 ? [...coordenacaoIds].sort() : null;
   const de = format(inicio, "yyyy-MM-dd");
   const ate = format(fim, "yyyy-MM-dd");
   return useQuery({
     queryKey: ["agenda-modelo-tarefa", de, ate, coords ? coords.join(",") : "todas"],
+    enabled,
     staleTime: 5 * 60_000,
     queryFn: async () => {
       const db = supabase as any;

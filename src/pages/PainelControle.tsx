@@ -294,7 +294,6 @@ export default function PainelControle() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { totalNaoLidas } = useMensagensNaoLidas();
   // Workflow: garante que etapas concluídas por qualquer caminho gerem a próxima
-  useSincronizarWorkflows();
   const handledSelectedIdRef = useRef(false);
   const handledItemParamRef = useRef(false);
   const [tabMode, setTabMode] = useState<TabMode>("pessoal");
@@ -764,11 +763,15 @@ export default function PainelControle() {
     [isAdmin, isAdminOrCoordinator, adminCoordFilter, coordLoading, coordRestritasLoading, JSON.stringify(coordRestritas), coordenacoesUsuario, user?.id],
   );
   // Modelos só das coordenações do escopo (Pessoal/Todas: sem filtro).
-  const { data: modeloPorTarefa } = useModeloTarefaItens(dataInicio, dataFim, (filters as any)?.coordenacaoIds ?? null);
-
   const agendaQuery = useAgendaUnificada(filters);
   const itensAgenda = agendaQuery.data;
   const isLoading = agendaQuery.isLoading;
+  // Prioridade de carga: as atividades do mês vêm primeiro e sozinhas; cores,
+  // ícones, vencidos e sincronização de workflows só depois da última página,
+  // para não disputar o banco nem se repetir a cada página.
+  const agendaPronta = !agendaQuery.isLoading && !agendaQuery.hasNextPage && !agendaQuery.isFetchingNextPage;
+  useSincronizarWorkflows(agendaPronta);
+  const { data: modeloPorTarefa } = useModeloTarefaItens(dataInicio, dataFim, (filters as any)?.coordenacaoIds ?? null, agendaPronta);
 
   // ===== Vencidos anteriores ao mês exibido (Lista e Equipe) =====
   // As visões Lista e Equipe devem sempre mostrar os prazos/itens vencidos e
@@ -780,7 +783,7 @@ export default function PainelControle() {
       ...filters,
       dataInicio: subMonths(dataInicio, 24),
       dataFim: addDays(dataInicio, -1),
-      enabled: vencidosAtivo,
+      enabled: vencidosAtivo && agendaPronta,
       // Desempenho: dos meses anteriores só interessam os itens em aberto
       // (salvo quando o usuário pede encerrados). Antes baixava 24 meses inteiros.
       ...(painelFiltros.situacoes.length === 0 && (!situacaoFilter || situacaoFilter === "todos") &&
@@ -924,13 +927,18 @@ export default function PainelControle() {
 
   // Itens com comentários. Inclui também vencidos e drill-down para o filtro
   // funcionar nas visões que misturam mais de uma consulta.
+  // Filtros que dependem dos ícones liberam a busca antes do fim da carga.
+  const filtroDependeIcones =
+    painelFiltros.comentarios !== "todas" || somenteCobrados || (painelFiltros.origemPublicacao ?? "todas") !== "todas";
+  const iconesLiberados = agendaPronta || filtroDependeIcones;
   const itensParaComentarios = useMemo(() => {
+    if (!iconesLiberados) return [] as ItemAgendaUnificado[];
     const unicos = new Map<string, ItemAgendaUnificado>();
     [...itensAgenda, ...(vencidosQuery.data ?? []), ...((drillQuery.data ?? []) as ItemAgendaUnificado[])].forEach((item) => {
       if (item?.id) unicos.set(`${item.origem}:${item.id}`, item);
     });
     return Array.from(unicos.values());
-  }, [itensAgenda, vencidosQuery.data, drillQuery.data]);
+  }, [iconesLiberados, itensAgenda, vencidosQuery.data, drillQuery.data]);
   const { data: itensComComentarios = new Map<string, string>() } = useItensComComentarios(itensParaComentarios);
 
   // Marca "já cobrei" dos itens exibidos (pessoal ou da equipe, conforme escolha).
