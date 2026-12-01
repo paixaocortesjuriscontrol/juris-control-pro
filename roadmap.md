@@ -94,4 +94,4 @@
 - [x] Trava contra salvar duas vezes em Prazo, Evento e Audiência (Tarefa já tinha)
 - [x] Busca de processo no cadastro de tarefa com espera de digitação e índice por dígitos
 - [x] Lista de pessoas, etiquetas e permissões de menu reaproveitadas por 10 min
-- [ ] Regras de acesso de etiquetas/permissões de menu mais leves e investigar conexões presas — aguardando o banco voltar a responder
+- [x] Regras de acesso de etiquetas/permissões de menu mais leves; herança de etiquetas do processo só no item novo
