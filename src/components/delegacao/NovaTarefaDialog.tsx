@@ -60,6 +60,7 @@ import { toast as toastSonner } from "sonner";
 import { Loader2, X, Upload, FileText, Trash2, Sparkles, CheckCircle2, Eye, Download } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { PeoplePicker } from "@/components/shared/PeoplePicker";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { useCoordenadoresDaCoordenacao, useEnvolvidosFixosDaCoordenacao } from "@/hooks/useCoordenadoresDaCoordenacao";
 import { Label } from "@/components/ui/label";
 import { TarefaPublicacaoVinculada } from "@/components/shared/TarefaPublicacaoVinculada";
@@ -216,6 +217,8 @@ export function NovaTarefaDialog({
   const tertiaryClickedRef = useRef(false);
   const submitInFlightRef = useRef(false);
   const [searchProcesso, setSearchProcesso] = useState("");
+  // Espera a pessoa parar de digitar: antes cada tecla disparava uma busca pesada.
+  const buscaProcesso = useDebouncedValue(searchProcesso.trim(), 400);
   const [anexos, setAnexos] = useState<AnexoComAnalise[]>([]);
   const [uploadingAnexos, setUploadingAnexos] = useState(false);
   const [responsaveisIds, setResponsaveisIds] = useState<string[]>([]);
@@ -359,9 +362,9 @@ export function NovaTarefaDialog({
 
   // Fetch processos based on coordination and search
   const { data: processos, isLoading: loadingProcessos } = useQuery({
-    queryKey: ["processos-nova-tarefa", coordenacaoId, searchProcesso, form.watch("processo_id")],
+    queryKey: ["processos-nova-tarefa", coordenacaoId, buscaProcesso, form.watch("processo_id")],
     queryFn: async () => {
-      if (!coordenacaoId && searchProcesso.length < 3 && !form.getValues("processo_id")) return [];
+      if (!coordenacaoId && buscaProcesso.length < 3 && !form.getValues("processo_id")) return [];
 
       // Filtra pela tabela de vínculos (inclui a coordenação principal e as adicionais),
       // mesma regra da lista de processos — antes só olhava processos.coordenacao_id
@@ -390,12 +393,21 @@ export function NovaTarefaDialog({
             .order("created_at", { ascending: false })
             .limit(50);
 
-      if (searchProcesso.length >= 3) {
+      const digitosBusca = buscaProcesso.replace(/\D/g, "");
+      if (digitosBusca.length >= 6) {
+        // Número (com ou sem máscara): a busca global usa o índice por dígitos;
+        // o curinga entre cada dígito obrigava a varrer a tabela inteira.
+        const { data: achados, error: eBusca } = await (supabase.rpc as any)("buscar_processos_global", { _termo: buscaProcesso, _limite: 200 });
+        if (eBusca) throw eBusca;
+        const ids = ((achados as any[]) || []).map((r) => r.id).filter(Boolean);
+        if (!ids.length) return [];
+        query = query.in("id", ids);
+      } else if (buscaProcesso.length >= 3) {
         // Busca tolerante a máscara CNJ: usa apenas dígitos para comparar com numero
-        const digits = searchProcesso.replace(/\D/g, "");
+        const digits = buscaProcesso.replace(/\D/g, "");
         // Número gravado com máscara (pontos/traço): curinga entre cada dígito.
         const numeroFilter = digits.length >= 3 ? `numero.ilike.%${digits.split("").join("%")}%,` : "";
-        query = query.or(`${numeroFilter}polo_ativo.ilike.%${searchProcesso}%`);
+        query = query.or(`${numeroFilter}polo_ativo.ilike.%${buscaProcesso}%`);
       }
 
       const { data, error } = await query;
@@ -413,7 +425,7 @@ export function NovaTarefaDialog({
       }
       return lista;
     },
-    enabled: tipoVinculo === "processo" && (!!coordenacaoId || searchProcesso.length >= 3 || !!form.getValues("processo_id")),
+    enabled: tipoVinculo === "processo" && (!!coordenacaoId || buscaProcesso.length >= 3 || !!form.getValues("processo_id")),
   });
 
   // Reset form when dialog opens — preenche para edição ou para nova

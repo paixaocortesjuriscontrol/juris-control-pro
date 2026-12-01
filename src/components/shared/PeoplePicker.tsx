@@ -84,6 +84,8 @@ export function PeoplePicker({
   const { data: coordenacoes = [], isError: erroCoords, refetch: recarregarCoords } = useQuery({
     queryKey: ["people-picker-coords", user?.id, isAdmin],
     enabled: !!user?.id,
+    // Equipe e coordenações mudam pouco: reaproveita entre aberturas do painel.
+    staleTime: 10 * 60_000,
     retry: 3,
     queryFn: async () => {
       if (isAdmin) {
@@ -137,6 +139,8 @@ export function PeoplePicker({
 
   const { data: usuarios = [], isError: erroUsuarios, refetch: recarregarUsuarios } = useQuery({
     queryKey: ["people-picker-usuarios"],
+    // Equipe e coordenações mudam pouco: reaproveita entre aberturas do painel.
+    staleTime: 10 * 60_000,
     retry: 3,
     queryFn: async () => {
       // profiles tem RLS restritiva (usuário só enxerga o próprio registro).

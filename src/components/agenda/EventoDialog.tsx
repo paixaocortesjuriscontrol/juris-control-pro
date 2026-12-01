@@ -573,6 +573,17 @@ export function EventoDialog({ open, onOpenChange, evento, defaultProcessoId, pu
     }
   };
 
+  // Trava anti-duplo-envio: dois cliques rápidos (ou clicar de novo porque a tela
+  // demorou) criavam o mesmo item duas vezes; `isPending` só vale após o re-render.
+  const envioEmAndamentoRef = useRef(false);
+  const handleSubmitSeguro = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (envioEmAndamentoRef.current) return;
+    envioEmAndamentoRef.current = true;
+    try { await handleSubmit(e); } finally { envioEmAndamentoRef.current = false; }
+  };
+
+
   const handleAlterarStatus = async (status: "pendente" | "concluido" | "cancelado") => {
     if (!evento?.id) return;
     await updateEvento.mutateAsync({
@@ -661,7 +672,7 @@ export function EventoDialog({ open, onOpenChange, evento, defaultProcessoId, pu
               </div>
             </div>
             <ScrollAreaOrDiv embedded={embedded}>
-              <form onSubmit={handleSubmit} className="space-y-5 pb-6" id="evento-form-content">
+              <form onSubmit={handleSubmitSeguro} className="space-y-5 pb-6" id="evento-form-content">
             {!ocultarSituacao && situacao !== situacaoInicial && (
               <div className="space-y-1.5 rounded-md border border-amber-300 bg-amber-50 p-3 dark:border-amber-800 dark:bg-amber-950/30">
                 <Label className="text-xs font-semibold">

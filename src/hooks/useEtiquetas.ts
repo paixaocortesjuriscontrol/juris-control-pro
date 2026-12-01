@@ -114,7 +114,8 @@ export function useEtiquetas(
       if (error) throw error;
       return ((data as any[]) || []) as Etiqueta[];
     },
-    staleTime: 60_000,
+    // Etiquetas mudam pouco; criar/editar invalida a chave "etiquetas".
+    staleTime: 10 * 60_000,
     select: (rows) =>
       modulo ? rows.filter((e) => (e.modulos || []).includes(modulo)) : rows,
   });

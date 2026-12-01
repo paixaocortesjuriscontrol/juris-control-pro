@@ -610,8 +610,19 @@ export function AudienciaFormSimplificado({
     }
   };
 
+  // Trava anti-duplo-envio: dois cliques rápidos (ou clicar de novo porque a tela
+  // demorou) criavam o mesmo item duas vezes; `isPending` só vale após o re-render.
+  const envioEmAndamentoRef = useRef(false);
+  const handleSubmitSeguro = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (envioEmAndamentoRef.current) return;
+    envioEmAndamentoRef.current = true;
+    try { await handleSubmit(e); } finally { envioEmAndamentoRef.current = false; }
+  };
+
+
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
+    <form onSubmit={handleSubmitSeguro} className="space-y-4">
       {isEditing && situacao !== situacaoInicial && (
         <div className="space-y-1.5 rounded-md border border-amber-300 bg-amber-50 p-3 dark:border-amber-800 dark:bg-amber-950/30">
           <Label className="text-xs font-semibold">
@@ -665,7 +676,7 @@ export function AudienciaFormSimplificado({
               type="submit"
               size="sm"
               disabled={criarAudiencia.isPending}
-              onClick={(e) => { secondaryClickedRef.current = false; tertiaryClickedRef.current = false; handleSubmit(e as any); }}
+              onClick={(e) => { secondaryClickedRef.current = false; tertiaryClickedRef.current = false; handleSubmitSeguro(e as any); }}
             >
               {criarAudiencia.isPending && (
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -678,7 +689,7 @@ export function AudienciaFormSimplificado({
                 size="sm"
                 variant="secondary"
                 disabled={criarAudiencia.isPending}
-                onClick={(e) => { secondaryClickedRef.current = true; tertiaryClickedRef.current = false; handleSubmit(e as any); }}
+                onClick={(e) => { secondaryClickedRef.current = true; tertiaryClickedRef.current = false; handleSubmitSeguro(e as any); }}
               >
                 {criarAudiencia.isPending && (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -692,7 +703,7 @@ export function AudienciaFormSimplificado({
                 size="sm"
                 variant="secondary"
                 disabled={criarAudiencia.isPending}
-                onClick={(e) => { secondaryClickedRef.current = false; tertiaryClickedRef.current = true; handleSubmit(e as any); }}
+                onClick={(e) => { secondaryClickedRef.current = false; tertiaryClickedRef.current = true; handleSubmitSeguro(e as any); }}
               >
                 {criarAudiencia.isPending && (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />

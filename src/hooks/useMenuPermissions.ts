@@ -35,7 +35,7 @@ export function useMenuPermissions(userId?: string | null) {
   const coordQuery = useQuery({
     queryKey: ["permissoes-menu-coordenacao-usuario", targetId],
     enabled: !!targetId && proprio,
-    staleTime: 60_000,
+    staleTime: 10 * 60_000,
     queryFn: async () => {
       const { data: membros, error } = await supabase
         .from("membros_coordenacao")

@@ -89,3 +89,9 @@
 - [x] Bolinha vermelha com "A" em atividades de processos com Acompanhamento Especial
 - [x] Minhas Responsabilidades: Agenda, Lista, Compacta, Kanban, Calendário, Atividades e ficha lateral
 - [x] Painel de Controle: cartões e listas (resposta do usuário: também no Painel)
+
+## Lentidão Santander Cível (01/12/2026)
+- [x] Trava contra salvar duas vezes em Prazo, Evento e Audiência (Tarefa já tinha)
+- [x] Busca de processo no cadastro de tarefa com espera de digitação e índice por dígitos
+- [x] Lista de pessoas, etiquetas e permissões de menu reaproveitadas por 10 min
+- [ ] Regras de acesso de etiquetas/permissões de menu mais leves e investigar conexões presas — aguardando o banco voltar a responder

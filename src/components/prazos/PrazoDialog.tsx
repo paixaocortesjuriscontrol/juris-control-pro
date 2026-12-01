@@ -842,6 +842,17 @@ export function PrazoDialog({
     }
   };
 
+  // Trava anti-duplo-envio: dois cliques rápidos (ou clicar de novo porque a tela
+  // demorou) criavam o mesmo item duas vezes; `isPending` só vale após o re-render.
+  const envioEmAndamentoRef = useRef(false);
+  const handleSubmitSeguro = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (envioEmAndamentoRef.current) return;
+    envioEmAndamentoRef.current = true;
+    try { await handleSubmit(e); } finally { envioEmAndamentoRef.current = false; }
+  };
+
+
   const handleAlterarStatus = async (status: "pendente" | "cumprido" | "cancelado") => {
     if (!prazo?.id) return;
     await updatePrazo.mutateAsync({
@@ -856,7 +867,7 @@ export function PrazoDialog({
   const hasPublicacao = !!publicacaoEfetiva;
 
   const FormContent = (
-    <form id="prazo-form-content" onSubmit={handleSubmit} className={embedded ? "flex flex-col" : "flex flex-col h-full"}>
+    <form id="prazo-form-content" onSubmit={handleSubmitSeguro} className={embedded ? "flex flex-col" : "flex flex-col h-full"}>
       <div className={embedded ? "p-5 space-y-4" : "flex-1 overflow-y-auto p-5 space-y-4"}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h3 className="shrink-0 text-sm font-bold uppercase tracking-wide text-foreground">
