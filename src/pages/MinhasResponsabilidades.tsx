@@ -1,3 +1,4 @@
+import { SituacaoBadge } from "@/components/situacao/SituacaoBadge";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
@@ -708,7 +709,7 @@ export default function MinhasResponsabilidades() {
         {itemEmAcompanhamentoEspecial(i, processosAcompanhados) && <AcompanhamentoEspecialBadge />}
         {i.processo?.numero && <span className="text-xs text-muted-foreground">{i.processo.numero}</span>}
         <span className="text-xs">{fmt(i.data_fatal ?? i.data_vencimento ?? i.data_inicio)}</span>
-        <Badge variant={st === "atrasada" ? "destructive" : "secondary"}>{st === "pendente" ? "Pendente" : st === "atrasada" ? "Atrasada" : st === "cumprida" ? "Cumprida" : "Cancelada"}</Badge>
+        <SituacaoBadge status={st} coordenacaoId={i.coordenacao_id ?? i.processo?.coordenacao_id} rotulo={st === "pendente" ? "Pendente" : st === "atrasada" ? "Atrasada" : st === "cumprida" ? "Cumprida" : "Cancelada"} />
         <Badge variant={i._papel === "responsavel" ? "default" : "outline"}>{i._papel === "responsavel" ? "Responsável" : "Envolvido"}</Badge>
       </button>
     );

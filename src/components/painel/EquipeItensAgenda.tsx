@@ -1,3 +1,4 @@
+import { SituacaoBadge } from "@/components/situacao/SituacaoBadge";
 import { useSessionState } from "@/hooks/useSessionState";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -448,33 +449,14 @@ export function EquipeItensAgenda({
     (item.processo_id ? processoInfo[item.processo_id]?.polo_passivo : null) || item.partes_passivas || "-";
 
   const statusBadge = (item: ItemAgendaUnificado) => {
-    if (isItemCancelado(item)) {
-      return (
-        <Badge className="bg-muted text-muted-foreground text-xs">
-          <XCircle className="w-3 h-3 mr-1" /> Cancelado
-        </Badge>
-      );
-    }
-    if (isItemTratado(item)) {
-      return (
-        <Badge className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-xs">
-          <CheckCircle2 className="w-3 h-3 mr-1" /> Concluída
-        </Badge>
-      );
-    }
+    const coord = (item as any).coordenacao_id ?? (item as any).processo?.coordenacao_id ?? null;
+    const st = String((item as any).status ?? "");
     const d = getRefDate(item);
-    if (d && differenceInCalendarDays(d, new Date()) < 0) {
-      return (
-        <Badge className="bg-destructive/10 text-destructive text-xs">
-          <XCircle className="w-3 h-3 mr-1" /> Atrasado
-        </Badge>
-      );
+    const emAberto = !isItemCancelado(item) && !isItemTratado(item);
+    if (emAberto && d && differenceInCalendarDays(d, new Date()) < 0) {
+      return <SituacaoBadge status="atrasado" coordenacaoId={coord} rotulo="Atrasado" />;
     }
-    return (
-      <Badge className="bg-amber-500/10 text-amber-600 dark:text-amber-400 text-xs">
-        <Clock className="w-3 h-3 mr-1" /> Pendente
-      </Badge>
-    );
+    return <SituacaoBadge status={st || (isItemTratado(item) ? "cumprido" : "pendente")} coordenacaoId={coord} />;
   };
 
   const diasRestantes = (item: ItemAgendaUnificado) => {

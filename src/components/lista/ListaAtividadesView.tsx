@@ -1,3 +1,4 @@
+import { SituacaoBadge } from "@/components/situacao/SituacaoBadge";
 import { useSessionState } from "@/hooks/useSessionState";
 import { Fragment, useEffect, useMemo, useState, type MouseEvent as ReactMouseEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -93,15 +94,6 @@ function isAgendaItem(row: ListaRow): row is ItemAgendaUnificado {
   return "origem" in row && "tipo" in row;
 }
 
-const STATUS_DOT: Record<string, string> = {
-  pendente: "bg-amber-500",
-  a_confirmar: "bg-blue-500",
-  cumprido: "bg-emerald-500",
-  concluido: "bg-emerald-500",
-  tratado: "bg-emerald-500",
-  atrasado: "bg-red-500",
-  cancelado: "bg-slate-500",
-};
 
 const PRIO_BADGE: Record<string, string> = {
   urgente: "bg-red-100 text-red-700 border-red-200",
@@ -1267,15 +1259,10 @@ export default function ListaAtividadesView({
                             </Badge>
                           </TableCell>
                           <TableCell className="pt-3 pb-1 align-top">
-                            <div className="flex items-center gap-1.5">
-                              <span
-                                className={cn(
-                                  "h-2 w-2 rounded-full",
-                                  STATUS_DOT[r.status],
-                                )}
-                              />
-                              <span className="capitalize text-[11px]">{r.status}</span>
-                            </div>
+                            <SituacaoBadge
+                              status={r.status}
+                              coordenacaoId={(r as any).coordenacao_id ?? (r as any).processo?.coordenacao_id ?? filters.coordenacaoId}
+                            />
                           </TableCell>
                           <TableCell className="pt-3 pb-1 align-top text-right pr-3" data-stop>
                             <div className="flex items-center justify-end gap-0.5">

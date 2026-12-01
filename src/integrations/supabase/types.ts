@@ -3767,6 +3767,7 @@ export type Database = {
         Row: {
           area: string
           coordenador_id: string | null
+          cores_situacoes: NonNullable<Json>
           created_at: string
           descricao: string | null
           escritorio_visao_completa: boolean
@@ -3782,6 +3783,7 @@ export type Database = {
         Insert: {
           area: string
           coordenador_id?: string | null
+          cores_situacoes?: NonNullable<Json>
           created_at?: string
           descricao?: string | null
           escritorio_visao_completa?: boolean
@@ -3796,6 +3798,7 @@ export type Database = {
         Update: {
           area?: string
           coordenador_id?: string | null
+          cores_situacoes?: NonNullable<Json>
           created_at?: string
           descricao?: string | null
           escritorio_visao_completa?: boolean
@@ -14248,6 +14251,10 @@ export type Database = {
           ref: string
           ultimo: string
         }[]
+      }
+      salvar_cores_situacoes: {
+        Args: { _coord: string; _cores: Json }
+        Returns: Json
       }
       search_users_basic: {
         Args: { _limit?: number; _query?: string }
