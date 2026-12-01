@@ -62,3 +62,4 @@
 - New-item tags: picker pre-checks locked process tags; trigger copies them to the new row only (speed).
 - `get_monitoramento_counts` checks scope per unread row via EXISTS (full scope cost ~0.6 s).
 - Status badges: `SituacaoBadge` + `coordenacoes.cores_situacoes` (palette keys, RPC `salvar_cores_situacoes`).
+- Substituído: `processos.substituido_nome`; list/search RPCs append it to polo_ativo and search it (no extra queries).
