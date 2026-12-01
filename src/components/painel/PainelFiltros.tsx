@@ -23,6 +23,8 @@ export interface PainelFiltrosState {
   // Envolvimento
   souResponsavel: boolean;
   estouEnvolvido: boolean;
+  /** Itens que o usuário agendou (criou), mesmo sem ser responsável/envolvido */
+  agendadoPorMim?: boolean;
   // Comentários vinculados ao item
   comentarios: "todas" | "com" | "sem";
   // Marca "já cobrei" (cobranças do dia)
@@ -55,6 +57,7 @@ export const PAINEL_FILTROS_DEFAULT: PainelFiltrosState = {
   classificacoes: [],
   souResponsavel: false,
   estouEnvolvido: false,
+  agendadoPorMim: false,
   comentarios: "todas",
   cobrancas: "todas",
   origemPublicacao: "todas",
@@ -191,7 +194,7 @@ export function PainelFiltros({ filtros, onChange, ocultarResponsaveis = false, 
   };
 
   const activeCount = [
-    filtros.souResponsavel || filtros.estouEnvolvido,
+    filtros.souResponsavel || filtros.estouEnvolvido || !!filtros.agendadoPorMim,
     filtros.dataFatal,
     filtros.situacoes.length > 0,
     filtros.classificacoes.length > 0,
@@ -372,6 +375,12 @@ export function PainelFiltros({ filtros, onChange, ocultarResponsaveis = false, 
                 onToggle={() => setDraft({ ...draft, estouEnvolvido: !draft.estouEnvolvido })}
               >
                 Estou Envolvido
+              </ChipToggle>
+              <ChipToggle
+                active={!!draft.agendadoPorMim}
+                onToggle={() => setDraft({ ...draft, agendadoPorMim: !draft.agendadoPorMim })}
+              >
+                Agendadas por mim
               </ChipToggle>
             </div>
           </div>

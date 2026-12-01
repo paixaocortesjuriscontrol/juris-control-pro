@@ -476,6 +476,12 @@ export default function PainelControle() {
     setSearchParams(next, { replace: true });
   }, [searchParams, setSearchParams]);
 
+  // "Agendadas por mim" inclui itens sem vínculo do usuário: a aba pessoal só
+  // carrega itens com vínculo real, então o filtro usa a visão do escritório.
+  useEffect(() => {
+    if (painelFiltros.agendadoPorMim && tabMode === "pessoal") setTabMode("escritorio");
+  }, [painelFiltros.agendadoPorMim, tabMode]);
+
   const limparFiltrosPainel = useCallback(() => {
     setPainelFiltros(PAINEL_FILTROS_DEFAULT);
     setSituacaoFilter("todos");
@@ -1057,6 +1063,9 @@ export default function PainelControle() {
         if (!painelFiltros.situacoes.some((v) => statusCasaSituacao(item.status, v))) return false;
       }
 
+      if (painelFiltros.agendadoPorMim) {
+        if (!user?.id || (item as any).criado_por !== user.id) return false;
+      }
       // Envolvimento filter
       if (painelFiltros.souResponsavel || painelFiltros.estouEnvolvido) {
         const userId = user?.id;
@@ -2154,6 +2163,7 @@ export default function PainelControle() {
         !painelFiltros.situacoes.some((v) => statusCasaSituacao(item.status, v))
       )
         return false;
+      if (painelFiltros.agendadoPorMim && (!user?.id || (item as any).criado_por !== user.id)) return false;
       if (painelFiltros.souResponsavel || painelFiltros.estouEnvolvido) {
         const userId = user?.id;
         if (!userId) return false;
