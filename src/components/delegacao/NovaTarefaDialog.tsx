@@ -1299,6 +1299,7 @@ export function NovaTarefaDialog({
                           coordenacaoId={coordenacaoId}
                           compact
                           onSelecaoLocalChange={tarefaParaEditar?.id ? undefined : (ids) => { etiquetasNovasRef.current = ids; }}
+                          processoId={form.watch("tipo_vinculo") === "processo" ? normalizeUuid(form.watch("processo_id")) : null}
                         />
                         <ModeloTituloPicker
                         tipo="tarefa"

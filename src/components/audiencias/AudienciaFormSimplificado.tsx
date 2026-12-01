@@ -728,6 +728,7 @@ export function AudienciaFormSimplificado({
             coordenacaoId={coordenacaoId || null}
             compact
             onSelecaoLocalChange={isEditing ? undefined : (ids) => { etiquetasNovasRef.current = ids; }}
+            processoId={processoId || null}
           />
           <ModeloTituloPicker
             tipo="audiencia"

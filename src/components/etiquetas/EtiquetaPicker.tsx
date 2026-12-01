@@ -52,6 +52,12 @@ interface Props {
   clienteParaEtiqueta?: { id: string; nome: string } | null;
   /** Modo local (item ainda não salvo): seleção fica em memória até salvar. */
   onSelecaoLocalChange?: (ids: string[]) => void;
+  /**
+   * Modo local: processo vinculado. As etiquetas dele aparecem já marcadas
+   * (o banco as copia ao salvar) e não entram na seleção local, que fica só
+   * com as etiquetas novas escolhidas para a atividade.
+   */
+  processoId?: string | null;
 }
 
 
@@ -70,6 +76,7 @@ export function EtiquetaPicker({
   coordenacaoNome,
   clienteParaEtiqueta,
   onSelecaoLocalChange,
+  processoId,
 }: Props) {
   const modoLocal = !entidadeId && !!onSelecaoLocalChange;
   const modulo = moduloDaEntidade(entidade);
@@ -78,20 +85,32 @@ export function EtiquetaPicker({
     entidade,
     etiquetaIds ? null : entidadeId,
   );
-  const aplicadosIds = etiquetaIds ?? idsDoItem;
+  const { data: idsDoProcesso = [] } = useEtiquetasDoItem(
+    "processo",
+    modoLocal && processoId ? processoId : null,
+  );
+  const [locais, setLocais] = useState<string[]>([]);
+  const herdadas = useMemo(() => new Set(modoLocal ? idsDoProcesso : []), [modoLocal, idsDoProcesso]);
+  const aplicadosIds = modoLocal
+    ? Array.from(new Set([...idsDoProcesso, ...locais]))
+    : etiquetaIds ?? idsDoItem;
+  const atualizarLocais = (prox: string[]) => {
+    const limpos = prox.filter((i) => !herdadas.has(i));
+    setLocais(limpos);
+    onSelecaoLocalChange?.(limpos);
+  };
   const toggleRemoto = useToggleEtiquetaItem();
   const removerTodasRemoto = useRemoverTodasEtiquetasDoItem();
   const toggle = modoLocal
     ? {
         isPending: false,
         mutateAsync: async ({ etiquetaId, checked }: { etiquetaId: string; checked: boolean; entidade?: any; entidadeId?: any }) => {
-          const atual = etiquetaIds ?? [];
-          onSelecaoLocalChange!(checked ? Array.from(new Set([...atual, etiquetaId])) : atual.filter((i) => i !== etiquetaId));
+          atualizarLocais(checked ? Array.from(new Set([...locais, etiquetaId])) : locais.filter((i) => i !== etiquetaId));
         },
       }
     : toggleRemoto;
   const removerTodas = modoLocal
-    ? { isPending: false, mutate: (_: any) => onSelecaoLocalChange!([]) }
+    ? { isPending: false, mutate: (_: any) => atualizarLocais([]) }
     : removerTodasRemoto;
   const criar = useCriarEtiqueta();
   const aplicarNaBase = useAplicarEtiquetaClienteBase();
@@ -278,6 +297,7 @@ export function EtiquetaPicker({
               const e = g.principal;
               const aplicadosDoGrupo = g.ids.filter((id) => aplicadosIds.includes(id));
               const checked = aplicadosDoGrupo.length > 0;
+              const doProcesso = aplicadosDoGrupo.some((id) => herdadas.has(id));
               return (
                 <label
                   key={e.id}
@@ -285,6 +305,7 @@ export function EtiquetaPicker({
                 >
                   <Checkbox
                     checked={checked}
+                    disabled={doProcesso}
                     onCheckedChange={async (v) => {
                       if (v) {
                         await toggle.mutateAsync({
@@ -311,6 +332,9 @@ export function EtiquetaPicker({
                     style={{ backgroundColor: e.cor }}
                   />
                   <span className="truncate">{e.nome}</span>
+                  {doProcesso && (
+                    <span className="ml-auto shrink-0 text-[10px] text-muted-foreground">do processo</span>
+                  )}
                 </label>
               );
             })}

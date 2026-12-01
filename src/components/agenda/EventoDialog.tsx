@@ -701,6 +701,7 @@ export function EventoDialog({ open, onOpenChange, evento, defaultProcessoId, pu
                   coordenacaoId={coordenacaoId}
                   compact
                   onSelecaoLocalChange={evento?.id ? undefined : (ids) => { etiquetasNovasRef.current = ids; }}
+                  processoId={processoId || null}
                 />
                 <ModeloTituloPicker
                   tipo="evento"

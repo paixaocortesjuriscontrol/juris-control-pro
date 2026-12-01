@@ -977,6 +977,7 @@ export function PrazoDialog({
                 coordenacaoId={coordenacaoId}
                 compact
                 onSelecaoLocalChange={prazo?.id ? undefined : (ids) => { etiquetasNovasRef.current = ids; }}
+                processoId={processoIdEfetivo || null}
               />
               <ModeloTituloPicker
               tipo="prazo"
