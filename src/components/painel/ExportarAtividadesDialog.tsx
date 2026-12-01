@@ -30,6 +30,8 @@ interface Props {
     pessoaIds: string[],
     papeis: { responsavel: boolean; envolvido: boolean },
     referencia: "vencimento" | "cadastro",
+    /** Só as atividades cadastradas pela própria pessoa. */
+    agendadoPorMim: boolean,
   ) => Promise<void> | void;
   coordenacoes?: { id: string; nome: string }[];
   /** Situações disponíveis (valor pode conter vários status separados por "|") */
@@ -52,6 +54,7 @@ export function ExportarAtividadesDialog({ open, onOpenChange, onExportar, coord
   const [pessoas, setPessoas] = useState<string[]>([]);
   const [papelResponsavel, setPapelResponsavel] = useState(false);
   const [papelEnvolvido, setPapelEnvolvido] = useState(false);
+  const [agendadoPorMim, setAgendadoPorMim] = useState(false);
   const [loading, setLoading] = useState(false);
 
   const todos = tipos.length === 0;
@@ -66,7 +69,7 @@ export function ExportarAtividadesDialog({ open, onOpenChange, onExportar, coord
     const [ini, fi] = modo === "hoje" ? [h, h] : modo === "periodo" ? [inicio, fim] : ["", ""];
     setLoading(true);
     try {
-      await onExportar(ini, fi, tipos, coords, sits, pessoas, { responsavel: papelResponsavel, envolvido: papelEnvolvido }, referencia);
+      await onExportar(ini, fi, tipos, coords, sits, pessoas, { responsavel: papelResponsavel, envolvido: papelEnvolvido }, referencia, agendadoPorMim);
       onOpenChange(false);
     } catch (erro: any) {
       console.error("Erro ao gerar relatório de atividades:", erro);
@@ -170,6 +173,19 @@ export function ExportarAtividadesDialog({ open, onOpenChange, onExportar, coord
           )}
           <div>
             <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Pessoas</p>
+            <label className="flex items-start gap-2 text-sm cursor-pointer mb-2">
+              <Checkbox
+                className="mt-0.5"
+                checked={agendadoPorMim}
+                onCheckedChange={(v) => setAgendadoPorMim(!!v)}
+              />
+              <span className="leading-tight">
+                Agendadas por mim
+                <span className="block text-[11px] text-muted-foreground">
+                  Só as atividades que você cadastrou, mesmo sem ser responsável ou envolvido.
+                </span>
+              </span>
+            </label>
             <PeoplePicker
               selectedIds={pessoas}
               onChange={setPessoas}

@@ -747,6 +747,22 @@ export default function PainelControle() {
       ...dateRange, ...statusScope,
     };
   }, [tabMode, user?.id, isAdmin, isAdminOrCoordinator, adminCoordFilter, membrosCoordFiltrada, membrosFilterLoading, coordLoading, coordRestritasLoading, JSON.stringify(coordRestritas), membrosLoading, membrosDasCoordenacoes, coordenacoesUsuario, dataInicio, dataFim, modoProtocoladosBaixados, painelFiltros.periodoInicio, painelFiltros.periodoFim, painelFiltros.responsavelIds]);
+
+  // Escopo do escritório para a exportação com "Agendadas por mim": a lista
+  // pessoal só traz itens onde a pessoa é responsável ou envolvida, e ela pode
+  // ter cadastrado atividades sem nenhum desses vínculos.
+  const escopoExportacaoMim = useMemo(
+    () =>
+      escopoEscritorio({
+        verTodas: isAdmin,
+        coordEscolhida: adminCoordFilter,
+        coordenacoesUsuario,
+        coordLoading: coordLoading || coordRestritasLoading,
+        coordRestritas: isAdminOrCoordinator ? [] : coordRestritas,
+        userId: user?.id,
+      }),
+    [isAdmin, isAdminOrCoordinator, adminCoordFilter, coordLoading, coordRestritasLoading, JSON.stringify(coordRestritas), coordenacoesUsuario, user?.id],
+  );
   // Modelos só das coordenações do escopo (Pessoal/Todas: sem filtro).
   const { data: modeloPorTarefa } = useModeloTarefaItens(dataInicio, dataFim, (filters as any)?.coordenacaoIds ?? null);
 
@@ -1390,6 +1406,7 @@ export default function PainelControle() {
     pessoaIds: string[] = [],
     papeisPessoas: { responsavel: boolean; envolvido: boolean } = { responsavel: false, envolvido: false },
     referencia: "vencimento" | "cadastro" = "vencimento",
+    agendadoPorMim = false,
   ) => {
     const porCadastro = referencia === "cadastro" && !!(inicio || fim);
 
@@ -1427,6 +1444,16 @@ export default function PainelControle() {
       const statusEscolhidos = situacoesSel.flatMap((v) => v.split("|")).filter(Boolean);
       const filtrosPeriodo = {
         ...filters,
+        // Com "Agendadas por mim" a busca sai do escopo pessoal: sem isso só
+        // voltariam itens onde a pessoa também é responsável ou envolvida.
+        ...(agendadoPorMim && escopoExportacaoMim
+          ? {
+              ...escopoExportacaoMim,
+              pessoal: undefined,
+              responsavelIds:
+                "responsavelIds" in escopoExportacaoMim ? escopoExportacaoMim.responsavelIds : undefined,
+            }
+          : {}),
         dataInicio: dInicio,
         dataFim: dFim,
         // Aplicar o tipo já na consulta evita carregar categorias não
@@ -1454,6 +1481,9 @@ export default function PainelControle() {
     const recorrentesVistos = new Set<string>();
     const itensExport = baseItens.filter((it: any) => {
       if (tipos.length > 0 && !tipos.includes(classificarItem(it))) return false;
+      // "Agendadas por mim" escolhe o próprio relatório: vale tanto para a lista
+      // da tela quanto para a busca feita no período escolhido.
+      if (agendadoPorMim && (!user?.id || String((it as any).criado_por ?? "") !== String(user.id))) return false;
       if (situacoesSel.length > 0 && !situacoesSel.some((v) => statusCasaSituacao(it.status, v))) return false;
       if (coordIds.length > 0) {
         const cid = it.coordenacao_id ?? it.processo?.coordenacao_id ?? null;
@@ -1782,6 +1812,7 @@ export default function PainelControle() {
     const fConf = {
       inicio, fim, tipos, situacoes: situacoesSel, coordIds, pessoaIds,
       papeis: papeisPessoas, referencia,
+      agendadoPorMim, usuarioId: user?.id,
     } as const;
     const fmtD = (s?: string | null) => { const d = s ? s.slice(0, 10) : ""; return d ? d.split("-").reverse().join("/") : ""; };
     const nomesConfAll: Record<string, string> = NOMES_TIPO_CONFERIDO;
@@ -1898,6 +1929,7 @@ export default function PainelControle() {
               ["Coordenações", coordIds.length ? coordIds.map((id) => coordNomeById.get(id) ?? coordsFiltroEscritorio.find((c: any) => c.id === id)?.nome ?? id).join(", ") : "Todas"],
               ["Pessoas", pessoaIds.length ? pessoaIds.map((id) => nomeById.get(id) ?? id).join(", ") : "Todas"],
               ["Papel", papeisPessoas.responsavel && !papeisPessoas.envolvido ? "Responsável" : papeisPessoas.envolvido && !papeisPessoas.responsavel ? "Envolvido" : "Responsável ou envolvido"],
+              ["Agendadas por mim", agendadoPorMim ? "Somente as que você cadastrou" : "Não"],
             ],
           }
         : undefined,

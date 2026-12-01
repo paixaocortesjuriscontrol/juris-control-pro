@@ -47,6 +47,14 @@ describe("conferência da exportação", () => {
     assert.equal(r.totalBanco, 1);
     assert.equal(r.faltantes.length, 0);
   });
+  it("agendadas por mim: só entra o item criado pela própria pessoa", () => {
+    const f = { ...base, agendadoPorMim: true, usuarioId: "ana" };
+    const porMim = t({ chave: "t:mim", criado_por: "ana" });
+    const porOutra = t({ chave: "t:outra", criado_por: "bruno" });
+    const semCriador = t({ chave: "t:sem" });
+    assert.equal(compararExportacao([porMim, porOutra, semCriador], [], f).totalBanco, 1);
+    assert.equal(compararExportacao([porMim, porOutra], ["t:mim"], f).faltantes.length, 0);
+  });
 });
 
 describe("prazo com data limite fora e fatal dentro do período", () => {

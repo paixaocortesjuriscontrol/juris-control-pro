@@ -20,6 +20,7 @@ export interface ItemConferencia {
   created_at?: string | null;
   coordenacao_id?: string | null;
   processo_id?: string | null;
+  criado_por?: string | null;
   responsaveis: string[];
   envolvidos: string[];
 }
@@ -33,6 +34,9 @@ export interface FiltrosConferencia {
   pessoaIds: string[];
   papeis: { responsavel: boolean; envolvido: boolean };
   referencia: "vencimento" | "cadastro";
+  /** Só itens cadastrados por `usuarioId` (filtro "Agendadas por mim"). */
+  agendadoPorMim?: boolean;
+  usuarioId?: string;
 }
 
 const fmtBrt = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" });
@@ -67,6 +71,7 @@ export const tiposConferidos = (tipos: string[]): TipoConferido[] =>
 
 export function itemCasaFiltros(t: ItemConferencia, f: FiltrosConferencia): boolean {
   if (t.tipo === "outro" || !tiposConferidos(f.tipos).includes(t.tipo)) return false;
+  if (f.agendadoPorMim && String(t.criado_por ?? "") !== String(f.usuarioId ?? "")) return false;
   const st = (t.status ?? "").toLowerCase();
   if (f.situacoes.length > 0) {
     if (!f.situacoes.some((v) => v.split("|").includes(st))) return false;
@@ -207,6 +212,9 @@ export async function buscarItensConferencia(
         if (ini) q = q.gte(campo, ini);
         if (fim) q = q.lte(campo, fim);
         if (f.coordIds.length > 0) q = q.in("coordenacao_id", f.coordIds);
+        // "Agendadas por mim" resolve no banco: evita varrer o período inteiro
+        // para depois descartar quase tudo no navegador.
+        if (f.agendadoPorMim && f.usuarioId) q = q.eq("criado_por", f.usuarioId);
         if (aplicarStatus && statusEsc.length > 0) q = q.in("status", statusEsc);
         return q;
       });
@@ -219,7 +227,7 @@ export async function buscarItensConferencia(
 
   // Tarefas (prazos, tarefas, atas e as audiências/eventos antigos guardados como tarefa)
   const tarefas = (await lerPorCampos(
-    "tarefas", "id, titulo, tipo_tarefa, status, data_vencimento, data_fatal, created_at, coordenacao_id, processo_id",
+    "tarefas", "id, titulo, tipo_tarefa, status, data_vencimento, data_fatal, created_at, coordenacao_id, processo_id, criado_por",
     cad ? ["created_at"] : ["data_vencimento", "data_fatal"], true,
   )).filter((r) => tipos.includes(classificarTarefa(r.tipo_tarefa) as TipoConferido));
   const tIds = tarefas.map((r) => String(r.id));
@@ -233,13 +241,14 @@ export async function buscarItensConferencia(
     chave: `t:${r.id}`, tipo: classificarTarefa(r.tipo_tarefa), titulo: r.titulo, status: r.status,
     data_vencimento: r.data_vencimento, data_fatal: r.data_fatal, created_at: r.created_at,
     coordenacao_id: r.coordenacao_id, processo_id: r.processo_id ?? null,
+    criado_por: r.criado_por ?? null,
     responsaveis: tResp.get(String(r.id)) ?? [], envolvidos: tEnv.get(String(r.id)) ?? [],
   }));
 
   if (tipos.includes("audiencia")) {
     // Situação da audiência é convertida (cumprido → concluído), então filtra depois.
     const auds = await lerPorCampos(
-      "audiencias_detectadas", "id, titulo, status, data_audiencia, created_at, coordenacao_id",
+      "audiencias_detectadas", "id, titulo, status, data_audiencia, created_at, coordenacao_id, criado_por",
       [cad ? "created_at" : "data_audiencia"], false,
     );
     const ids = auds.map((r) => String(r.id));
@@ -252,13 +261,14 @@ export async function buscarItensConferencia(
     auds.forEach((r) => out.push({
       chave: `a:${r.id}`, tipo: "audiencia", titulo: r.titulo, status: statusAudiencia(r.status),
       data_vencimento: r.data_audiencia, created_at: r.created_at, coordenacao_id: r.coordenacao_id,
+      criado_por: r.criado_por ?? null,
       responsaveis: aResp.get(String(r.id)) ?? [], envolvidos: aEnv.get(String(r.id)) ?? [],
     }));
   }
 
   if (tipos.includes("evento") || tipos.includes("prazo")) {
     const evs = (await lerPorCampos(
-      "eventos_agenda", "id, titulo, tipo, status, data_inicio, created_at, coordenacao_id",
+      "eventos_agenda", "id, titulo, tipo, status, data_inicio, created_at, coordenacao_id, criado_por",
       [cad ? "created_at" : "data_inicio"], true,
     )).filter((r) => tipos.includes(classificarEvento(r.tipo) as TipoConferido));
     const ids = evs.map((r) => String(r.id));
@@ -271,6 +281,7 @@ export async function buscarItensConferencia(
     evs.forEach((r) => out.push({
       chave: `e:${r.id}`, tipo: classificarEvento(r.tipo), titulo: r.titulo, status: r.status,
       data_vencimento: r.data_inicio, created_at: r.created_at, coordenacao_id: r.coordenacao_id,
+      criado_por: r.criado_por ?? null,
       responsaveis: eResp.get(String(r.id)) ?? [], envolvidos: eEnv.get(String(r.id)) ?? [],
     }));
   }
