@@ -13,8 +13,9 @@ export function useMonitoramentoCounts() {
   const { data } = useQuery({
     queryKey: ["monitoramento-counts", user?.id],
     enabled: !!user?.id,
-    staleTime: 30_000,
-    refetchInterval: 120_000,
+    staleTime: 120_000,
+    refetchInterval: 300_000,
+    refetchIntervalInBackground: false,
     queryFn: async () => {
       const { data, error } = await supabase.rpc("get_monitoramento_counts");
       if (error) throw error;

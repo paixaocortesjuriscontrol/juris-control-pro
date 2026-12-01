@@ -60,3 +60,4 @@
 - Projuris duplicate checks pair TAR code with same coordination and process; each base restarts TAR numbering.
 - Process links: `processos_vinculos` (origin=principal), audited by trigger.
 - New-item tags: picker pre-checks locked process tags; trigger copies them to the new row only (speed).
+- `get_monitoramento_counts` starts from unread events/pending divergences and checks scope with EXISTS per row; building the full process scope first cost ~0.6 s per sidebar refresh.
