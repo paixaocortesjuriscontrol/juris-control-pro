@@ -1,8 +1,9 @@
 // Versão do sistema - atualizar a cada release
-export const APP_VERSION = "10.5.2";
+export const APP_VERSION = "10.5.3";
 
 // Changelog resumido (opcional, para referência interna)
 export const VERSION_HISTORY = [
+  { version: "10.5.3", date: "2026-12-01", notes: "Painel de Controle: filtro Agendadas por mim, títulos em ordem alfabética sem rolagem; agendamentos sem duplicar e mais rápidos; etiquetas do processo já marcadas ao agendar" },
   { version: "10.5.2", date: "2026-11-30", notes: "Painel de Controle: cartões mostram só o total, sem a contagem em aberto, ficando mais limpos e rápidos; Modelos de tarefas: seleção para excluir vários de uma vez, com confirmação (as tarefas já criadas não são alteradas)" },
   { version: "10.5.1", date: "2026-11-30", notes: "Painel de Controle: os cartões de cima passam a contar exatamente o que aparece na lista (com a quantidade em aberto de cada tipo) e, no modo Lista, contam só os itens do dia exibido — trocando a data pelas setas, os números mudam junto; nas outras visões continuam contando o mês. Consumo Judit: painel separado em abas para a diretoria (Visão geral, Acompanhamento Especial, Por coordenação, Usuários e telas, Consultas detalhadas), com os gráficos maiores em subabas e as tabelas sem caixa de rolagem; franquia agora em reais (plano de R$ 3.000/mês) com ciclo sempre a partir do dia 1 do mês; toda tela que consulta a Judit grava de onde veio a consulta; índice e regra de acesso mais leves, tela carrega mais rápido. Acompanhamento Especial: processos que falharam num dia são tentados de novo na repescagem. Remanejamento em lote: audiências e eventos são buscados pelo dia inteiro no horário de Brasília" },
   { version: "10.5.0", date: "2026-11-27", notes: "Consumo Judit: filtros de data mais estáveis, leitura completa do período, consultas do Acompanhamento Especial por dia e novo total por coordenação, com quantidade cobrada e custo" },
