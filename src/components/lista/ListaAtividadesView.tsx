@@ -65,7 +65,7 @@ import { useCobrancasItens, infoCobrancaItem, getEscopoCobrancaPreferido } from 
 
 import { useItensComAtividades, getItemRawId } from "@/hooks/useItensComAtividades";
 import { AGENDA_INFINITE_QUERY_KEY, type ItemAgendaUnificado } from "@/hooks/useAgendaUnificada";
-import { isItemAta, rotuloTipoItem, corHeaderItem } from "@/lib/tipoItemAgenda";
+import { isItemAta, rotuloTipoItem, corHeaderItem, corFaixaItem } from "@/lib/tipoItemAgenda";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import type { Prazo } from "@/hooks/usePrazos";
@@ -1196,6 +1196,7 @@ export default function ListaAtividadesView({
                         else setDetalhesPrazo(item);
                       };
                       const rowCls = cn("cursor-pointer align-top border-0", isSel && "bg-muted/50");
+                      const faixaStyle = { boxShadow: `inset 4px 0 0 0 ${corFaixaItem(item)}` };
                       const partesAtivo = (r as any).processo_id ? ((r as any).partes_ativas || partesPorProcesso[(r as any).processo_id]?.ativo) : null;
                       const partesPassivo = (r as any).processo_id ? ((r as any).partes_passivas || partesPorProcesso[(r as any).processo_id]?.passivo) : null;
                       const pub = formatDataPublicacao((r as any).data_publicacao_origem);
@@ -1206,7 +1207,7 @@ export default function ListaAtividadesView({
                           className={rowCls}
                           onClick={abrir}
                         >
-                          <TableCell className="px-2 pt-3 pb-1 align-top" data-stop>
+                          <TableCell className="px-2 pt-3 pb-1 align-top" style={faixaStyle} data-stop>
                             <Checkbox
                               checked={isSel}
                               disabled={!podeSelecionarItemLista(item)}
@@ -1294,7 +1295,7 @@ export default function ListaAtividadesView({
                           </TableCell>
                         </TableRow>
                         <TableRow data-state={isSel ? "selected" : undefined} className={cn(rowCls, !observacao && "border-b")} onClick={abrir}>
-                          <TableCell />
+                          <TableCell style={faixaStyle} />
                           <TableCell colSpan={7} className="pt-0 pb-2 text-[11px] text-muted-foreground">
                             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                               {r.processo?.assunto && <span className="text-foreground/80">{r.processo.assunto}</span>}
@@ -1327,7 +1328,7 @@ export default function ListaAtividadesView({
                         </TableRow>
                         {observacao && (
                           <TableRow data-state={isSel ? "selected" : undefined} className={cn(rowCls, "border-b")} onClick={abrir}>
-                            <TableCell />
+                            <TableCell style={faixaStyle} />
                             <TableCell colSpan={7} className="pt-0 pb-3 text-[11px]">
                               <div className="truncate" title={textoObservacaoSemTags((r as any).observacoes)}>
                                 <span className="font-medium text-muted-foreground">Observação:</span>{" "}

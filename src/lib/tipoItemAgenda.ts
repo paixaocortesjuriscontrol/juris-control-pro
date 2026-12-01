@@ -41,3 +41,19 @@ export const CORES_HEADER_ITEM: Record<string, string> = {
 export function corHeaderItem(item: any): string {
   return CORES_HEADER_ITEM[corKeyItem(item)] ?? "";
 }
+
+/** Cor sólida (hex) da faixa lateral por tipo, mesma família das cores da agenda. */
+export const CORES_FAIXA_ITEM: Record<string, string> = {
+  evento: "#22c55e",
+  tarefa: "#3b82f6",
+  tarefa_delegada: "#1d4ed8",
+  prazo: "#ef4444",
+  prazo_parcela: "#f87171",
+  parcelamento: "#10b981",
+  audiencia: "#eab308",
+  ata: "#8b5cf6",
+};
+
+export function corFaixaItem(item: any): string {
+  return CORES_FAIXA_ITEM[corKeyItem(item)] ?? CORES_FAIXA_ITEM[item?.tipo] ?? "#94a3b8";
+}
