@@ -1943,6 +1943,28 @@ export type Database = {
         }
         Relationships: []
       }
+      backup_substituidos_20261201: {
+        Row: {
+          processo_coletivo_origem: string | null
+          processo_id: string
+          salvo_em: string | null
+          substituido_nome: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          processo_coletivo_origem?: string | null
+          processo_id: string
+          salvo_em?: string | null
+          substituido_nome?: string | null
+        }
+        Update: {
+          processo_coletivo_origem?: string | null
+          processo_id?: string
+          salvo_em?: string | null
+          substituido_nome?: string | null
+        }
+        Relationships: []
+      }
       backup_tarefas_sem_processo_20261125: {
         Row: {
           chave_externa: string | null
@@ -2431,6 +2453,34 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      carga_substituidos_stage: {
+        Row: {
+          coletivo: string | null
+          fase: string | null
+          linha: number
+          nome: string | null
+          numero: string | null
+          provisorio: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          coletivo?: string | null
+          fase?: string | null
+          linha: number
+          nome?: string | null
+          numero?: string | null
+          provisorio?: string | null
+        }
+        Update: {
+          coletivo?: string | null
+          fase?: string | null
+          linha?: number
+          nome?: string | null
+          numero?: string | null
+          provisorio?: string | null
+        }
+        Relationships: []
       }
       carteiras_processos: {
         Row: {
@@ -9218,6 +9268,7 @@ export type Database = {
           preparo_tst: string | null
           prioridade_djen: boolean
           probabilidade: string | null
+          processo_coletivo_origem: string | null
           processos_relacionados: string | null
           providencias_tst: string | null
           provisionamento_possivel: number | null
@@ -9254,6 +9305,7 @@ export type Database = {
           status_pedido: string | null
           status_transito: string | null
           status_tst: string | null
+          substituido_nome: string | null
           sugestao_providencia_tst: string | null
           tema_tst: string | null
           terceiro_envolvido: string | null
@@ -9428,6 +9480,7 @@ export type Database = {
           preparo_tst?: string | null
           prioridade_djen?: boolean
           probabilidade?: string | null
+          processo_coletivo_origem?: string | null
           processos_relacionados?: string | null
           providencias_tst?: string | null
           provisionamento_possivel?: number | null
@@ -9464,6 +9517,7 @@ export type Database = {
           status_pedido?: string | null
           status_transito?: string | null
           status_tst?: string | null
+          substituido_nome?: string | null
           sugestao_providencia_tst?: string | null
           tema_tst?: string | null
           terceiro_envolvido?: string | null
@@ -9637,6 +9691,7 @@ export type Database = {
           preparo_tst?: string | null
           prioridade_djen?: boolean
           probabilidade?: string | null
+          processo_coletivo_origem?: string | null
           processos_relacionados?: string | null
           providencias_tst?: string | null
           provisionamento_possivel?: number | null
@@ -9673,6 +9728,7 @@ export type Database = {
           status_pedido?: string | null
           status_transito?: string | null
           status_tst?: string | null
+          substituido_nome?: string | null
           sugestao_providencia_tst?: string | null
           tema_tst?: string | null
           terceiro_envolvido?: string | null
