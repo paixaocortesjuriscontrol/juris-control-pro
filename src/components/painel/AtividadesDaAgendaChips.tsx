@@ -25,7 +25,7 @@ export function AtividadesDaAgendaChips({ opcoes, selecionadas, onChange, compac
       {opcoes.length > 8 && (
         <Input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar atividade…" className="h-7 text-xs" />
       )}
-      <div className={cn("flex flex-wrap gap-1.5 overflow-y-auto", compacto ? "max-h-20" : "max-h-48")}>
+      <div className="flex flex-wrap gap-1.5">
         {visiveis.map((o) => {
           const ativo = selecionadas.includes(o.chave);
           return (
