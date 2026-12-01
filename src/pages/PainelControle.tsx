@@ -2463,7 +2463,7 @@ export default function PainelControle() {
   const { marcarVisto, temNaoVisto } = useComentariosVistos();
 
   const handleItemClick = (item: ItemAgendaUnificado) => {
-    handleEditItem(item);
+    abrirItemCalendario(item);
   };
 
   const abrirItemCalendario = (item: ItemAgendaUnificado) => {
