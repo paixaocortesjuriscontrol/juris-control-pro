@@ -2867,9 +2867,9 @@ export default function PainelControle() {
             </Button>
             {/* Filtro de coordenação para admin no modo escritório - desktop inline */}
             {tabMode === "escritorio" && coordsFiltroEscritorio.length > 0 && (
-              <div className="block min-w-0">
+              <div className="block min-w-0 shrink-0">
                 <Select value={adminCoordFilter} onValueChange={setAdminCoordFilter}>
-                  <SelectTrigger className="h-7 w-full max-w-[13rem] text-xs">
+                  <SelectTrigger className="h-7 w-auto min-w-[13rem] max-w-none whitespace-nowrap text-xs">
                     <SelectValue placeholder="Coordenação" />
                   </SelectTrigger>
                   <SelectContent>
