@@ -923,7 +923,14 @@ serve(async (req) => {
                 .invoke("enviar-whatsapp-zapi", {
                   body: {
                     telefones,
-                    mensagem: `📌 *Acompanhamento Especial*\nProcesso: *${cnj}*\n${novos} nova(s) movimentação(ões):\n\n${linhasTxt}`,
+                    mensagem: [
+                      `📌 *Acompanhamento Especial*`,
+                      `Processo: *${cnj}*`,
+                      (tribunal || (p as any).tribunal) ? `Tribunal: ${tribunal || (p as any).tribunal}` : "",
+                      partesEmail.ativo ? `Polo ativo: ${partesEmail.ativo}` : "",
+                      partesEmail.passivo ? `Polo passivo: ${partesEmail.passivo}` : "",
+                      `${novos} nova(s) movimentação(ões):`,
+                    ].filter(Boolean).join("\n") + `\n\n${linhasTxt}`,
                     tipo: "evento",
                   },
                 })
