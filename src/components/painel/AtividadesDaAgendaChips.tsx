@@ -15,7 +15,9 @@ interface Props {
 export function AtividadesDaAgendaChips({ opcoes, selecionadas, onChange, compacto }: Props) {
   const [busca, setBusca] = useState("");
   const b = busca.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
-  const visiveis = b ? opcoes.filter((o) => o.chave.includes(b)) : opcoes;
+  const visiveis = (b ? opcoes.filter((o) => o.chave.includes(b)) : opcoes)
+    .slice()
+    .sort((x, y) => x.nome.localeCompare(y.nome, "pt-BR"));
   const toggle = (k: string) =>
     onChange(selecionadas.includes(k) ? selecionadas.filter((x) => x !== k) : [...selecionadas, k]);
   if (opcoes.length === 0)
