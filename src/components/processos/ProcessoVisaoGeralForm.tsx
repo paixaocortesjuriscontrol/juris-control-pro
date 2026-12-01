@@ -146,7 +146,7 @@ const FIELDS = [
   "tribunal", "justica", "instancia", "esfera", "sistema",
   "orgao_julgador", "vara", "comarca", "uf", "materia",
   // Partes
-  "polo_ativo", "polo_passivo", "terceiro_envolvido", "reclamante", "reclamados", "pedidos",
+  "polo_ativo", "substituido_nome", "processo_coletivo_origem", "polo_passivo", "terceiro_envolvido", "reclamante", "reclamados", "pedidos",
   // Cliente
   "cliente_id", "nome_cliente_envolvido",
   // Importação Beatriz Costa
@@ -1397,7 +1397,7 @@ export const ProcessoVisaoGeralForm = forwardRef<ProcessoVisaoGeralFormHandle, P
             {/* Título — ocupa toda a largura, um pouco menor */}
             <div className="flex items-center gap-2 flex-wrap">
               <h1 className="font-serif text-lg md:text-xl font-semibold text-foreground leading-tight tracking-tight">
-                {(form.polo_ativo || form.reclamante || "—")} <span className="text-muted-foreground font-normal">X</span> {(form.polo_passivo || form.reclamados || "—")}
+                {(form.polo_ativo || form.reclamante || "—")}{form.substituido_nome ? <span className="text-muted-foreground font-normal text-base"> (substituído: {form.substituido_nome})</span> : null} <span className="text-muted-foreground font-normal">X</span> {(form.polo_passivo || form.reclamados || "—")}
               </h1>
               {form.impactante && (
                 <Badge className="bg-red-600 hover:bg-red-700 text-white gap-1 border-0">
@@ -2048,6 +2048,12 @@ export const ProcessoVisaoGeralForm = forwardRef<ProcessoVisaoGeralFormHandle, P
                   </FormField>
                   <FormField label="Polo Ativo (Reclamante / Autor)">
                     <Textarea className={cn("text-sm min-h-[60px]", jcls("polo_ativo"))} value={form.polo_ativo || ""} onChange={(e) => update("polo_ativo", e.target.value)} />
+                  </FormField>
+                  <FormField label="Substituído (pessoa física representada)">
+                    <Input className={inputCls} placeholder="Quando o sindicato atua em nome de uma pessoa" value={form.substituido_nome || ""} onChange={(e) => update("substituido_nome", e.target.value)} />
+                  </FormField>
+                  <FormField label="Processo coletivo de origem">
+                    <Input className={inputCls} value={form.processo_coletivo_origem || ""} onChange={(e) => update("processo_coletivo_origem", e.target.value)} />
                   </FormField>
                   <FormField label="Polo Passivo (Reclamado / Réu)">
                     <Textarea className={cn("text-sm min-h-[60px]", jcls("polo_passivo"))} value={form.polo_passivo || ""} onChange={(e) => update("polo_passivo", e.target.value)} />
