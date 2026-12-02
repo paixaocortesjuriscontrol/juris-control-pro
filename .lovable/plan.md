@@ -7,7 +7,7 @@ Planilha do Dr. Jhonatan: 1.962 atividades do Projuris (datas de 02/11 a 13/11/2
 1. Cruzar os códigos TAR da planilha com as atividades da Coordenação Santander Cível com data entre 01/11 e 13/11.
 2. Gerar Excel de conferência antes de mudar: encontradas (situação atual x Projuris, e se a equipe mexeu depois da importação) e as do período que não estão na planilha.
 3. Criar backup completo das atividades afetadas (dados, responsáveis e etiquetas).
-4. Encontradas na planilha: atualizar todas as informações com a planilha — título, tipo, situação, datas (prevista, fatal, conclusão), observações, responsáveis e subtítulo.
+4. Encontradas na planilha: atualizar todas as informações conforme a planilha — título, tipo, subtítulo, situação, datas e horas (criação, prevista, fatal, conclusão), observações/descrição, responsáveis, concluída por, local/link, marcadores (etiquetas) e comentários (incluídos os que faltam, sem duplicar os existentes).
    - Concluída com sucesso → Cumprido
    - Cancelado → Cancelado
    - Concluída sem sucesso → Concluído sem sucesso
