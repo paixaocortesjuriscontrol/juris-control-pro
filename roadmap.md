@@ -122,3 +122,8 @@
 - [x] Busca de processo no cadastro de tarefa com espera de digitação e índice por dígitos
 - [x] Lista de pessoas, etiquetas e permissões de menu reaproveitadas por 10 min
 - [x] Regras de acesso de etiquetas/permissões de menu mais leves; herança de etiquetas do processo só no item novo
+
+## Reversão das leituras DJEN de 27/11 (02/12/2026)
+- [ ] Identificar somente as leituras inseridas na operação anterior que abrangeram publicações de 27/11 ou disponibilização posterior a 26/11
+- [ ] Reverter essas leituras da Isabela sem apagar baixas anteriores nem alterar outras pessoas/coordenações
+- [ ] Conferir os pendentes por data de disponibilização e publicação após a reversão
