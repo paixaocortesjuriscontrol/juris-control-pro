@@ -11,3 +11,7 @@ test("advogado sem cargo de gestão não é coordenador", () => {
 test("perfil geral coordenador vale sem cargo", () => {
   assert.equal(ehCoordenadorPorRoleOuCargo("coordenador", []), true);
 });
+test("assistente coordenador pode acessar a área de gestão de assuntos", () => {
+  assert.equal(ehCoordenadorPorRoleOuCargo("assistente_coordenador", []), true);
+  assert.equal(ehCoordenadorPorRoleOuCargo("advogado", ["Assistente Coordenador"]), true);
+});

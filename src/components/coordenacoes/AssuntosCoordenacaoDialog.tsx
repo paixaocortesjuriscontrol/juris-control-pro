@@ -13,16 +13,15 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { toast } from "@/hooks/use-toast";
+import { cn } from "@/lib/utils";
 import { FileSpreadsheet, Loader2, Plus, X } from "lucide-react";
 
-interface Props {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
+interface ConteudoProps {
   coordenacaoId: string;
-  coordenacaoNome?: string;
+  className?: string;
 }
 
-export function AssuntosCoordenacaoDialog({ open, onOpenChange, coordenacaoId, coordenacaoNome }: Props) {
+export function AssuntosCoordenacaoConteudo({ coordenacaoId, className }: ConteudoProps) {
   const qc = useQueryClient();
   const [novo, setNovo] = useState("");
   const [busca, setBusca] = useState("");
@@ -32,7 +31,7 @@ export function AssuntosCoordenacaoDialog({ open, onOpenChange, coordenacaoId, c
 
   const { data: assuntos = [], isLoading } = useQuery({
     queryKey: key,
-    enabled: open && !!coordenacaoId,
+    enabled: !!coordenacaoId,
     queryFn: async () => {
       const { data, error } = await supabase
         .from("assuntos_coordenacao" as any)
@@ -97,59 +96,88 @@ export function AssuntosCoordenacaoDialog({ open, onOpenChange, coordenacaoId, c
   const filtrados = assuntos.filter((a) => a.nome.toLowerCase().includes(busca.toLowerCase()));
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="w-full sm:max-w-2xl overflow-y-auto">
-        <SheetHeader>
-          <SheetTitle>Assuntos (objeto da ação)</SheetTitle>
-          <SheetDescription>{coordenacaoNome} — {assuntos.length} assunto(s)</SheetDescription>
-        </SheetHeader>
+    <div className={cn("flex min-h-0 flex-1 flex-col gap-3", className)}>
+      <div className="flex shrink-0 flex-col gap-2 sm:flex-row">
+        <Input
+          placeholder="Novo assunto e Enter"
+          value={novo}
+          onChange={(e) => setNovo(e.target.value)}
+          onKeyDown={async (e) => {
+            if (e.key === "Enter" && novo.trim()) {
+              await inserir([novo]);
+              setNovo("");
+            }
+          }}
+        />
         <div className="flex gap-2">
-          <Input
-            placeholder="Novo assunto e Enter"
-            value={novo}
-            onChange={(e) => setNovo(e.target.value)}
-            onKeyDown={async (e) => {
-              if (e.key === "Enter" && novo.trim()) {
-                await inserir([novo]);
-                setNovo("");
-              }
-            }}
-          />
-          <Button disabled={!novo.trim() || salvando} onClick={async () => { await inserir([novo]); setNovo(""); }}>
+          <Button className="flex-1 sm:flex-none" disabled={!novo.trim() || salvando} onClick={async () => { await inserir([novo]); setNovo(""); }}>
             {salvando ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
+            <span className="ml-1 sm:hidden">Adicionar</span>
           </Button>
           <Button variant="outline" disabled={salvando} onClick={() => fileRef.current?.click()} title="Importar planilha (1ª coluna)">
             <FileSpreadsheet className="w-4 h-4 mr-1" /> Planilha
           </Button>
-          <input
-            ref={fileRef}
-            type="file"
-            accept=".xlsx,.xls,.csv"
-            className="hidden"
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              if (f) importar(f);
-              e.target.value = "";
-            }}
-          />
         </div>
-        <Input placeholder="Buscar..." value={busca} onChange={(e) => setBusca(e.target.value)} />
-        <ScrollArea className="h-[400px] border rounded-md">
-          {isLoading ? (
-            <div className="p-4 text-sm text-muted-foreground">Carregando...</div>
-          ) : filtrados.length === 0 ? (
-            <div className="p-4 text-sm text-muted-foreground">Nenhum assunto.</div>
-          ) : (
-            filtrados.map((a) => (
-              <div key={a.id} className="group flex items-center justify-between px-3 py-1.5 text-sm border-b last:border-0">
-                <span>{a.nome}</span>
-                <button className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-destructive" onClick={() => remover(a.id)}>
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-            ))
-          )}
-        </ScrollArea>
+        <input
+          ref={fileRef}
+          type="file"
+          accept=".xlsx,.xls,.csv"
+          className="hidden"
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            if (f) importar(f);
+            e.target.value = "";
+          }}
+        />
+      </div>
+      <Input className="shrink-0" placeholder="Buscar..." value={busca} onChange={(e) => setBusca(e.target.value)} />
+      <div className="flex shrink-0 items-center justify-between text-xs text-muted-foreground">
+        <span>{assuntos.length} assunto(s) cadastrado(s)</span>
+        {busca && <span>{filtrados.length} encontrado(s)</span>}
+      </div>
+      <ScrollArea className="min-h-0 flex-1 rounded-md border bg-background">
+        {isLoading ? (
+          <div className="p-4 text-sm text-muted-foreground">Carregando...</div>
+        ) : filtrados.length === 0 ? (
+          <div className="p-4 text-sm text-muted-foreground">Nenhum assunto.</div>
+        ) : (
+          filtrados.map((a) => (
+            <div key={a.id} className="group flex min-h-10 items-center justify-between gap-3 border-b px-3 py-2 text-sm last:border-0">
+              <span className="min-w-0 flex-1 break-words">{a.nome}</span>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8 shrink-0 text-muted-foreground hover:text-destructive sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
+                onClick={() => remover(a.id)}
+                aria-label={`Excluir assunto ${a.nome}`}
+                title="Excluir assunto"
+              >
+                <X className="w-4 h-4" />
+              </Button>
+            </div>
+          ))
+        )}
+      </ScrollArea>
+    </div>
+  );
+}
+
+interface Props {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  coordenacaoId: string;
+  coordenacaoNome?: string;
+}
+
+export function AssuntosCoordenacaoDialog({ open, onOpenChange, coordenacaoId, coordenacaoNome }: Props) {
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent side="right" className="flex h-dvh max-h-dvh w-full flex-col overflow-hidden sm:max-w-2xl">
+        <SheetHeader className="shrink-0">
+          <SheetTitle>Assuntos (objeto da ação)</SheetTitle>
+          <SheetDescription>{coordenacaoNome}</SheetDescription>
+        </SheetHeader>
+        <AssuntosCoordenacaoConteudo coordenacaoId={coordenacaoId} />
       </SheetContent>
     </Sheet>
   );

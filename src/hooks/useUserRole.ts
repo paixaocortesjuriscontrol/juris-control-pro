@@ -19,21 +19,33 @@ export function useUserRole() {
   const hasCached = user ? roleCache.has(user.id) : false;
   const [role, setRole] = useState<AppRole | null>(cached ?? null);
   const [loading, setLoading] = useState(!hasCached);
+  const [roleUserId, setRoleUserId] = useState<string | null>(user && hasCached ? user.id : null);
   const [cargos, setCargos] = useState<string[]>(user ? cargosCache.get(user.id) ?? [] : []);
+  const [cargosLoading, setCargosLoading] = useState(!!user && !cargosCache.has(user.id));
+  const [cargosUserId, setCargosUserId] = useState<string | null>(user && cargosCache.has(user.id) ? user.id : null);
 
   useEffect(() => {
-    if (!user) { setCargos([]); return; }
-    if (cargosCache.has(user.id)) { setCargos(cargosCache.get(user.id)!); return; }
+    if (!user) { setCargos([]); setCargosLoading(false); setCargosUserId(null); return; }
+    if (cargosCache.has(user.id)) {
+      setCargos(cargosCache.get(user.id)!);
+      setCargosUserId(user.id);
+      setCargosLoading(false);
+      return;
+    }
+    setCargosLoading(true);
     let cancel = false;
     void supabase
       .from("membros_coordenacao")
       .select("cargo")
       .eq("usuario_id", user.id)
       .then(({ data, error }) => {
-        if (cancel || error) return;
+        if (cancel) return;
+        if (error) { setCargosUserId(user.id); setCargosLoading(false); return; }
         const lista = (data ?? []).map((r: { cargo: string | null }) => r.cargo ?? "").filter(Boolean);
         cargosCache.set(user.id, lista);
         setCargos(lista);
+        setCargosUserId(user.id);
+        setCargosLoading(false);
       });
     return () => { cancel = true; };
   }, [user]);
@@ -43,13 +55,19 @@ export function useUserRole() {
     async function fetchRole(attempt = 0): Promise<void> {
       if (!user) {
         setRole(null);
+        setRoleUserId(null);
         setLoading(false);
         return;
       }
 
+      // Ao restaurar a sessão, o usuário chega antes do perfil: manter o carregamento
+      // evita que rotas de gestão desviem antes que a consulta do papel termine.
+      if (!roleCache.has(user.id)) setLoading(true);
+
       // If we already have a cached role for this user, use it and skip refetch.
       if (roleCache.has(user.id)) {
         setRole(roleCache.get(user.id) ?? null);
+        setRoleUserId(user.id);
         setLoading(false);
         return;
       }
@@ -92,6 +110,7 @@ export function useUserRole() {
         }
         // After exhausting retries, release the loading state so the UI is not
         // stuck forever; the cached null will redirect, but only as last resort.
+        setRoleUserId(user.id);
         setLoading(false);
         return;
       } else {
@@ -99,6 +118,7 @@ export function useUserRole() {
         if (roles.length === 0) {
           // Não fixa "sem perfil" no cache: próxima tela tenta de novo.
           setRole(null);
+          setRoleUserId(user.id);
           setLoading(false);
           return;
         }
@@ -106,6 +126,7 @@ export function useUserRole() {
         roleCache.set(user.id, resolvedRole);
         setRole(resolvedRole);
       }
+      setRoleUserId(user.id);
       setLoading(false);
     }
 
@@ -121,5 +142,8 @@ export function useUserRole() {
   const isAssistenteGeral = role === "assistente_juridico_geral";
   const podeVerTodasCoordenacoes = isAdmin || isCoordinatorGeral || isAssistenteGeral;
 
-  return { role, cargos, loading, isAdmin, isCoordinator, isAdminOrCoordinator, isAssistenteGeral, podeVerTodasCoordenacoes };
+  const perfilDeOutroUsuario = !!user && roleUserId !== user.id;
+  const cargosDeOutroUsuario = !!user && cargosUserId !== user.id;
+  const aguardandoCargosParaGestao = !!user && !isAdmin && !isCoordinatorGeral && (cargosLoading || cargosDeOutroUsuario);
+  return { role, cargos, loading: loading || perfilDeOutroUsuario || aguardandoCargosParaGestao, isAdmin, isCoordinator, isAdminOrCoordinator, isAssistenteGeral, podeVerTodasCoordenacoes };
 }

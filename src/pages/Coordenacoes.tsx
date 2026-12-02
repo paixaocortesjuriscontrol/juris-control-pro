@@ -1,5 +1,5 @@
 import { normalizarCargo as normalizarCargoCanonico } from "@/lib/permissoesMenuCoordenacao";
-import { BookOpen, CalendarDays } from "lucide-react";
+import { CalendarDays } from "lucide-react";
 import { VisaoEscritorioCard } from "@/components/coordenacoes/VisaoEscritorioCard";
 import { CoresSituacoesCard } from "@/components/coordenacoes/CoresSituacoesCard";
 import { RemoverMembroDialog } from "@/components/coordenacoes/RemoverMembroDialog";
@@ -39,7 +39,6 @@ import { NivelAcessoDialog } from "@/components/coordenacoes/NivelAcessoDialog";
 import { ResponsaveisFixosTipoDialog } from "@/components/coordenacoes/ResponsaveisFixosTipoDialog";
 import { PermissoesSituacaoDialog } from "@/components/coordenacoes/PermissoesSituacaoDialog";
 import { FeriadosCoordenacaoDialog } from "@/components/coordenacoes/FeriadosCoordenacaoDialog";
-import { AssuntosCoordenacaoDialog } from "@/components/coordenacoes/AssuntosCoordenacaoDialog";
 import { PermissoesReagendamentoDialog } from "@/components/coordenacoes/PermissoesReagendamentoDialog";
 import { AcessoMenusCoordenacaoDialog } from "@/components/coordenacoes/AcessoMenusCoordenacaoDialog";
 import { PermissoesAgendamentoCoordenacaoDialog } from "@/components/coordenacoes/PermissoesAgendamentoCoordenacaoDialog";
@@ -101,7 +100,6 @@ const Coordenacoes = () => {
   const [respFixosDialog, setRespFixosDialog] = useState(false);
   const [permSituacaoDialog, setPermSituacaoDialog] = useState(false);
   const [permReagendamentoDialog, setPermReagendamentoDialog] = useState(false);
-  const [assuntosDialog, setAssuntosDialog] = useState(false);
   const [feriadosDialog, setFeriadosDialog] = useState(false);
   const [altTerceirosDialog, setAltTerceirosDialog] = useState(false);
   const [acessoMenusDialog, setAcessoMenusDialog] = useState(false);
@@ -446,7 +444,7 @@ const Coordenacoes = () => {
                     { label: "Pautas Excel", icon: FileSpreadsheet, desc: "Importa pautas a partir de planilha Excel.", onClick: () => setPautasExcelDialog(true) },
                     { label: "Responsáveis Fixos", icon: Users, desc: "Define quem entra automaticamente em cada tipo de tarefa.", onClick: () => setRespFixosDialog(true) },
                     { label: "Modelos de tarefas", icon: FileType, desc: "Tipos e modelos de tarefa da coordenação.", to: "/modelos-tarefa" },
-                    { label: "Assuntos", icon: BookOpen, desc: "Lista de assuntos (objeto da ação) da coordenação.", onClick: () => setAssuntosDialog(true) },
+                    { label: "Assuntos", icon: FileType, desc: "Abre a área própria de assuntos (objeto da ação).", to: "/assuntos" },
                     { label: "Feriados", icon: CalendarDays, desc: "Feriados nacionais e da equipe como dias não úteis.", onClick: () => setFeriadosDialog(true) },
                   ],
                 },
@@ -804,13 +802,6 @@ const Coordenacoes = () => {
           <FeriadosCoordenacaoDialog
             open={feriadosDialog}
             onOpenChange={setFeriadosDialog}
-            coordenacaoId={selectedCoord.id}
-            coordenacaoNome={selectedCoord.nome}
-          />
-
-          <AssuntosCoordenacaoDialog
-            open={assuntosDialog}
-            onOpenChange={setAssuntosDialog}
             coordenacaoId={selectedCoord.id}
             coordenacaoNome={selectedCoord.nome}
           />

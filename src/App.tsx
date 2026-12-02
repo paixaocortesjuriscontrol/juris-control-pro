@@ -19,6 +19,7 @@ import BuscarProcessos from "./pages/BuscarProcessos";
 import Coordenacoes from "./pages/Coordenacoes";
 import ReatribuirProcessos from "./pages/ReatribuirProcessos";
 import ModelosTitulo from "./pages/ModelosTitulo";
+import Assuntos from "./pages/Assuntos";
 import EnvioLoteProcessos from "./pages/EnvioLoteProcessos";
 import Relatorios from "./pages/Relatorios";
 import Administracao from "./pages/Administracao";
@@ -187,6 +188,7 @@ function App() {
               <Route path="/reatribuir-processos" element={<AdminOrCoordRoute><ReatribuirProcessos /></AdminOrCoordRoute>} />
               <Route path="/envio-lote-processos" element={<ProtectedRoute><EnvioLoteProcessos /></ProtectedRoute>} />
               <Route path="/modelos-tarefa" element={<ProtectedRoute><ModelosTitulo /></ProtectedRoute>} />
+              <Route path="/assuntos" element={<AdminOrCoordRoute><Assuntos /></AdminOrCoordRoute>} />
               <Route path="/modelos-titulo" element={<Navigate to="/modelos-tarefa" replace />} />
               <Route path="/painel-equipe" element={<ProtectedRoute><PainelEquipe /></ProtectedRoute>} />
               <Route path="/relatorios" element={<ProtectedRoute><Relatorios /></ProtectedRoute>} />

@@ -52,6 +52,7 @@ export const menuItemsPublicos: MenuItem[] = [
   { icon: Newspaper, label: "Análise DJEN", path: "/analise-djen", highlight: true },
   { icon: ClipboardList, label: "Modelos de checklist", path: "/modelos-checklist" },
   { icon: BookMarked, label: "Modelos de tarefas", path: "/modelos-tarefa" },
+  { icon: BookOpen, label: "Assuntos", path: "/assuntos", adminOrCoordOnly: true },
   { icon: ShieldCheck, label: "Minhas credenciais PJe", path: "/credenciais-pje" },
   { icon: Gavel, label: "Pautas de Julgamento", path: "/pautas-julgamento", restrictedCoordenacoes: ["Coordenação Dra. Renata Oficial"] },
   { icon: BarChart3, label: "Indicadores", path: "/indicadores" },

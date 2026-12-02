@@ -1,5 +1,11 @@
 # Roadmap — pedidos da Isabela (Santander Cível)
 
+## Assuntos em área própria (02/12/2026)
+- [x] Criar menu e tela próprios para Assuntos, sem exigir acesso à área de Coordenações
+- [x] Liberar administradores, coordenadores e assistentes coordenadores, limitados às próprias coordenações
+- [x] Fazer a lista e o painel lateral usarem toda a altura disponível, sem rolagem interna fixa de 400 px
+- [x] Dez testes aprovados, compilação sem erros e abertura direta conferida com perfil simulado de assistente coordenador em 1974/390 px; listas com 575/268 px úteis, busca funcionando e sem estouro lateral; gravação real não testada no Supabase externo
+
 ## Ficha ampla nas tarefas de Processos e Casos
 - [x] Abrir tarefas e prazos no painel amplo sobreposto à direita, igual ao Painel de Controle
 - [x] Manter a lista do processo ao fundo e invalidar as listas de processo/agenda após salvar
