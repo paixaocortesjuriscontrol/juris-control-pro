@@ -4,7 +4,7 @@ import { createStore, get, set, clear } from "idb-keyval";
  * Guarda no navegador a última carga da agenda do Painel, para abrir na hora
  * e atualizar em segundo plano. Separado por usuário e apagado ao sair.
  */
-export const VERSAO_CACHE_AGENDA = 1;
+export const VERSAO_CACHE_AGENDA = 2;
 export const VALIDADE_CACHE_AGENDA_MS = 24 * 60 * 60 * 1000;
 
 type Pagina = unknown[] & { __temMais?: boolean };

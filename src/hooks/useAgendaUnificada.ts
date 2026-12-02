@@ -18,6 +18,8 @@ import { lerFonteAgendaPorTipo } from "@/lib/agendaRpc";
 
 
 // Interface unificada que representa tanto eventos quanto tarefas
+const AGENDA_GERA_PRAZO_FATAL_TST = false as boolean;
+
 export interface ItemAgendaUnificado {
   id: string;
   titulo: string;
@@ -1076,8 +1078,9 @@ export async function fetchAgendaPage(
 
         },
         async () => {
-      // ========= BUSCAR PRAZOS FATAIS TST (processos com data_fatal) =========
-      {
+      // ========= PRAZOS FATAIS TST (processos com data_fatal) =========
+      // Desligado: a agenda não gera itens sozinha a partir de processos.data_fatal.
+      if (AGENDA_GERA_PRAZO_FATAL_TST) {
         let prazosTst: any[] | null = null;
         if (usandoRpc) {
           const leitura = await lerFonteAgendaPorTipo(modoBusca, "prazos_tst", filtrosRpc, from, halfPage);

@@ -63,3 +63,4 @@
 - Status badges: `SituacaoBadge` + `coordenacoes.cores_situacoes` (palette keys, RPC `salvar_cores_situacoes`).
 - Substituído: `processos.substituido_nome`; list/search RPCs append it to polo_ativo and search it (no extra queries).
 - Painel never syncs workflows (was ~485 serial reads/load); items advance on save, Workflows screen syncs in 200-ID batches.
+- The agenda never generates items from `processos.data_fatal` ([PRAZO FATAL] removed by user request); the field stays only on the process and TST screens.
