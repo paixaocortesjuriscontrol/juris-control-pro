@@ -1,0 +1,54 @@
+/* A ficha ampla tem uma única rolagem no celular, abaixo do título. */
+@media (max-width: 639px) {
+  .responsabilidade-mobile-scroll .h-full {
+    height: auto;
+  }
+
+  .responsabilidade-mobile-scroll .flex-1 {
+    flex: 0 0 auto;
+  }
+
+  .responsabilidade-mobile-scroll .overflow-hidden,
+  .responsabilidade-mobile-scroll .overflow-y-auto {
+    overflow: visible;
+  }
+
+  .responsabilidade-mobile-scroll [data-radix-scroll-area-viewport] {
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  .responsabilidade-mobile-scroll [data-radix-scroll-area-viewport] > div {
+    display: block !important;
+    min-width: 0 !important;
+  }
+
+  .responsabilidade-mobile-scroll [role="tab"] {
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    gap: 0.375rem;
+    font-size: 0.75rem;
+  }
+
+  .responsabilidade-mobile-scroll [role="tab"] svg {
+    flex-shrink: 0;
+  }
+
+  .responsabilidade-mobile-scroll .flex.items-center.justify-between,
+  .responsabilidade-mobile-scroll .ml-auto.flex.items-center {
+    flex-wrap: wrap;
+  }
+
+  .responsabilidade-mobile-scroll .grid > *,
+  .responsabilidade-mobile-scroll form,
+  .responsabilidade-mobile-scroll [role="tabpanel"] {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .responsabilidade-mobile-scroll .px-6 {
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+}

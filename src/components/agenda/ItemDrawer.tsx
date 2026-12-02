@@ -18,6 +18,8 @@ interface ItemDrawerProps {
   corHeader?: string;
   /** Resumo opcional exibido à direita do cabeçalho em telas largas. */
   resumoHeader?: React.ReactNode;
+  /** No celular, somente o título fica fora da área de rolagem. */
+  mobileScroll?: boolean;
   children: React.ReactNode;
   className?: string;
 }
@@ -44,6 +46,7 @@ export function ItemDrawer({
   corHeader,
   resumoHeader,
   children,
+  mobileScroll = false,
   className,
 }: ItemDrawerProps) {
   const colorido = Boolean(corHeader);
@@ -75,38 +78,8 @@ export function ItemDrawer({
     }
   };
 
-  return (
-    <SheetPrimitive.Root open={open} onOpenChange={onOpenChange}>
-      <SheetPrimitive.Portal>
-        <SheetPrimitive.Overlay className="fixed inset-0 z-50 bg-foreground/40 backdrop-blur-[1px] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0" />
-        <SheetPrimitive.Content
-          onInteractOutside={ignorarCliqueEmAviso}
-          onPointerDownOutside={ignorarCliqueEmAviso}
-          className={cn(
-            "fixed inset-y-0 right-0 z-50 flex h-full w-full flex-col bg-background shadow-2xl outline-none",
-            "sm:w-[min(720px,94vw)] lg:w-[720px]",
-            "transition ease-in-out data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:duration-200 data-[state=open]:duration-300 data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right",
-            className,
-          )}
-          onOpenAutoFocus={(e) => e.preventDefault()}
-        >
-          <div className={cn("relative flex-shrink-0 px-4 py-3 pr-14", colorido ? corHeader : "bg-primary text-primary-foreground")}>
-            <div className="flex items-center gap-6">
-              <div className="min-w-0 flex-1">
-            <SheetPrimitive.Title className="truncate text-base font-bold leading-tight">
-              {titulo}
-            </SheetPrimitive.Title>
-            {temProcesso ? (
-              <SheetPrimitive.Description className="sr-only">
-                Processo {processoNumero || "vinculado"}
-              </SheetPrimitive.Description>
-            ) : subtitulo ? (
-              <SheetPrimitive.Description className={cn("mt-0.5 truncate font-mono text-[11px]", colorido ? "opacity-75" : "text-primary-foreground/70")}>
-                {subtitulo}
-              </SheetPrimitive.Description>
-            ) : (
-              <SheetPrimitive.Description className="sr-only">Detalhes do item</SheetPrimitive.Description>
-            )}
+  const detalhesHeader = (
+    <>
             {temProcesso && (
               <div className="mt-2 flex flex-wrap items-center gap-2">
                 {processoId ? (
@@ -159,6 +132,42 @@ export function ItemDrawer({
                 )}
               </div>
             )}
+    </>
+  );
+
+  return (
+    <SheetPrimitive.Root open={open} onOpenChange={onOpenChange}>
+      <SheetPrimitive.Portal>
+        <SheetPrimitive.Overlay className="fixed inset-0 z-50 bg-foreground/40 backdrop-blur-[1px] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0" />
+        <SheetPrimitive.Content
+          onInteractOutside={ignorarCliqueEmAviso}
+          onPointerDownOutside={ignorarCliqueEmAviso}
+          className={cn(
+            "fixed inset-y-0 right-0 z-50 flex h-dvh w-full max-w-full flex-col overflow-hidden bg-background shadow-2xl outline-none",
+            "sm:w-[min(720px,94vw)] lg:w-[720px]",
+            "transition ease-in-out data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:duration-200 data-[state=open]:duration-300 data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right",
+            className,
+          )}
+          onOpenAutoFocus={(e) => e.preventDefault()}
+        >
+          <div className={cn("relative flex-shrink-0 px-4 py-3 pr-14", colorido ? corHeader : "bg-primary text-primary-foreground")}>
+            <div className="flex items-center gap-6">
+              <div className="min-w-0 flex-1">
+            <SheetPrimitive.Title className="break-words text-base font-bold leading-tight sm:truncate">
+              {titulo}
+            </SheetPrimitive.Title>
+            {temProcesso ? (
+              <SheetPrimitive.Description className="sr-only">
+                Processo {processoNumero || "vinculado"}
+              </SheetPrimitive.Description>
+            ) : subtitulo ? (
+              <SheetPrimitive.Description className={cn("mt-0.5 truncate font-mono text-[11px]", colorido ? "opacity-75" : "text-primary-foreground/70")}>
+                {subtitulo}
+              </SheetPrimitive.Description>
+            ) : (
+              <SheetPrimitive.Description className="sr-only">Detalhes do item</SheetPrimitive.Description>
+            )}
+            <div className={mobileScroll ? "hidden sm:block" : undefined}>{detalhesHeader}</div>
               </div>
               {resumoHeader}
             </div>
@@ -170,7 +179,14 @@ export function ItemDrawer({
               <span className="sr-only">Fechar</span>
             </SheetPrimitive.Close>
           </div>
-          <div className="flex min-h-0 flex-1 flex-col overflow-hidden">{children}</div>
+          <div className={cn("flex min-h-0 min-w-0 flex-1 flex-col", mobileScroll ? "responsabilidade-mobile-scroll overflow-x-hidden overflow-y-auto overscroll-contain sm:overflow-hidden" : "overflow-hidden")}>
+            {mobileScroll && (temProcesso || partes?.ativo || partes?.passivo) && (
+              <div className={cn("shrink-0 px-4 pb-3 sm:hidden", colorido ? corHeader : "bg-primary text-primary-foreground")}>
+                {detalhesHeader}
+              </div>
+            )}
+            {children}
+          </div>
         </SheetPrimitive.Content>
       </SheetPrimitive.Portal>
     </SheetPrimitive.Root>

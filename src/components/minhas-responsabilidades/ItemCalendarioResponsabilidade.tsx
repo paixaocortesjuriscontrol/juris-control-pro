@@ -17,6 +17,7 @@ import { DocumentosProcessoResponsabilidade } from "./DocumentosProcessoResponsa
 import { AtividadeDetalhesResponsabilidade } from "./AtividadeDetalhesResponsabilidade";
 import { AcompanhamentoEspecialItemResponsabilidade } from "./AcompanhamentoEspecialItemResponsabilidade";
 import { ProcessoVinculadoItemResponsabilidade, type ProcessoVinculoResumo } from "./ProcessoVinculadoItemResponsabilidade";
+import "./ficha-mobile.css";
 
 function ResumoCampo({ icon: Icon, rotulo, valor }: { icon?: typeof CalendarDays; rotulo: string; valor: string }) {
   return (
@@ -100,11 +101,12 @@ export function ItemCalendarioResponsabilidade({ item, onClose, onUpdate, onItem
       partes={partes}
       rotulosPartes={{ ativo: "Polo ativo", passivo: "Polo passivo" }}
       corHeader={item ? corHeaderItem(item) : undefined}
+      mobileScroll
       resumoHeader={item ? renderResumo("ml-auto hidden w-[510px] max-w-[52%] shrink-0 grid-cols-3 gap-x-5 gap-y-2 lg:grid") : undefined}
       className="max-w-none sm:w-[min(1180px,96vw)] lg:w-[min(1180px,96vw)]"
     >
       {item && (
-        <div className="flex h-full min-h-0 flex-col">
+        <div className="flex h-full min-h-0 min-w-0 flex-col">
           {renderResumo("flex-shrink-0 grid-cols-2 gap-x-4 gap-y-3 border-b bg-muted/20 px-5 py-3 text-foreground sm:grid-cols-3 lg:hidden")}
 
           <Tabs value={aba} onValueChange={setAba} className="flex min-h-0 flex-1 flex-col">

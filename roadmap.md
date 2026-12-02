@@ -1,5 +1,10 @@
 # Roadmap — pedidos da Isabela (Santander Cível)
 
+## Ficha do Painel no celular (01/12/2026)
+- [x] Manter somente título e fechar fixos, com abas e informações na rolagem
+- [x] Ajustar largura das abas e botões na ficha móvel sem alterar dados
+- [x] Conferir ficha isolada em 320/390 px e computador: título fixo, abas roláveis, sem excesso de largura; atividade real não testada por falta de sessão
+
 ## Cartões do Painel e versão (30/11/2026)
 - [x] Cartões contam o que aparece na lista, com quantidade em aberto por tipo
 - [x] No modo Lista, cartões contam só os itens do dia exibido; nas outras visões, o mês
