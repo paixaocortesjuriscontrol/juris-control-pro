@@ -1,7 +1,7 @@
 # Corrigir tarefas Projuris – Santander Cível (01/11 a 13/11/2026)
 
 ## Base
-Planilha do Dr. Jhonatan: 1.962 atividades do Projuris (datas de 02/11 a 13/11/2026), todas finalizadas: 1.798 concluídas com sucesso, 126 canceladas, 38 concluídas sem sucesso.
+Planilha do Dr. Jhonatan: 1.962 atividades do Projuris referentes ao período de 01/11 a 13/11/2026, todas finalizadas: 1.798 concluídas com sucesso, 126 canceladas, 38 concluídas sem sucesso.
 
 ## Passos
 1. Cruzar os códigos TAR da planilha com as atividades da Coordenação Santander Cível com data entre 01/11 e 13/11.
@@ -11,7 +11,7 @@ Planilha do Dr. Jhonatan: 1.962 atividades do Projuris (datas de 02/11 a 13/11/2
    - Concluída com sucesso → Cumprido
    - Cancelado → Cancelado
    - Concluída sem sucesso → Concluído sem sucesso
-5. Atividades do período que não estão na planilha: mudar para "Cancelado (oculto)", saindo da agenda sem apagar nada.
+5. Atividades do período (01/11 a 13/11) que não estão na planilha: mudar para "Cancelado (oculto)". O efeito na agenda, listas e totais é o mesmo de apagar, mas pode ser desfeito.
 6. Nada fora do período ou de outras coordenações é alterado. Sem notificações.
 7. Conferir totais e entregar Excel com o resultado.
 
