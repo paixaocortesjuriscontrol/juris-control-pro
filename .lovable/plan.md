@@ -8,6 +8,7 @@ A tela "Cores das situações" mostra o nome interno, e é isso que confunde.
 ## O que muda
 - Na tela "Cores das situações" da coordenação, "Cumprido" passa a se chamar **"Concluído com sucesso"**.
 - A cor escolhida continua valendo para tarefas, prazos, eventos e audiências concluídos com sucesso.
+- "Concluído sem sucesso" continua como item separado, com cor própria, sem se misturar com "Concluído com sucesso".
 - Nenhum dado é alterado.
 
 ## Detalhes técnicos
