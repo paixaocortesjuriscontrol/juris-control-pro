@@ -1700,6 +1700,34 @@ export type Database = {
         }
         Relationships: []
       }
+      backup_djen_leituras_isabela_20261202_disp26: {
+        Row: {
+          id: string | null
+          lida_em: string | null
+          publicacao_id: string | null
+          tabela_origem: string | null
+          usuario_id: string | null
+          usuario_nome: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string | null
+          lida_em?: string | null
+          publicacao_id?: string | null
+          tabela_origem?: string | null
+          usuario_id?: string | null
+          usuario_nome?: string | null
+        }
+        Update: {
+          id?: string | null
+          lida_em?: string | null
+          publicacao_id?: string | null
+          tabela_origem?: string | null
+          usuario_id?: string | null
+          usuario_nome?: string | null
+        }
+        Relationships: []
+      }
       backup_estephany_audiencias_20261123: {
         Row: {
           created_at: string
