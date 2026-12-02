@@ -1,4 +1,6 @@
 import { useState, useMemo } from "react";
+import { FichaTarefaProcesso } from "./FichaTarefaProcesso";
+import { invalidarItensAgenda } from "@/lib/invalidarItensAgenda";
 import { WorkflowEtapasDoItem } from "@/components/workflows/WorkflowEtapasDoItem";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { X, ExternalLink, FileText, History, ListChecks, Info, User, MapPin, ChevronDown, ChevronRight } from "lucide-react";
@@ -549,7 +551,8 @@ export function ProcessoItensLateral({
     [contagemAtividades]
   );
 
-  if (selectedItem) {
+  const tarefaSelecionada = selectedItem && ["tarefa", "tarefa_delegada", "prazo"].includes(String(selectedItem.tipo));
+  if (selectedItem && !tarefaSelecionada) {
     return (
       <EdicaoItemPanel
         key={selectedItem.id}
@@ -582,6 +585,13 @@ export function ProcessoItensLateral({
 
   return (
     <div className="flex flex-col h-full min-h-0">
+      <FichaTarefaProcesso
+        tarefa={tarefaSelecionada ? selectedItem : null}
+        processo={{ id: processoId, numero: processoNumero }}
+        onClose={() => setSelectedItem(null)}
+        onUpdate={async () => { await invalidarItensAgenda(queryClient); }}
+        onItemChange={setSelectedItem}
+      />
       {!hideHeader && (
         <div className="flex items-center gap-2 px-4 py-3 border-b border-border flex-shrink-0">
           <div className="flex-1 min-w-0">

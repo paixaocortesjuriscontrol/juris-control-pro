@@ -1,5 +1,10 @@
 # Roadmap — pedidos da Isabela (Santander Cível)
 
+## Ficha ampla nas tarefas de Processos e Casos
+- [x] Abrir tarefas e prazos no painel amplo sobreposto à direita, igual ao Painel de Controle
+- [x] Manter a lista do processo ao fundo e invalidar as listas de processo/agenda após salvar
+- [x] Clique, abas e fechamento conferidos com dados simulados em 1974/390 px (1180 px de largura no computador); quatro testes aprovados; acesso autenticado e salvamento real indisponíveis no Supabase externo
+
 ## Etapas completas de workflows nas tarefas
 - [x] Exibir etapas cumpridas, atuais e futuras nas listas e fichas, incluindo Processos e Casos
 - [x] Reutilizar leituras em lotes sem retomar fluxos nem criar atividades ao abrir as telas

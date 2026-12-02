@@ -1,4 +1,6 @@
 import { EtiquetaPicker } from "@/components/etiquetas/EtiquetaPicker";
+import { FichaTarefaProcesso } from "./FichaTarefaProcesso";
+import { invalidarItensAgenda } from "@/lib/invalidarItensAgenda";
 import { sufixoHoraAudiencia } from "@/utils/date";
 import { FileSpreadsheet } from "lucide-react";
 import { RelatorioClienteTab } from "./RelatorioClienteTab";
@@ -326,6 +328,7 @@ export function ProcessoDetalhesCompletos({
   // Painel unificado (mesmo do Painel de Controle): Tarefa, Evento, Prazo, Audiência, Parcelamento.
   const [novoItemTipo, setNovoItemTipo] = useState<NovoItemTipo | null>(null);
   const [itemParaEditar, setItemParaEditar] = useState<any | null>(null);
+  const [tarefaNaFicha, setTarefaNaFicha] = useState<any | null>(null);
   const [audienciaSelecionada, setAudienciaSelecionada] = useState<any | null>(null);
   const eventosDoProcesso = eventosAgenda.filter((evento: any) => (evento.tipo || "").toLowerCase() !== "parcelamento");
   const { data: eventosPessoas = {} } = useEventosPessoas(
@@ -450,6 +453,10 @@ export function ProcessoDetalhesCompletos({
     ? { id: processo.id, numero: processo.numero || "", coordenacao_id: (processo as any).coordenacao_id ?? null }
     : null;
   const abrirNovoItem = (tipo: NovoItemTipo, item: any | null = null) => {
+    if (item && (tipo === "tarefa" || tipo === "prazo" || tipo === "ata")) {
+      setTarefaNaFicha(item);
+      return;
+    }
     if (tipo === "audiencia") {
       setAudienciaSelecionada(null);
     }
@@ -2340,6 +2347,13 @@ export function ProcessoDetalhesCompletos({
           )}
         </SheetContent>
       </Sheet>
+      <FichaTarefaProcesso
+        tarefa={tarefaNaFicha}
+        processo={processo}
+        onClose={() => setTarefaNaFicha(null)}
+        onUpdate={async () => { await invalidarItensAgenda(queryClient); }}
+        onItemChange={setTarefaNaFicha}
+      />
       {/* AI Analysis Dialog */}
       <AnaliseDocumentoDialog
         open={analiseDialogOpen}
