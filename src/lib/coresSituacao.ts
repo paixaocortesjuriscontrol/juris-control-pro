@@ -18,7 +18,7 @@ export const SITUACOES_CONFIGURAVEIS: { status: string; rotulo: string }[] = [
   { status: "em_execucao", rotulo: "Em execução" },
   { status: "revisao", rotulo: "Revisão" },
   { status: "minutado_revisao", rotulo: "Minutado - Revisão" },
-  { status: "cumprido", rotulo: "Cumprido" },
+  { status: "cumprido", rotulo: "Concluído com sucesso" },
   { status: "verificado", rotulo: "Verificado" },
   { status: "tratado", rotulo: "Tratado" },
   { status: "protocolado", rotulo: "Protocolado" },
