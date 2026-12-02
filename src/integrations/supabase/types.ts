@@ -11607,6 +11607,25 @@ export type Database = {
         }
         Relationships: []
       }
+      stage_projuris_civel_0111_1311: {
+        Row: {
+          created_at: string
+          dados: NonNullable<Json>
+          id: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          dados: NonNullable<Json>
+          id?: number
+        }
+        Update: {
+          created_at?: string
+          dados?: NonNullable<Json>
+          id?: number
+        }
+        Relationships: []
+      }
       subatividades_item: {
         Row: {
           concluida_em: string | null
