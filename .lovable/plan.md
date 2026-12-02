@@ -1,21 +1,19 @@
-# Corrigir situação das tarefas Projuris – Santander Cível (01/11 a 13/11/2026)
+# Corrigir tarefas Projuris – Santander Cível (01/11 a 13/11/2026)
 
 ## Base
-Planilha do Dr. Jhonatan: 1.962 atividades do Projuris com data prevista entre 02/11 e 13/11/2026, todas finalizadas:
-- 1.798 Concluída com sucesso
-- 126 Cancelado
-- 38 Concluída sem sucesso
+Planilha do Dr. Jhonatan: 1.962 atividades do Projuris (datas de 02/11 a 13/11/2026), todas finalizadas: 1.798 concluídas com sucesso, 126 canceladas, 38 concluídas sem sucesso.
 
 ## Passos
-1. Cruzar cada código TAR da planilha com as tarefas migradas da Coordenação Santander Cível (somente datas de 01/11 a 13/11).
-2. Gerar Excel de conferência antes de qualquer mudança: encontradas, não encontradas, situação atual x situação Projuris, e se a equipe já mexeu depois da importação.
-3. Criar backup das situações atuais.
-4. Atualizar apenas a situação (e data de conclusão) conforme o Projuris:
+1. Cruzar os códigos TAR da planilha com as atividades da Coordenação Santander Cível com data entre 01/11 e 13/11.
+2. Gerar Excel de conferência antes de mudar: encontradas (situação atual x Projuris, e se a equipe mexeu depois da importação) e as do período que não estão na planilha.
+3. Criar backup completo das atividades afetadas (dados, responsáveis e etiquetas).
+4. Encontradas na planilha: atualizar todas as informações com a planilha — título, tipo, situação, datas (prevista, fatal, conclusão), observações, responsáveis e subtítulo.
    - Concluída com sucesso → Cumprido
    - Cancelado → Cancelado
    - Concluída sem sucesso → Concluído sem sucesso
-5. Não alterar tarefas fora do período, de outras coordenações, nem as que já estão finalizadas no Juris Control. Sem notificações.
-6. Conferir os totais finais e entregar Excel com o resultado.
+5. Atividades do período que não estão na planilha: mudar para "Cancelado (oculto)", saindo da agenda sem apagar nada.
+6. Nada fora do período ou de outras coordenações é alterado. Sem notificações.
+7. Conferir totais e entregar Excel com o resultado.
 
 ## Ponto de atenção
-Tarefas abertas que a equipe alterou após a importação (ex.: reagendadas) também serão finalizadas se constarem como concluídas no Projuris — listadas à parte no Excel do passo 2.
+Atividades que a equipe já alterou depois da importação também serão sobrescritas pela planilha ou ocultadas; ficam listadas no Excel do passo 2 e no backup, para devolver se preciso.
