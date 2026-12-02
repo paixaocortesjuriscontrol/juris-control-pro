@@ -1,18 +1,19 @@
-# Painel de Controle mais rápido: remover a verificação de workflows item a item
+# Painel de Controle mais rápido: tirar a sincronização de workflows do Painel
 
 ## O que foi encontrado
-- A consulta mais repetida do banco é a leitura da situação de uma única tarefa por vez: 83.095 chamadas desde o último reinício das estatísticas.
-- A origem é a sincronização de workflows que o Painel roda depois de carregar as atividades (`sincronizarWorkflowsPorItens`): ela busca as 485 etapas de workflow em andamento e, para cada uma, faz uma consulta separada, uma após a outra. Cada abertura do Painel gera cerca de 485 pedidos em fila, por usuário, disputando o banco com as próprias atividades.
-- Outras consultas pesadas (gravação de publicações DJEN, ~170 ms cada) vêm do monitoramento e não do Painel; ficam fora deste plano.
+- A consulta mais repetida do banco é a leitura da situação de uma tarefa por vez (83.095 chamadas).
+- Origem: toda vez que o Painel termina de carregar, ele verifica as 485 etapas de workflow em andamento, uma consulta por etapa, em fila. Isso acontece em qualquer modo (Agenda, Lista, Kanban etc.) e para cada usuário.
+- Essa verificação não é necessária ali: quando alguém conclui um item, o sistema já avança o workflow na hora do salvamento. A verificação no Painel só serve de "rede de segurança".
 
 ## O que muda
-1. Trocar as ~485 consultas por no máximo 3 (uma por tipo: tarefas/prazos, audiências, eventos), buscando as situações em lotes de IDs (até 200 por vez, para não estourar o tamanho do endereço).
-2. Só avançar as etapas cujo item já está concluído (com ou sem sucesso), exatamente como hoje; nenhuma regra de workflow muda e nada é retomado automaticamente além do que já acontece.
-3. Rodar essa sincronização no máximo uma vez a cada 10 minutos por navegador (não a cada abertura ou troca de mês do Painel). O avanço imediato ao concluir um item continua igual.
-4. Conferir no banco, após publicar, que a leitura individual de situação deixou de aparecer entre as mais frequentes.
+1. O Painel deixa de sincronizar workflows. Abrir ou trocar de modo passa a só listar.
+2. O avanço imediato ao concluir tarefa, prazo, audiência ou evento continua igual.
+3. A rede de segurança vai para a tela de Workflows, feita em lote (no máximo 3 consultas em vez de 485), sem retomar fluxos travados automaticamente.
+4. Indicadores para listar rápido: cada item passa a guardar marcas próprias (veio de workflow, processo em Acompanhamento Especial, tem publicação). O Painel lê essas marcas junto com a atividade, sem buscas extras depois da lista.
+5. Após publicar, conferir no banco que a leitura item a item sumiu das mais frequentes e medir a abertura do Painel.
 
 ## Detalhes técnicos
-- `src/lib/workflowExecutor.ts`: nova função `lerStatusItensEmLote(rows)` agrupando por `item_tipo`, com `.in("id", lote)` em blocos de 200; `sincronizarWorkflowsPorItens` usa o mapa id→status.
-- `src/hooks/useWorkflows.ts` (linha ~672): trava por `localStorage` com timestamp (10 min) e controle de execução em andamento para evitar chamadas sobrepostas.
-- Sem migração e sem mudança de permissões.
-- Registrar a regra no AGENTS.md (sincronização de workflows em lote e com intervalo mínimo).
+- `useWorkflows.ts`/`PainelControle.tsx`: remover a chamada a `sincronizarWorkflowsPorItens` do Painel; na tela de Workflows, versão em lote com `.in("id", lote)` em blocos de 200 por tipo.
+- Migração: colunas booleanas `de_workflow`, `acompanhamento_especial`, `tem_publicacao` em `tarefas`, `audiencias_detectadas` e `eventos_agenda`, mantidas por gatilhos (criação do item, mudança em `processos.acompanhamento_especial`, vínculo de publicação) e preenchidas uma vez para os itens existentes; `get_agenda_pessoal`/`get_agenda_escritorio` passam a devolvê-las.
+- Os ícones da Lista/Agenda leem as colunas; as buscas de ícones em lote saem do Painel.
+- Registrar no AGENTS.md: Painel nunca sincroniza workflows; indicadores vêm de colunas mantidas por gatilho.
