@@ -20,28 +20,20 @@
     max-width: 100%;
   }
 
-  .responsabilidade-mobile-scroll .h-full {
+  .responsabilidade-mobile-scroll .h-full:not([data-radix-scroll-area-viewport]):not([data-radix-scroll-area-viewport] *) {
     height: auto;
   }
 
-  .responsabilidade-mobile-scroll .flex-1 {
+  .responsabilidade-mobile-scroll .flex-1:not([data-radix-scroll-area-viewport] *) {
     flex: 0 1 auto;
     min-width: 0;
   }
 
-  .responsabilidade-mobile-scroll .overflow-hidden,
-  .responsabilidade-mobile-scroll .overflow-y-auto {
+  /* Só os contêineres da ficha perdem a rolagem interna. Listas de
+     seleção mantêm altura e recorte próprios, sem invadir o formulário. */
+  .responsabilidade-mobile-scroll .overflow-hidden:not(:has(> [data-radix-scroll-area-viewport])):not([data-radix-scroll-area-viewport]):not([data-radix-scroll-area-viewport] *):not([cmdk-root]):not([cmdk-root] *),
+  .responsabilidade-mobile-scroll .overflow-y-auto:not([data-radix-scroll-area-viewport]):not([data-radix-scroll-area-viewport] *):not([cmdk-list]) {
     overflow: visible;
-  }
-
-  .responsabilidade-mobile-scroll [data-radix-scroll-area-viewport] {
-    height: auto !important;
-    overflow: visible !important;
-  }
-
-  .responsabilidade-mobile-scroll [data-radix-scroll-area-viewport] > div {
-    display: block !important;
-    min-width: 0 !important;
   }
 
   .responsabilidade-mobile-scroll [role="tab"] {
