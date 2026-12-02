@@ -1,18 +1,17 @@
 # Conferência das atividades Projuris de 01/11 a 13/11 (Santander Cível)
 
-## O que foi confirmado agora
-- No sistema, a Santander Cível tem 2.619 atividades migradas do Projuris com data entre 01/11 e 13/11/2026; 1.192 estão abertas (1.148 pendentes, 26 em execução, 11 a confirmar, 7 em revisão).
-- Das 1.192 abertas, 725 têm algum registro de alteração depois da importação de 25/11 — precisam de conferência antes de mexer.
-- Os arquivos enviados (tarefa e vínculos, gerados até 13/11/2026 às 19:08) não trazem a situação das atividades; a situação fica nas tabelas de evento/situação do Projuris.
+## O que os arquivos mostram
+- O backup enviado (tarefaevento/tarefaeventosituacao) foi atualizado até 15/11/2026 às 18:47 BRT — não é de 30/10.
+- As 1.192 atividades abertas no Juris Control com data entre 01/11 e 13/11 estão TODAS abertas também nesse backup: 1.148 Pendente, 26 Em execução, 11 A confirmar, 7 Revisão. A migração copiou exatamente o que o arquivo diz.
+- 725 dessas 1.192 já foram alteradas pela equipe no Juris Control depois de 25/11.
+- Conclusão: a diferença vem do conteúdo do backup, não de falha na importação. Ou as atividades foram concluídas no Projuris depois de 15/11, ou a tela do Projuris que o Dr. Jhonatan está vendo usa outro filtro (por exemplo, data de conclusão em vez de data do prazo).
 
 ## Passos
-1. Pedir os arquivos de 13/11 que trazem a situação: `tarefaevento` e `tarefaeventosituacao` (mesma exportação dos enviados).
-2. Cruzar cada atividade aberta de 01/11 a 13/11 com o código Projuris e a situação final do Projuris em 13/11.
-3. Gerar um Excel de conferência, sem alterar nada: atividade, processo, data, situação no JC, situação no Projuris, se alguém da equipe mexeu (quem e quando) e a ação proposta.
-4. Após aprovação do Excel: fazer backup e atualizar para a situação do Projuris somente as atividades que ninguém da equipe alterou, sem enviar notificações; as alteradas pela equipe ficam como estão e são listadas.
-5. Conferir os totais por tipo e situação após a correção e comparar com o Projuris.
+1. Gerar Excel de conferência (sem alterar nada) com as 1.192: código TAR, processo, título, data, situação no JC, situação no backup, se a equipe alterou (quem/quando).
+2. Pedir ao Dr. Jhonatan 2 ou 3 códigos TAR da lista que ele vê como concluídos no Projuris, para confirmar a causa.
+3. Se ele confirmar que tudo de 01/11 a 13/11 deve ficar concluído: fazer backup e marcar como "cumprido" só as atividades que a equipe não alterou (467), sem notificar; as 725 alteradas ficam como estão e vão listadas no Excel.
+4. Conferir os totais por situação depois da correção.
 
 ## Técnico
-- Mapeamento de situação reutiliza a regra existente (tarefaeventosituacao → status), nunca inferida pela data.
-- Correção registrada em auditoria_tarefas; backup em tabela `backup_status_pj_0111_1311_20261202`.
-- Se o usuário preferir, o passo 1 pode ser substituído pela regra informada pelo Dr. Jhonatan (tudo até 13/11 concluído no Projuris), mas isso é menos seguro.
+- Cruzamento por `tarefas.identificador_projuris` = `tarefaevento.cdtarefaevento`; situação via `tarefaeventosituacao.nmsituacao`.
+- Backup em `backup_status_pj_0111_1311_20261202`; correção registrada em `auditoria_tarefas`.
