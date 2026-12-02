@@ -1,3 +1,4 @@
+import { formatInTimeZone } from "date-fns-tz";
 import { SituacaoBadge } from "@/components/situacao/SituacaoBadge";
 import { useSessionState } from "@/hooks/useSessionState";
 import { Fragment, useEffect, useMemo, useState, type MouseEvent as ReactMouseEvent } from "react";
@@ -684,6 +685,12 @@ export default function ListaAtividadesView({
       const d = parseISO(dateStr);
       const dataFmt = format(d, "dd/MM/yyyy", { locale: ptBR });
       if (horaStr) return `${dataFmt} ${horaStr}`;
+      // Data/hora com fuso (ex.: audiências gravadas em UTC) sempre em horário de Brasília.
+      if (/[T ]\d{2}:\d{2}.*(Z|[+-]\d{2}(:?\d{2})?)$/.test(dateStr)) {
+        const dataBrt = formatInTimeZone(new Date(dateStr), "America/Sao_Paulo", "dd/MM/yyyy");
+        const horaBrt = formatInTimeZone(new Date(dateStr), "America/Sao_Paulo", "HH:mm");
+        return horaBrt === "00:00" ? dataBrt : `${dataBrt} ${horaBrt}`;
+      }
       const timePart = dateStr.includes("T") ? dateStr.split("T")[1] : "";
       if (timePart && timePart !== "00:00:00" && timePart !== "00:00") {
         const t = timePart.slice(0, 5);
