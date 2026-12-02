@@ -1,6 +1,7 @@
 # Roadmap — pedidos da Isabela (Santander Cível)
 
 ## Ficha do Painel no celular (01/12/2026)
+- [x] Corrigir deslocamento lateral e título; ficha preenchida com dados simulados conferida em 320/390 px e computador, inclusive foco nos campos; sem sessão para atividade real
 - [x] Manter somente título e fechar fixos, com abas e informações na rolagem
 - [x] Ajustar largura das abas e botões na ficha móvel sem alterar dados
 - [x] Conferir ficha isolada em 320/390 px e computador: título fixo, abas roláveis, sem excesso de largura; atividade real não testada por falta de sessão

@@ -140,6 +140,7 @@ export function ItemDrawer({
       <SheetPrimitive.Portal>
         <SheetPrimitive.Overlay className="fixed inset-0 z-50 bg-foreground/40 backdrop-blur-[1px] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0" />
         <SheetPrimitive.Content
+          data-mobile-scroll={mobileScroll ? "true" : undefined}
           onInteractOutside={ignorarCliqueEmAviso}
           onPointerDownOutside={ignorarCliqueEmAviso}
           className={cn(
@@ -153,7 +154,7 @@ export function ItemDrawer({
           <div className={cn("relative flex-shrink-0 px-4 py-3 pr-14", colorido ? corHeader : "bg-primary text-primary-foreground")}>
             <div className="flex items-center gap-6">
               <div className="min-w-0 flex-1">
-            <SheetPrimitive.Title className="break-words text-base font-bold leading-tight sm:truncate">
+            <SheetPrimitive.Title className="m-0 min-w-0 break-words font-sans text-base font-semibold leading-snug tracking-normal [overflow-wrap:anywhere] sm:truncate">
               {titulo}
             </SheetPrimitive.Title>
             {temProcesso ? (

@@ -1,11 +1,32 @@
 /* A ficha ampla tem uma única rolagem no celular, abaixo do título. */
 @media (max-width: 639px) {
+  /* O painel não pode rolar lateralmente quando um campo recebe foco. */
+  [role="dialog"][data-mobile-scroll="true"] {
+    left: 0;
+    right: 0;
+    width: 100%;
+    min-width: 0;
+    overflow: hidden !important;
+  }
+
+  .responsabilidade-mobile-scroll {
+    width: 100%;
+    min-width: 0;
+    overflow-x: hidden;
+  }
+
+  .responsabilidade-mobile-scroll .flex-col {
+    min-width: 0;
+    max-width: 100%;
+  }
+
   .responsabilidade-mobile-scroll .h-full {
     height: auto;
   }
 
   .responsabilidade-mobile-scroll .flex-1 {
-    flex: 0 0 auto;
+    flex: 0 1 auto;
+    min-width: 0;
   }
 
   .responsabilidade-mobile-scroll .overflow-hidden,
@@ -29,6 +50,11 @@
     overflow-wrap: anywhere;
     gap: 0.375rem;
     font-size: 0.75rem;
+  }
+
+  .responsabilidade-mobile-scroll [role="tablist"] {
+    min-width: 0;
+    max-width: 100%;
   }
 
   .responsabilidade-mobile-scroll [role="tab"] svg {
