@@ -1,0 +1,1 @@
+DROP TABLE public.stage_projuris_civel_0111_1311;
