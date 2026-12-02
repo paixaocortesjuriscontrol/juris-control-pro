@@ -13,6 +13,7 @@ import { aplicarEtiquetasNovoItem } from "@/hooks/useEtiquetas";
 import { resolverPadroes, resolverPrazoModelo } from "@/lib/aplicarPadroesModelo";
 import { fatalAcompanhando } from "@/lib/datasBase";
 import { usePodeCancelarItens } from "@/hooks/usePodeCancelarItens";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { useState, useEffect, useMemo, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQueryClient, useQuery } from "@tanstack/react-query";
@@ -160,6 +161,7 @@ export function PrazoDialog({
   processoNaAba = false,
   seletorTipo,
 }: PrazoDialogProps) {
+  const isMobile = useIsMobile();
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -1031,7 +1033,7 @@ export function PrazoDialog({
             onChange={(e) => setTitulo(e.target.value)}
             placeholder="Digite o título do prazo"
             className="h-10"
-            autoFocus
+            autoFocus={!isMobile}
           />
         </div>
 

@@ -14,6 +14,7 @@ import {
   resolverPrazoModelo,
 } from "@/lib/aplicarPadroesModelo";
 import { usePodeCancelarItens } from "@/hooks/usePodeCancelarItens";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { useState, useEffect, useRef } from "react";
 import { EtiquetaPicker } from "@/components/etiquetas/EtiquetaPicker";
 import { aplicarEtiquetasNovoItem } from "@/hooks/useEtiquetas";
@@ -123,6 +124,7 @@ export function AudienciaFormSimplificado({
   audienciaParaEditar,
   invalidateKey,
 }: Props) {
+  const isMobile = useIsMobile();
   const queryClient = useQueryClient();
   const { criarAudiencia } = useAudienciasDetectadas();
   const isEditing = !!audienciaParaEditar?.id;
@@ -760,7 +762,7 @@ export function AudienciaFormSimplificado({
           value={form.titulo}
           onChange={(e) => set("titulo", e.target.value)}
           placeholder="Digite o título da audiência"
-          autoFocus
+          autoFocus={!isMobile}
         />
       </div>
 

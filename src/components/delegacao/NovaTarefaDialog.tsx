@@ -16,6 +16,7 @@ import { ProcessoResumoInline } from "@/components/processos/ProcessoResumoInlin
 import { somarDiasUteis, precarregarFeriados } from "@/lib/feriados";
 import { resolverPadroes, resolverPrazoModelo } from "@/lib/aplicarPadroesModelo";
 import { usePodeCancelarItens } from "@/hooks/usePodeCancelarItens";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { useState, useEffect, useRef } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { lerRascunho, gravarRascunho, apagarRascunho, type Rascunho } from "@/lib/rascunhoFormulario";
@@ -206,6 +207,7 @@ export function NovaTarefaDialog({
   processoNaAba = false,
   seletorTipo,
 }: NovaTarefaDialogProps) {
+  const isMobile = useIsMobile();
   const ehAta = (tipoTarefa ?? tarefaParaEditar?.tipo_tarefa ?? "").toUpperCase().trim() === "ATA";
   const [loading, setLoading] = useState(false);
   const secondaryClickedRef = useRef(false);
@@ -1380,7 +1382,7 @@ export function NovaTarefaDialog({
                       <AutoResizeTextarea
                         placeholder="Título da tarefa"
                         {...field}
-                        autoFocus
+                        autoFocus={!isMobile}
                       />
                     </FormControl>
                     <FormMessage />
