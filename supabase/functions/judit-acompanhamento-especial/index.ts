@@ -777,6 +777,7 @@ serve(async (req) => {
       let maiorStepDate = ultimoConhecido;
       let novos = 0;
       const novosResumo: { data: string; conteudo: string; retroativo: boolean }[] = [];
+      const idsParaEmail: string[] = [];
 
       for (const step of steps) {
         const dataStr = step.step_date || step.date || step.movement_date;
@@ -827,6 +828,7 @@ serve(async (req) => {
         novos++;
         const conteudoStr = typeof conteudo === "string" ? conteudo : JSON.stringify(conteudo);
         novosResumo.push({ data: dataStr, conteudo: conteudoStr.slice(0, 500), retroativo });
+        if (evento?.id) idsParaEmail.push(evento.id);
 
         // Notificar responsáveis do processo + coordenadores da coordenação
         await notificarUsuarios(supabase, await destinatariosDoProcesso(supabase, p.id), {
@@ -846,6 +848,23 @@ serve(async (req) => {
           .from("acompanhamento_especial_eventos")
           .update({ notificou_em: new Date().toISOString() })
           .eq("id", evento!.id);
+      }
+
+      // Recupera movimentações já avisadas no sino cujo e-mail não saiu
+      // (ex.: rodada anterior interrompida antes do envio).
+      const { data: pendentesEmail } = await supabase
+        .from("acompanhamento_especial_eventos")
+        .select("id, step_date, conteudo, retroativo")
+        .eq("processo_id", p.id)
+        .not("notificou_em", "is", null)
+        .is("email_enviado_em", null)
+        .order("step_date", { ascending: true })
+        .limit(50);
+      for (const pe of (pendentesEmail ?? []) as any[]) {
+        if (idsParaEmail.includes(pe.id)) continue;
+        idsParaEmail.push(pe.id);
+        novos++;
+        novosResumo.push({ data: pe.step_date, conteudo: String(pe.conteudo ?? "").slice(0, 500), retroativo: !!pe.retroativo });
       }
 
       // Envio consolidado (1 email + 1 WhatsApp por processo, listando todos os novos)
@@ -889,8 +908,10 @@ serve(async (req) => {
               <p><a href="${linkProcesso}" style="color:#2563EB">Abrir o processo no JurisControl</a></p>
             </div>`;
 
+            let emailOk = false;
             for (const eu of emailsUnicos) {
               const r = await enviarEmailResend(eu.email, assunto, html);
+              if (r.ok) emailOk = true;
               await supabase.from("historico_alertas_enviados").insert({
                 tipo_alerta: "acompanhamento_especial",
                 canal: "email",
@@ -904,6 +925,7 @@ serve(async (req) => {
             for (const prof of (emailsUnicos.length > 0 ? [] : (profs ?? [])) as any[]) {
               if (!prof?.email) continue;
               const r = await enviarEmailResend(prof.email, assunto, html);
+              if (r.ok) emailOk = true;
               const coordenacaoId = await coordenacaoDoUsuario(supabase, prof.id);
               await supabase.from("historico_alertas_enviados").insert({
                 tipo_alerta: "acompanhamento_especial",
@@ -914,6 +936,13 @@ serve(async (req) => {
                 status: r.ok ? "enviado" : "erro",
                 erro: r.erro,
               });
+            }
+
+            if (emailOk && idsParaEmail.length > 0) {
+              await supabase
+                .from("acompanhamento_especial_eventos")
+                .update({ email_enviado_em: new Date().toISOString() })
+                .in("id", idsParaEmail);
             }
 
             // WhatsApp via Z-API

@@ -18,6 +18,7 @@ import {
   AlertTriangle,
   FileSpreadsheet,
   FileDown,
+  Copy as CopyIcon,
 } from "lucide-react";
 
 
@@ -1001,7 +1002,24 @@ export default function Monitoramento() {
               <div className="flex-1 min-w-0 flex flex-col bg-background animate-fade-in lg:sticky lg:top-4">
                 <div className="px-4 py-3 border-b border-border flex flex-wrap items-start gap-2">
                   <div className="min-w-0 flex-1 basis-full sm:basis-auto">
-                    <p className="font-mono text-sm truncate">{grupoAtivo.numero}</p>
+                    <div className="flex items-center gap-1 min-w-0">
+                      <p className="font-mono text-sm truncate">{grupoAtivo.numero}</p>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-6 w-6 flex-shrink-0"
+                        title="Copiar número"
+                        aria-label="Copiar número"
+                        onClick={() => {
+                          navigator.clipboard
+                            .writeText(grupoAtivo.numero)
+                            .then(() => toast.success("Número copiado"))
+                            .catch(() => toast.error("Não foi possível copiar"));
+                        }}
+                      >
+                        <CopyIcon className="w-3.5 h-3.5" />
+                      </Button>
+                    </div>
                     {grupoAtivo.parte && (
                       <p className="text-xs text-muted-foreground truncate">{grupoAtivo.parte}</p>
                     )}

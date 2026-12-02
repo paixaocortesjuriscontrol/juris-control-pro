@@ -74,6 +74,7 @@ export type Database = {
           conteudo: string | null
           criado_em: string
           criou_tarefa_id: string | null
+          email_enviado_em: string | null
           id: string
           instancia: string | null
           lido_em: string | null
@@ -90,6 +91,7 @@ export type Database = {
           conteudo?: string | null
           criado_em?: string
           criou_tarefa_id?: string | null
+          email_enviado_em?: string | null
           id?: string
           instancia?: string | null
           lido_em?: string | null
@@ -105,6 +107,7 @@ export type Database = {
           conteudo?: string | null
           criado_em?: string
           criou_tarefa_id?: string | null
+          email_enviado_em?: string | null
           id?: string
           instancia?: string | null
           lido_em?: string | null
