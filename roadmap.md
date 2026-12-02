@@ -124,6 +124,6 @@
 - [x] Regras de acesso de etiquetas/permissões de menu mais leves; herança de etiquetas do processo só no item novo
 
 ## Reversão das leituras DJEN de 27/11 (02/12/2026)
-- [ ] Identificar somente as leituras inseridas na operação anterior que abrangeram publicações de 27/11 ou disponibilização posterior a 26/11
-- [ ] Reverter essas leituras da Isabela sem apagar baixas anteriores nem alterar outras pessoas/coordenações
-- [ ] Conferir os pendentes por data de disponibilização e publicação após a reversão
+- [x] Identificar somente as leituras inseridas na operação anterior com disponibilização a partir de 26/11 ou publicação a partir de 27/11
+- [x] Reverter 82 baixas da operação em lote, com cópia de segurança, preservando quatro baixas individuais anteriores e sem alterar outras pessoas/coordenações
+- [x] Conferir os pendentes por data de disponibilização e publicação após a reversão: zero antes do limite, 82 com disponibilização/publicação em 26/11 e 46 com publicação em 27/11
