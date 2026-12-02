@@ -1,25 +1,20 @@
-# Corrigir a classificação dos 139 compromissos Projuris (Santander Cível, 01/11 a 13/11)
+# Corrigir o tipo dos 139 compromissos Projuris (Santander Cível, 01/11 a 13/11)
 
 ## O que foi confirmado
-O Dr. Jhonatan tem razão. Os 139 compromissos foram gravados todos como atividades do tipo tarefa, ignorando a coluna CLASSIFICAÇÃO da planilha:
-- 41 aparecem como **PRAZO** (os 76 que já existiam mantiveram o tipo antigo).
-- Os outros estão como Análise, Defesa, Intimação, Audiência ou Tarefa, mas **todos ficaram na lista de tarefas**: nenhum foi gravado como Evento ou como Audiência de verdade.
+O Dr. Jhonatan tem razão. Os 139 compromissos foram cadastrados sem seguir a coluna CLASSIFICAÇÃO da planilha: 41 aparecem como PRAZO e os demais como Análise, Defesa, Intimação, Audiência ou Tarefa.
 
 Na planilha: 96 eventos, 32 audiências e 11 tarefas.
 
 ## O que será feito
-1. Guardar uma cópia dos 139 registros atuais e de seus responsáveis e comentários.
-2. **96 eventos** → criar como Evento na agenda (data e horário de início/término do compromisso, título, observações, processo quando houver, responsáveis e situação "Concluído").
-3. **32 audiências** → criar como Audiência (data e hora do compromisso, título, observações, processo quando houver, envolvidos e situação concluída).
-4. **11 tarefas** → continuam como tarefa, com o tipo corrigido para TAREFA (nenhuma fica como PRAZO).
-5. As 128 cópias erradas (eventos e audiências) saem da lista de tarefas como "Cancelado (oculto)", para não aparecer em duplicidade e podendo ser revertidas.
-6. Nada dispara avisos ou e-mails; nenhuma outra coordenação é tocada.
-7. Planilha de conferência com a classificação final de cada TAR.
+1. Guardar uma cópia do tipo atual dos 139 registros.
+2. Alterar só o tipo de cada um, conforme a CLASSIFICAÇÃO da planilha: EVENTO, AUDIÊNCIA ou TAREFA. Nenhum fica como PRAZO.
+3. Nada é cancelado, apagado ou duplicado; situação, datas, responsáveis e comentários continuam iguais.
+4. Nada dispara avisos ou e-mails; nenhuma outra coordenação é tocada.
+5. Planilha de conferência com o tipo anterior e o novo de cada TAR.
 
 ## Detalhes técnicos
-- Fonte: coluna CLASSIFICAÇÃO do arquivo enviado (139 linhas, chave `Identificador` = `tarefas.identificador_projuris`, coordenação 968631d0-…).
-- Backup em tabelas `backup_reclass_compromissos_civel_20261202_*`.
-- Eventos em `eventos_agenda` (+ `evento_responsaveis`); audiências na tabela de audiências (+ `audiencia_envolvidos`); conferir colunas obrigatórias antes do INSERT.
-- Tarefas: `tipo_tarefa='TAREFA'`, `tipo_registro='tarefa'`.
-- Copias em `tarefas`: `status='cancelado_oculto'`; comentários copiados para o novo item.
+- Chave: `Identificador` = `tarefas.identificador_projuris`, coordenação 968631d0-6659-46f1-b45d-899892cb0121.
+- Backup `backup_tipo_compromissos_civel_20261202` (id, tipo_tarefa, tipo_registro).
+- UPDATE `tipo_tarefa` = EVENTO / AUDIÊNCIA / TAREFA e `tipo_registro='tarefa'`.
+- Antes de aplicar, conferir como a agenda pinta e filtra `tipo_tarefa` EVENTO/AUDIÊNCIA (cores e filtros por tipo) e, se faltar, ajustar só essa leitura visual.
 - Executar com `session_replication_role = replica` e `app.sem_notificacao`.
