@@ -2464,6 +2464,31 @@ export type Database = {
         }
         Relationships: []
       }
+      backup_tipo_compromissos_civel_20261202: {
+        Row: {
+          backup_em: string | null
+          id: string | null
+          identificador_projuris: string | null
+          tipo_registro: string | null
+          tipo_tarefa: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          backup_em?: string | null
+          id?: string | null
+          identificador_projuris?: string | null
+          tipo_registro?: string | null
+          tipo_tarefa?: string | null
+        }
+        Update: {
+          backup_em?: string | null
+          id?: string | null
+          identificador_projuris?: string | null
+          tipo_registro?: string | null
+          tipo_tarefa?: string | null
+        }
+        Relationships: []
+      }
       baixar_autos_jobs: {
         Row: {
           created_at: string
