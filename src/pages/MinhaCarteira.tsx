@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { WorkflowEtapasDoItem } from "@/components/workflows/WorkflowEtapasDoItem";
 import {
   Briefcase,
   Clock,
@@ -429,6 +430,7 @@ const MinhaCarteira = () => {
                         <TableCell>
                           <div>
                             <p className="font-medium">{tarefa.titulo}</p>
+                            <WorkflowEtapasDoItem itemId={tarefa.id} compact />
                             {tarefa.descricao && (
                               <p className="text-sm text-muted-foreground line-clamp-1">
                                 {tarefa.descricao}

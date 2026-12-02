@@ -1,4 +1,5 @@
 import { useAuth } from "@/contexts/AuthContext";
+import { WorkflowEtapasDoItem } from "@/components/workflows/WorkflowEtapasDoItem";
 import { useParams, useNavigate, useSearchParams, useLocation } from "react-router-dom";
 import DOMPurify from "dompurify";
 import { formatConteudoParaExibicao, conteudoDisplayClasses } from "@/utils/formatConteudo";
@@ -1872,6 +1873,7 @@ export default function ProcessoDetalhes() {
                         <div className="flex items-start justify-between gap-4">
                           <div className="flex-1 space-y-1">
                             <p className="font-medium">{tarefa.titulo}</p>
+                            <WorkflowEtapasDoItem itemId={tarefa.id} compact />
                             {tarefa.descricao && (
                               <p className="text-sm text-muted-foreground line-clamp-2">{tarefa.descricao}</p>
                             )}

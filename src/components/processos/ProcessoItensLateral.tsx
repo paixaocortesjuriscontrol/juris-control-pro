@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { WorkflowEtapasDoItem } from "@/components/workflows/WorkflowEtapasDoItem";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { X, ExternalLink, FileText, History, ListChecks, Info, User, MapPin, ChevronDown, ChevronRight } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -168,6 +169,8 @@ function ProcessoItemRow({
           {item.titulo || TIPO_LABELS[item.tipo] || "Sem título"}
           {hora ? `: ${hora}` : ""}
         </p>
+
+        <WorkflowEtapasDoItem itemId={getItemRawId(item.id)} compact />
 
         {item.processo?.numero && (
           <p className="font-mono text-[11px] text-muted-foreground">{item.processo.numero}</p>

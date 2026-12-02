@@ -38,6 +38,7 @@ import { ComentarioBadge } from "@/components/comum/ComentarioBadge";
 import { AnexoBadge } from "@/components/comum/AnexoBadge";
 import { getItemRawId } from "@/hooks/useItensComAtividades";
 import { WorkflowBadge } from "@/components/comum/WorkflowBadge";
+import { WorkflowEtapasDoItem } from "@/components/workflows/WorkflowEtapasDoItem";
 import { PublicacaoBadge } from "@/components/comum/PublicacaoBadge";
 import { AcompanhamentoEspecialBadge } from "@/components/comum/AcompanhamentoEspecialBadge";
 import { itemEmAcompanhamentoEspecial } from "@/lib/acompanhamentoEspecialItem";
@@ -245,6 +246,7 @@ export function AgendaItemRow({
           {(item.anexos_count ?? 0) > 0 && <AnexoBadge />}
           {emAcompanhamento && <AcompanhamentoEspecialBadge />}
         </p>
+        {veioDeWorkflow && <WorkflowEtapasDoItem itemId={item.id} compact />}
         {(item.local || item.descricao) && (
           <p className="text-[11px] text-muted-foreground leading-snug line-clamp-2 mt-0.5">
             {item.local || item.descricao}

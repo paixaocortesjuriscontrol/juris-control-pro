@@ -1,4 +1,5 @@
 import { useState, useMemo, DragEvent } from "react";
+import { WorkflowEtapasDoItem } from "@/components/workflows/WorkflowEtapasDoItem";
 import { 
   format, 
   startOfMonth, 
@@ -447,6 +448,7 @@ export function PrazosCalendar({ prazos, onEditPrazo, onMarkAsCumprido, onUpdate
                       </Badge>
                     </div>
 
+                    <WorkflowEtapasDoItem itemId={prazo.id} compact />
                     {prazo.descricao && (
                       <p className="text-xs text-muted-foreground mb-2 line-clamp-2">
                         {prazo.descricao}

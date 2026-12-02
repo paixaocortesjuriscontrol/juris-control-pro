@@ -8,6 +8,7 @@ import { isItemRiscado, isItemTratado, isItemConcluidoComSucesso } from "@/compo
 import { AtividadeBadge } from "@/components/comum/AtividadeBadge";
 import { useItensComAtividades, getItemRawId } from "@/hooks/useItensComAtividades";
 import { WorkflowBadge } from "@/components/comum/WorkflowBadge";
+import { WorkflowEtapasDoItem } from "@/components/workflows/WorkflowEtapasDoItem";
 import { ComentarioBadge } from "@/components/comum/ComentarioBadge";
 import { AnexoBadge } from "@/components/comum/AnexoBadge";
 import { PublicacaoBadge } from "@/components/comum/PublicacaoBadge";
@@ -188,6 +189,7 @@ export function KanbanItensAgenda({ itens, onItemClick, emptyLabel = "Nenhum ite
                       {(item.anexos_count ?? 0) > 0 && <AnexoBadge className="w-3.5 h-3.5" />}
                       {itemEmAcompanhamentoEspecial(item, processosAcompanhados) && <AcompanhamentoEspecialBadge className="w-3.5 h-3.5 text-[8px]" />}
                     </div>
+                    {veioDeWorkflow && <WorkflowEtapasDoItem itemId={item.id} compact />}
                     {item.processo?.numero && (
                       <p className="text-[10px] font-mono text-muted-foreground mt-1 truncate">
                         {item.processo.numero}

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { WorkflowEtapasDoItem } from "@/components/workflows/WorkflowEtapasDoItem";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -186,6 +187,7 @@ export function TarefaDetalhesPanel({ prazo, onClose, onEdit, onMarkAsCumprido }
       </div>
 
       <div className="flex-1 overflow-y-auto p-4 space-y-4">
+        <WorkflowEtapasDoItem itemId={prazo.id} />
         <div className="grid grid-cols-2 gap-3 text-sm">
           <div className="flex items-center gap-2">
             <Calendar className="w-4 h-4 text-muted-foreground" />

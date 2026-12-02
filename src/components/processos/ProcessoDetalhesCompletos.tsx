@@ -130,6 +130,7 @@ import { format } from "date-fns";
 import { parseDataPublicacaoLocal } from "@/utils/formatConteudo";
 import { ptBR } from "date-fns/locale";
 import { TarefaPublicacaoView } from "./TarefaPublicacaoView";
+import { WorkflowEtapasDoItem } from "@/components/workflows/WorkflowEtapasDoItem";
 import { PublicacoesDjenList } from "./PublicacoesDjenList";
 import { CobrancaSection } from "./CobrancaSection";
 import { MonitoramentoToggle } from "./MonitoramentoToggle";
@@ -1595,6 +1596,7 @@ export function ProcessoDetalhesCompletos({
                                 <div className="flex items-start justify-between gap-2">
                                    <div className="flex-1 space-y-1">
                                       <p className={cn("text-sm font-medium", isItemRiscado(tarefa) && "line-through")}>{tarefa.titulo}</p>
+                                      <WorkflowEtapasDoItem itemId={tarefa._registro_pai?.id || tarefa.id} compact />
                                       {tarefa.descricao && (
                                         <p className="text-xs text-muted-foreground line-clamp-1">{tarefa.descricao}</p>
                                       )}
@@ -1852,6 +1854,7 @@ export function ProcessoDetalhesCompletos({
                                 <div className="flex items-start justify-between gap-2">
                                    <div className="flex-1 space-y-1">
                                       <p className={cn("text-sm font-medium", isItemRiscado(tarefa) && "line-through")}>{tarefa.titulo}</p>
+                                      <WorkflowEtapasDoItem itemId={tarefa._registro_pai?.id || tarefa.id} compact />
                                       {tarefa.descricao && (
                                         <p className="text-xs text-muted-foreground line-clamp-1">{tarefa.descricao}</p>
                                       )}

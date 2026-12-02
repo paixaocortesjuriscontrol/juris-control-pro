@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { formatarDataDetalhe } from "@/lib/detalheItemResponsabilidade";
 import { cn } from "@/lib/utils";
+import { comporEtapasWorkflow, situacaoEtapaWorkflow } from "@/lib/etapasWorkflowItem";
 
 const STATUS_ETAPA: Record<string, string> = {
   pendente: "Aguardando",
@@ -25,7 +26,7 @@ interface Props {
 
 export function WorkflowItemResponsabilidade({ itemId, active }: Props) {
   const { data, isLoading, error } = useQuery({
-    queryKey: ["minhas-responsabilidades", "workflow-item-completo", itemId],
+    queryKey: ["workflow-execucao-etapas", "workflow-item-completo", itemId],
     enabled: active && !!itemId,
     staleTime: 30_000,
     queryFn: async () => {
@@ -81,13 +82,17 @@ export function WorkflowItemResponsabilidade({ itemId, active }: Props) {
         nomes = new Map((perfis ?? []).map((perfil: any) => [perfil.id, perfil.nome]));
       }
 
-      const execPorEtapa = new Map<string, any>((execEtapasRes.data ?? []).map((etapa: any) => [etapa.etapa_id, etapa]));
-      const etapas = (modeloRes.data ?? []).map((etapa: any) => ({
-        ...etapa,
-        execucao: execPorEtapa.get(etapa.id) ?? null,
-        responsaveis: responsaveis.filter((row) => row.etapa_id === etapa.id).map((row) => nomes.get(row.usuario_id)).filter(Boolean),
-        envolvidos: envolvidos.filter((row) => row.etapa_id === etapa.id).map((row) => nomes.get(row.usuario_id)).filter(Boolean),
-      }));
+      const modelos = new Map<string, any>((modeloRes.data ?? []).map((etapa: any) => [etapa.id, etapa]));
+      const etapas = comporEtapasWorkflow(modeloRes.data ?? [], execEtapasRes.data ?? []).map((linha) => {
+        const etapaId = linha.exec?.etapa_id ?? linha.id;
+        return {
+          ...modelos.get(etapaId),
+          ...linha,
+          execucao: linha.exec,
+          responsaveis: responsaveis.filter((row) => row.etapa_id === etapaId).map((row) => nomes.get(row.usuario_id)).filter(Boolean),
+          envolvidos: envolvidos.filter((row) => row.etapa_id === etapaId).map((row) => nomes.get(row.usuario_id)).filter(Boolean),
+        };
+      });
       return { execucao, etapas, iniciadoPor: iniciadoPorRes.data?.nome ?? null };
     },
   });
@@ -154,7 +159,7 @@ export function WorkflowItemResponsabilidade({ itemId, active }: Props) {
                     <div className="flex flex-wrap items-center gap-2">
                       <h4 className="font-medium">{etapa.titulo}</h4>
                       {atual && <Badge>Esta atividade</Badge>}
-                      <Badge variant="outline">{statusLabel(etapa.execucao?.status)}</Badge>
+                      <Badge variant="outline">{situacaoEtapaWorkflow(etapa.execucao)}</Badge>
                       <Badge variant="secondary">{etapa.tipo_item}</Badge>
                     </div>
                     {etapa.descricao && <p className="text-sm text-muted-foreground">{etapa.descricao}</p>}

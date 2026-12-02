@@ -24,6 +24,7 @@ import { AnexoBadge } from "@/components/comum/AnexoBadge";
 import { ComentarioBadge } from "@/components/comum/ComentarioBadge";
 import { CobrancaBadge } from "@/components/comum/CobrancaBadge";
 import { WorkflowBadge } from "@/components/comum/WorkflowBadge";
+import { WorkflowEtapasDoItem } from "@/components/workflows/WorkflowEtapasDoItem";
 import { PublicacaoBadge } from "@/components/comum/PublicacaoBadge";
 import { useItensDeWorkflow } from "@/hooks/useItensDeWorkflow";
 import { tituloCobranca } from "@/hooks/useCobrancasItens";
@@ -711,6 +712,7 @@ export default function MinhasResponsabilidades() {
         <span className="text-xs">{fmt(i.data_fatal ?? i.data_vencimento ?? i.data_inicio)}</span>
         <SituacaoBadge status={st} coordenacaoId={i.coordenacao_id ?? i.processo?.coordenacao_id} rotulo={st === "pendente" ? "Pendente" : st === "atrasada" ? "Atrasada" : st === "cumprida" ? "Cumprida" : "Cancelada"} />
         <Badge variant={i._papel === "responsavel" ? "default" : "outline"}>{i._papel === "responsavel" ? "Responsável" : "Envolvido"}</Badge>
+        {itensDeWorkflow.has(getItemRawId(i.id)) && <WorkflowEtapasDoItem itemId={i.id} compact />}
       </button>
     );
   };

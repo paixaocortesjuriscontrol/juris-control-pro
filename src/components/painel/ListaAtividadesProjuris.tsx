@@ -10,6 +10,7 @@ import { isItemConcluidoComSucesso, isItemRiscado } from "@/components/shared/Tr
 import { AcompanhamentoEspecialBadge } from "@/components/comum/AcompanhamentoEspecialBadge";
 import { itemEmAcompanhamentoEspecial } from "@/lib/acompanhamentoEspecialItem";
 import { cn } from "@/lib/utils";
+import { WorkflowEtapasDoItem } from "@/components/workflows/WorkflowEtapasDoItem";
 
 interface Props {
   itens: ItemAgendaUnificado[];
@@ -129,6 +130,7 @@ export function ListaAtividadesProjuris({ itens, onItemClick, processosAcompanha
               <div className="space-y-1">
                 <Campo rotulo={temTipo ? "Tipo de tarefa" : "Título"} valor={temTipo ? item.tipo_tarefa : item.titulo} />
                 <Campo rotulo="Descrição" valor={temTipo ? item.titulo || item.descricao : item.descricao} />
+                <WorkflowEtapasDoItem itemId={item.id} compact />
               </div>
               <Badge variant={sucesso ? "default" : "secondary"} className={cn("whitespace-nowrap", sucesso && "bg-emerald-700 text-primary-foreground hover:bg-emerald-700")}>
                 {statusTxt}

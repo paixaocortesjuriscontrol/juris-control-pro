@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { WorkflowEtapasDoItem } from "@/components/workflows/WorkflowEtapasDoItem";
 import {
   Dialog,
   DialogContent,
@@ -213,6 +214,7 @@ export function TarefaDetalhesDialog({
           </div>
         </DialogHeader>
 
+        <WorkflowEtapasDoItem itemId={prazo.id} />
         <div className="grid grid-cols-2 gap-4 py-4">
           <div className="flex items-center gap-2 text-sm">
             <Calendar className="w-4 h-4 text-muted-foreground" />

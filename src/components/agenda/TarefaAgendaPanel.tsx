@@ -1,4 +1,5 @@
 import { sincronizarParticipantesTarefa } from "@/lib/sincronizarParticipantesTarefa";
+import { WorkflowEtapasDoItem } from "@/components/workflows/WorkflowEtapasDoItem";
 import { analisarRepasse, aplicarSubstituicao } from "@/lib/substituirResponsaveis";
 import { useState, useEffect } from "react";
 import { usePodeCancelarItens } from "@/hooks/usePodeCancelarItens";
@@ -1088,6 +1089,7 @@ export function TarefaAgendaPanel({
       {isEditing ? (
         <ScrollArea className="flex-1">
           <CardContent className="py-4">
+            <WorkflowEtapasDoItem itemId={tarefa.id} />
             {/* Header da edição */}
             <div className="flex items-center justify-between mb-4">
               <h4 className="text-sm font-semibold flex items-center gap-2">
@@ -1336,6 +1338,7 @@ export function TarefaAgendaPanel({
       ) : (
         <ScrollArea className="flex-1">
           <CardContent className="space-y-4">
+            <WorkflowEtapasDoItem itemId={tarefa.id} />
             {/* Info grid (estilo Em Lista) */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
               <div className="flex items-center gap-2">

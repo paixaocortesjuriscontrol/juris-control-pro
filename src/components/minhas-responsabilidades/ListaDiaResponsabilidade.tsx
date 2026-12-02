@@ -1,4 +1,5 @@
 import { useMemo, useState, type ReactNode } from "react";
+import { WorkflowEtapasDoItem } from "@/components/workflows/WorkflowEtapasDoItem";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { useQuery } from "@tanstack/react-query";
@@ -144,6 +145,7 @@ export function ListaDiaResponsabilidade({ dia, itens, onClose, onAbrirItem, ren
                   <span className={cn("font-semibold flex-1", riscado && "line-through")}>{i.titulo || "(sem título)"}</span>
                   <div className="flex items-center gap-0.5 shrink-0">{renderMarcas(i)}</div>
                 </div>
+                <WorkflowEtapasDoItem itemId={i.id} compact />
                 <div className="flex flex-wrap gap-1 text-[11px]">
                   <Badge variant="outline" className="bg-background">{ROT_TIPO[tipoDe(i)] ?? tipoDe(i)}</Badge>
                   <Badge variant="outline" className="bg-background capitalize">{String(i.status ?? "—").replace(/_/g, " ")}</Badge>

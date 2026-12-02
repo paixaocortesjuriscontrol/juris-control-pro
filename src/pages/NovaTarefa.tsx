@@ -1,4 +1,5 @@
 import { coordenacaoDoUsuarioNoProcesso } from "@/lib/coordenacaoDoUsuarioNoProcesso";
+import { WorkflowEtapasDoItem } from "@/components/workflows/WorkflowEtapasDoItem";
 import React, { useState, useEffect, useMemo } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useForm } from "react-hook-form";
@@ -689,6 +690,7 @@ export default function NovaTarefa() {
           <CardContent>
             <Form {...form}>
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                {editarId && <WorkflowEtapasDoItem itemId={editarId} />}
                 <FormField
                   control={form.control}
                   name="titulo"
@@ -1069,6 +1071,7 @@ export default function NovaTarefa() {
                         <div key={tarefa.id} className="p-3 flex items-center gap-3 hover:bg-muted/50">
                           <div className="flex-1 min-w-0">
                             <p className="font-medium text-sm truncate">{tarefa.titulo}</p>
+                            <WorkflowEtapasDoItem itemId={tarefa.id} compact />
                             <p className="text-xs text-muted-foreground">
                               {tarefa.tipo_tarefa}
                               {tarefa.processo?.numero && ` • ${tarefa.processo.numero}`}

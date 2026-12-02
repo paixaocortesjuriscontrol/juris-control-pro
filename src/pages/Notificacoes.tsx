@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect } from "react";
+import { WorkflowEtapasDoItem } from "@/components/workflows/WorkflowEtapasDoItem";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { MainLayout } from "@/components/layout/MainLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -1853,6 +1854,7 @@ export default function Notificacoes({
                                 </Badge>
                               </div>
                               <p className="font-medium">{tarefa.titulo}</p>
+                              <WorkflowEtapasDoItem itemId={tarefa.id} compact />
                               <p className="text-sm text-muted-foreground">
                                 Processo: {(tarefa.processo as any)?.numero || '-'}
                               </p>

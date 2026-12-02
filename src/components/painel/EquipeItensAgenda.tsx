@@ -16,6 +16,7 @@ import { ItemAgendaUnificado } from "@/hooks/useAgendaUnificada";
 import { isItemRiscado, isItemTratado, isItemConcluidoComSucesso } from "@/components/shared/TratadoCheck";
 import { AtividadeBadge } from "@/components/comum/AtividadeBadge";
 import { WorkflowBadge } from "@/components/comum/WorkflowBadge";
+import { WorkflowEtapasDoItem } from "@/components/workflows/WorkflowEtapasDoItem";
 import { ComentarioBadge } from "@/components/comum/ComentarioBadge";
 import { AnexoBadge } from "@/components/comum/AnexoBadge";
 import { AcompanhamentoEspecialBadge } from "@/components/comum/AcompanhamentoEspecialBadge";
@@ -645,6 +646,7 @@ export function EquipeItensAgenda({
                         })()}
                       </div>
 
+                      {itensDeWorkflow.has(getItemRawId(item.id)) && <WorkflowEtapasDoItem itemId={item.id} compact />}
                       {item.descricao && (
                         <p className="text-xs text-muted-foreground truncate">{item.descricao}</p>
                       )}

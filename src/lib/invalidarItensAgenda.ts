@@ -35,6 +35,8 @@ export const CHAVES_ITENS_AGENDA: string[] = [
   "painel-subatividades-calendario",
   "item-historico",
   "itens-com-cobrancas",
+  "workflow-etapas-do-item",
+  "workflow-execucao-etapas",
 
 ];
 

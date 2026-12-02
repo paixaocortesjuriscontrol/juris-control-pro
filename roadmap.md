@@ -1,5 +1,10 @@
 # Roadmap — pedidos da Isabela (Santander Cível)
 
+## Etapas completas de workflows nas tarefas
+- [x] Exibir etapas cumpridas, atuais e futuras nas listas e fichas, incluindo Processos e Casos
+- [x] Reutilizar leituras em lotes sem retomar fluxos nem criar atividades ao abrir as telas
+- [x] Sete testes aprovados; apresentação conferida em 320/390/1974 px e 30 tarefas simuladas carregadas em quatro consultas, com situações atualizadas; conferência autenticada indisponível no Supabase externo
+
 ## Feriados por período (02/12/2026)
 - [x] Incluir cadastro por data inicial/final, preservando os dias únicos e as permissões existentes
 - [x] Conferir intervalo completo e contagem com dados simulados: 30 dias, 28 novos e duas pontas preservadas; prazo avança para 20/01/2027

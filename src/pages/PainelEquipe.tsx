@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { WorkflowEtapasDoItem } from "@/components/workflows/WorkflowEtapasDoItem";
 import { MainLayout } from "@/components/layout/MainLayout";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -462,6 +463,7 @@ export default function PainelEquipe() {
                       <TableCell>
                         <div className="max-w-[250px]">
                           <p className="font-medium truncate">{tarefa.titulo}</p>
+                          <WorkflowEtapasDoItem itemId={tarefa.id} compact />
                           {tarefa.descricao && (
                             <p className="text-xs text-muted-foreground truncate">{tarefa.descricao}</p>
                           )}

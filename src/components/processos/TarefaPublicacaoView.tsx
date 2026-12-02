@@ -1,4 +1,5 @@
 import { fatalAcompanhando } from "@/lib/datasBase";
+import { WorkflowEtapasDoItem } from "@/components/workflows/WorkflowEtapasDoItem";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -657,6 +658,7 @@ export function TarefaPublicacaoView({
 
         <ScrollArea className="flex-1">
           <div className="p-3 md:p-4 space-y-3 md:space-y-4">
+            <WorkflowEtapasDoItem itemId={tarefa.id} />
             {/* Detalhes da Tarefa */}
             <div className="border rounded-lg p-3 md:p-4 bg-slate-50 dark:bg-slate-900/50 space-y-3">
               <div>
@@ -854,6 +856,7 @@ export function TarefaPublicacaoView({
 
         <ScrollArea className="flex-1">
           <div className="p-4 space-y-4">
+            <WorkflowEtapasDoItem itemId={tarefa.id} />
             {/* Info do Processo */}
             <div className="space-y-3">
               <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
@@ -1111,6 +1114,7 @@ export function TarefaPublicacaoView({
                       <Card className={`transition-all ${isSelected ? 'ring-2 ring-primary border-primary' : ''} ${isVencida ? 'border-destructive/50' : ''}`}>
                         <CardContent className="p-3 space-y-2">
                           <p className="text-sm font-medium">{t.titulo}</p>
+                          <WorkflowEtapasDoItem itemId={t.id} compact />
                           <div className="flex items-center gap-2 text-xs text-muted-foreground">
                             <Calendar className="w-3 h-3" />
                             {formatDate(t.data_vencimento)}

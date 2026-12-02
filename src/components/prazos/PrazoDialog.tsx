@@ -1,4 +1,5 @@
 import { limparCamposAutomaticosPrazo } from "@/lib/camposEdicaoPrazo";
+import { WorkflowEtapasDoItem } from "@/components/workflows/WorkflowEtapasDoItem";
 import { sincronizarParticipantesTarefa } from "@/lib/sincronizarParticipantesTarefa";
 import { useCoordenacaoPadrao } from "@/hooks/useCoordenacaoPadrao";
 import { ehDataPassada, avisoSeDataPassada, resumoDatas } from "@/lib/dataPassada";
@@ -934,6 +935,7 @@ export function PrazoDialog({
           </div>
         </div>
 
+        {prazo?.id && <WorkflowEtapasDoItem itemId={prazo.id} />}
         {!ocultarSituacao && situacao !== situacaoInicial && (
           <div className="space-y-1.5 rounded-md border border-amber-300 bg-amber-50 p-3 dark:border-amber-800 dark:bg-amber-950/30">
             {situacao === "reagendado" && (

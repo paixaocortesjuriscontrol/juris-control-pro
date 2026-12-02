@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { WorkflowEtapasDoItem } from "@/components/workflows/WorkflowEtapasDoItem";
 import { useNavigate } from "react-router-dom";
 import { format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -530,6 +531,7 @@ export function TarefaDetalhesDialog({
 
           <ScrollArea className="flex-1 min-h-0">
             <div className="space-y-6 py-4 pb-6 px-6">
+              <WorkflowEtapasDoItem itemId={tarefa.id} />
               {/* Processo vinculado */}
               {tarefa.processo && (
                 <div className="space-y-2">
