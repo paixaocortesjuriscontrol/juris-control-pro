@@ -1,8 +1,9 @@
 // Versão do sistema - atualizar a cada release
-export const APP_VERSION = "10.5.7";
+export const APP_VERSION = "10.5.8";
 
 // Changelog resumido (opcional, para referência interna)
 export const VERSION_HISTORY = [
+  { version: "10.5.8", date: "2026-12-02", notes: "Minhas Responsabilidades, Painel e Lista de Atividades: horário das audiências sempre em horário de Brasília, igual à ficha. Cores das situações: 'Cumprido' passa a se chamar 'Concluído com sucesso', separado de 'Concluído sem sucesso'." },
   { version: "10.5.7", date: "2026-12-02", notes: "Assuntos (objeto da ação) ganha área própria no menu, sem exigir acesso a Coordenações, disponível também para assistente coordenador; a lista e o painel lateral passam a aproveitar toda a altura da tela." },
   { version: "10.5.6", date: "2026-12-02", notes: "Tarefas de workflow: as listas e as fichas mostram todas as etapas do fluxo, marcando as cumpridas, a em andamento, as futuras e as canceladas, sem criar atividade nem retomar fluxo ao abrir a tela. Processos e Casos: clicar em uma tarefa abre a ficha ampla no painel lateral direito, igual ao Painel de Controle, com abas Atividade, Publicações, Workflow, Documentos e Comentários." },
   { version: "10.5.5", date: "2026-12-02", notes: "Painel de Controle: deixa de sincronizar workflows ao abrir as visões. Celular: ficha com título fixo, abas roláveis, listas de seleção sem sobreposição e abertura sem foco automático no título. Coordenações: feriados por período, com data inicial e final inclusivas." },
