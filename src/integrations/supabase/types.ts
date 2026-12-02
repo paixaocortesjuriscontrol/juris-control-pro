@@ -1719,6 +1719,34 @@ export type Database = {
         }
         Relationships: []
       }
+      backup_juntei_procuracao_renata_20261202: {
+        Row: {
+          backup_em: string | null
+          data_vencimento: string | null
+          id: string | null
+          status: Database["public"]["Enums"]["status_tarefa"] | null
+          titulo: string | null
+          updated_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          backup_em?: string | null
+          data_vencimento?: string | null
+          id?: string | null
+          status?: Database["public"]["Enums"]["status_tarefa"] | null
+          titulo?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          backup_em?: string | null
+          data_vencimento?: string | null
+          id?: string | null
+          status?: Database["public"]["Enums"]["status_tarefa"] | null
+          titulo?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       backup_leitura_djen_santander_civel_20261125: {
         Row: {
           id: string | null

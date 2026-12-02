@@ -11,7 +11,6 @@
 - Kurier capture and display share one conservative body-boundary helper (only uppercase headings after compact metadata split a body), to avoid losing content.
 
 - Unified agenda pagination uses each source's final successful response (including fallback queries) for its fullness flag, never the merged page length; all consumers use that flag because combining sources and expanding recurrences changes page length and can omit later items from office totals. Failed sources must reject the page rather than silently show incomplete totals.
-- Unified agenda pages read sources one at a time (parallel reads emptied Painel counters).
 - Agenda task pages filter only by the date window; recurring tasks started before it load once on page 0 and are merged by ID, because an OR on recurrence defeated the date index on every page.
 
 - Pauta detail tabs reuse the existing Processos e Casos overview and the Judit analysis, cover, attachments and log panels; load the linked process by ID or CNJ variants only when opened, and allow cached Judit panels by CNJ without a linked process, to keep shared edits and research consistent without automatic paid queries.
@@ -55,7 +54,6 @@
 - `useUserRole` coordinator flags include `membros_coordenacao` cargo; `podeVerTodasCoordenacoes` stays global-role only.
 - Agenda RPCs use `_agenda_tarefas_visiveis` (DEFINER, RLS-equivalent); per-row RLS timed out.
 - Painel: extras await `agendaPronta`; agenda kept in IndexedDB per user, cleared on signOut.
-- Workflow next steps inherit prior step notes.
 - Projuris duplicate checks pair TAR code with same coordination and process; each base restarts TAR numbering.
 - Process links: `processos_vinculos` (origin=principal), audited by trigger.
 - New-item tags: picker pre-checks locked process tags; trigger copies them to the new row only (speed).
@@ -63,4 +61,4 @@
 - Status badges: `SituacaoBadge` + `coordenacoes.cores_situacoes` (palette keys, RPC `salvar_cores_situacoes`).
 - Substituído: `processos.substituido_nome`; list/search RPCs append it to polo_ativo and search it (no extra queries).
 - Painel never syncs workflows (was ~485 serial reads/load); items advance on save, Workflows screen syncs in 200-ID batches.
-- The agenda never generates items from `processos.data_fatal` ([PRAZO FATAL] removed by user request); the field stays only on the process and TST screens.
+- Agenda never builds items from `processos.data_fatal` (user rejected auto [PRAZO FATAL]).
