@@ -1085,6 +1085,30 @@ export async function retomarExecucoesTravadas(): Promise<number> {
   return retomadas;
 }
 
+/** Lê em lote (até 200 IDs por consulta, por tipo) a situação dos itens de workflow. */
+async function lerStatusItensEmLote(
+  rows: { item_tipo: WorkflowItemType | null; item_id: string }[]
+): Promise<Map<string, string>> {
+  const grupos: Record<string, string[]> = { tarefas: [], audiencias_detectadas: [], eventos_agenda: [] };
+  for (const r of rows) {
+    const t = String(r.item_tipo || "TAREFA").toUpperCase();
+    const tabela = t === "TAREFA" || t === "PRAZO" ? "tarefas" : t === "AUDIENCIA" ? "audiencias_detectadas" : "eventos_agenda";
+    grupos[tabela].push(r.item_id);
+  }
+  const mapa = new Map<string, string>();
+  for (const [tabela, ids] of Object.entries(grupos)) {
+    const unicos = Array.from(new Set(ids));
+    for (let i = 0; i < unicos.length; i += 200) {
+      const { data } = await supabase
+        .from(tabela as any)
+        .select("id, status")
+        .in("id", unicos.slice(i, i + 200));
+      for (const d of (data as any[]) || []) if (d?.status) mapa.set(d.id, d.status);
+    }
+  }
+  return mapa;
+}
+
 /** Lê a situação atual de um item criado por workflow. */
 async function lerStatusItem(
   tipoRaw: WorkflowItemType | null,
@@ -1132,9 +1156,10 @@ export async function sincronizarWorkflowsPorItens(): Promise<number> {
     .not("item_id", "is", null);
   if (error || !data) return 0;
 
+  const statusPorId = await lerStatusItensEmLote(data as any[]);
   let avancadas = 0;
   for (const row of data as any[]) {
-    const status = await lerStatusItem(row.item_tipo, row.item_id);
+    const status = statusPorId.get(row.item_id) ?? null;
     if (!status) continue;
     const sucesso = WORKFLOW_STATUS_SUCESSO.includes(status);
     const insucesso = WORKFLOW_STATUS_INSUCESSO.includes(status);

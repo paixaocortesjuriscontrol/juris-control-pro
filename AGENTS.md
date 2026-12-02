@@ -32,7 +32,6 @@
 - The "assistente_juridico_geral" role reads all coordinations via dedicated SELECT policies, while edits to tasks, events and hearings are enforced by a DB trigger allowing only items where the user is responsible/involved; the UI uses `podeVerTodasCoordenacoes` only for viewing scope, so security never depends on the screen.
 
 - Control-panel cards show exact open-item counts from the fully loaded unified agenda; while it loads (and only without extra client filters) the cards show the partial count with "…"; the Painel never calls `get_painel_totais` (unused result cost ~2 s of DB time per load).
-- Calendar indicator ID batches are cached per query prefix and user scope.
 - Painel Escritório loads the month by coordination scope (`escopoEscritorio`; people filter only for Protocolados/Baixados with people chosen); reads go through `resolverModoBuscaAgenda` → `get_agenda_pessoal`/`get_agenda_escritorio` (STABLE, INVOKER) one source at a time, so the browser never sends item ID lists.
 - Agenda task/hearing reads never put linked IDs in `or(...)` or long `in(...)` (URL limit caused endless retries); ready-made searches cover Pessoal/Escritório, other filter combos keep browser queries loading linked items in ID batches merged on page 0.
 - The CAPTURA tag on processes is maintained by the `trg_sync_etiqueta_captura` trigger on `processos.acompanhamento_especial` (one tag per coordination, created on demand); the UI must not add or remove it, so every screen that shows tags stays consistent.
@@ -47,7 +46,7 @@
 - When `reaper_execucoes_servidor_travadas` stops a stalled DJEN Servidor run, it notifies admins in-app and enqueues one resume (`payload.retomada_de`); resumes are never resumed again, avoiding retry loops.
 - Each coordination can turn off full office view (`coordenacoes.escritorio_visao_completa`); `escopoEscritorio` then drops it from the office scope, and when only such coordinations remain the user sees only items where they are responsible/involved. Coordinators and admins are exempt; it is a Painel filter, not RLS, to avoid breaking other screens.
 - Task SELECT RLS also allows users listed in tarefa_responsaveis/tarefa_envolvidos (via `sou_participante_tarefa`, auth.uid() only), so people assigned across coordinations see their items even without process access.
-- DJEN Servidor run completion stays light: TST Pautas/Distribuições generation runs in the 15-min pos-djen-servidor-gerar-tst cron, not the status trigger (it hit statement timeout).
+- DJEN Servidor completion stays light: TST generation runs in the 15-min pos-djen-servidor-gerar-tst cron (trigger timed out).
 - Scheduling permissions: `permissoes_agendamento_coordenacao` (no row = allowed) enforced by trigger `trg_bloquear_config_agendamento` (function `bloquear_configuracao_agendamento`), so every screen/import obeys it; inserts with `origem = workflow` are exempt because the next step is created in the session of whoever finished the previous one. The trigger compares normalized values (empty=null, same instant, trimmed), silently keeps stored auto-derived fields (data_base, prazo_dias/unidade, tipo_registro, hora_local/brasilia) and names the blocked field in the error, so screens sending untouched fields never block status-only changes.
 - DJEN Cadernos: admin-only, isolated; never writes publicacoes_djen.
 - Distribuição TST spreadsheet downloads pass through `padronizarXlsxTst`/`baixarXlsxTst` (`src/lib/estiloPlanilhaTst.ts`), which rewrites the final styles.xml, so one place enforces the screen-wide font/alignment standard regardless of the library used.
@@ -63,3 +62,4 @@
 - `get_monitoramento_counts` checks scope per unread row via EXISTS (full scope cost ~0.6 s).
 - Status badges: `SituacaoBadge` + `coordenacoes.cores_situacoes` (palette keys, RPC `salvar_cores_situacoes`).
 - Substituído: `processos.substituido_nome`; list/search RPCs append it to polo_ativo and search it (no extra queries).
+- Painel never syncs workflows (was ~485 serial reads/load); items advance on save, Workflows screen syncs in 200-ID batches.

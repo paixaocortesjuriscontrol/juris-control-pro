@@ -96,7 +96,6 @@ import { GerarParcelasDialog } from "@/components/agenda/GerarParcelasDialog";
 import { EdicaoItemPanel } from "@/components/agenda/EdicaoItemPanel";
 import { ItemDrawer } from "@/components/agenda/ItemDrawer";
 import { ItemCalendarioResponsabilidade } from "@/components/minhas-responsabilidades/ItemCalendarioResponsabilidade";
-import { useSincronizarWorkflows } from "@/hooks/useWorkflows";
 import { toZonedTime } from "date-fns-tz";
 import { agruparAtividadesDaAgenda, chaveAtividade, dataDoItemNaAgenda } from "@/lib/atividadesDaAgenda";
 import { subatividadeNaCoordenacao } from "@/lib/escopoSubatividades";
@@ -772,7 +771,7 @@ export default function PainelControle() {
   // ícones, vencidos e sincronização de workflows só depois da última página,
   // para não disputar o banco nem se repetir a cada página.
   const agendaPronta = !agendaQuery.isLoading && !agendaQuery.hasNextPage && !agendaQuery.isFetchingNextPage;
-  useSincronizarWorkflows(agendaPronta);
+  // Painel nunca sincroniza workflows: o avanço ocorre ao salvar o item.
   // Adianta em silêncio o mês seguinte (só um), para a navegação ficar instantânea.
   useEffect(() => {
     if (!agendaPronta || drill || modoProtocoladosBaixados || !user?.id) return;
