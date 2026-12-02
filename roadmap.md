@@ -1,5 +1,10 @@
 # Roadmap — pedidos da Isabela (Santander Cível)
 
+## Feriados por período (02/12/2026)
+- [x] Incluir cadastro por data inicial/final, preservando os dias únicos e as permissões existentes
+- [x] Conferir intervalo completo e contagem com dados simulados: 30 dias, 28 novos e duas pontas preservadas; prazo avança para 20/01/2027
+- [x] Seis testes aprovados; tela conferida em 320/390 px e computador, sem sessão para cadastro real
+
 ## Ficha do Painel no celular (01/12/2026)
 - [x] Corrigir deslocamento lateral e título; ficha preenchida com dados simulados conferida em 320/390 px e computador, inclusive foco nos campos; sem sessão para atividade real
 - [x] Manter somente título e fechar fixos, com abas e informações na rolagem
