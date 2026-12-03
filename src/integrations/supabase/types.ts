@@ -1376,6 +1376,157 @@ export type Database = {
         }
         Relationships: []
       }
+      backup_audiencia_ano_22027_20261203: {
+        Row: {
+          advogado: string | null
+          alerta_enviado: boolean | null
+          alerta_unidade: string | null
+          alerta_valor: number | null
+          cliente: string | null
+          comarca: string | null
+          conteudo_publicacao: string | null
+          contexto: string | null
+          coordenacao_id: string | null
+          created_at: string | null
+          criado_por: string | null
+          data_audiencia: string | null
+          dossie: string | null
+          equipe: string | null
+          forum: string | null
+          funcao: string | null
+          hora: string | null
+          hora_brasilia: string | null
+          hora_fim: string | null
+          hora_local: string | null
+          id: string | null
+          local_audiencia: string | null
+          modalidade: string | null
+          monitoramento_id: string | null
+          movimentacao_id: string | null
+          nucleo_origem: string | null
+          observacoes: string | null
+          origem: string | null
+          originada_de: string | null
+          polo_ativo: string | null
+          preposto: string | null
+          processo_id: string | null
+          processo_numero: string | null
+          providencias_tomadas: string | null
+          publicacao_id: string | null
+          resumo_objeto: string | null
+          sala_forum: string | null
+          status: string | null
+          tarefa_id: string | null
+          terceirizado: string | null
+          testemunhas: string | null
+          tipo_audiencia: string | null
+          titulo: string | null
+          tratado_em: string | null
+          tratado_por: string | null
+          updated_at: string | null
+          vara_camara: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          advogado?: string | null
+          alerta_enviado?: boolean | null
+          alerta_unidade?: string | null
+          alerta_valor?: number | null
+          cliente?: string | null
+          comarca?: string | null
+          conteudo_publicacao?: string | null
+          contexto?: string | null
+          coordenacao_id?: string | null
+          created_at?: string | null
+          criado_por?: string | null
+          data_audiencia?: string | null
+          dossie?: string | null
+          equipe?: string | null
+          forum?: string | null
+          funcao?: string | null
+          hora?: string | null
+          hora_brasilia?: string | null
+          hora_fim?: string | null
+          hora_local?: string | null
+          id?: string | null
+          local_audiencia?: string | null
+          modalidade?: string | null
+          monitoramento_id?: string | null
+          movimentacao_id?: string | null
+          nucleo_origem?: string | null
+          observacoes?: string | null
+          origem?: string | null
+          originada_de?: string | null
+          polo_ativo?: string | null
+          preposto?: string | null
+          processo_id?: string | null
+          processo_numero?: string | null
+          providencias_tomadas?: string | null
+          publicacao_id?: string | null
+          resumo_objeto?: string | null
+          sala_forum?: string | null
+          status?: string | null
+          tarefa_id?: string | null
+          terceirizado?: string | null
+          testemunhas?: string | null
+          tipo_audiencia?: string | null
+          titulo?: string | null
+          tratado_em?: string | null
+          tratado_por?: string | null
+          updated_at?: string | null
+          vara_camara?: string | null
+        }
+        Update: {
+          advogado?: string | null
+          alerta_enviado?: boolean | null
+          alerta_unidade?: string | null
+          alerta_valor?: number | null
+          cliente?: string | null
+          comarca?: string | null
+          conteudo_publicacao?: string | null
+          contexto?: string | null
+          coordenacao_id?: string | null
+          created_at?: string | null
+          criado_por?: string | null
+          data_audiencia?: string | null
+          dossie?: string | null
+          equipe?: string | null
+          forum?: string | null
+          funcao?: string | null
+          hora?: string | null
+          hora_brasilia?: string | null
+          hora_fim?: string | null
+          hora_local?: string | null
+          id?: string | null
+          local_audiencia?: string | null
+          modalidade?: string | null
+          monitoramento_id?: string | null
+          movimentacao_id?: string | null
+          nucleo_origem?: string | null
+          observacoes?: string | null
+          origem?: string | null
+          originada_de?: string | null
+          polo_ativo?: string | null
+          preposto?: string | null
+          processo_id?: string | null
+          processo_numero?: string | null
+          providencias_tomadas?: string | null
+          publicacao_id?: string | null
+          resumo_objeto?: string | null
+          sala_forum?: string | null
+          status?: string | null
+          tarefa_id?: string | null
+          terceirizado?: string | null
+          testemunhas?: string | null
+          tipo_audiencia?: string | null
+          titulo?: string | null
+          tratado_em?: string | null
+          tratado_por?: string | null
+          updated_at?: string | null
+          vara_camara?: string | null
+        }
+        Relationships: []
+      }
       backup_coord_gol_janaina_20261125: {
         Row: {
           created_at: string
