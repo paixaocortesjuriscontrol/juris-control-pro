@@ -9,11 +9,11 @@
 ## O que será feito
 1. Corrigir o ano da audiência de 18/11 de 22027 para 2027 (mantendo 22/02, 08:00 BRT), com backup antes.
 2. Deixar a lista de audiências da ficha tolerante a datas inválidas: um item com data quebrada aparece marcado como "data inválida" em vez de sumir com todos.
-3. No cadastro/edição de audiência, impedir ano fora do intervalo razoável (ex.: antes de 2000 ou depois de 2100) com mensagem clara.
+3. Validação de datas em todos os tipos (Tarefa, Prazo, Evento, Audiência, Ata e Parcelamento), no cadastro e na edição: bloquear ano com mais de 4 dígitos ou fora de 2000–2100 e data de término antes do início, com mensagem clara indicando o campo.
 4. As 3 audiências repetidas de 16:06 não serão apagadas: após a correção elas aparecem marcadas como repetidas para a Dra. Janaina cancelar as sobras.
 5. Procurar outras audiências/atividades com ano de 5 dígitos em todas as coordenações e listar em planilha (sem alterar nada além desta).
 
 ## Detalhes técnicos
 - Causa: `getAudienciaBusinessKey` em `src/pages/ProcessoDetalhes.tsx` chama `new Date(...).toISOString()`; com "22027-02-22" a data é inválida e lança RangeError, derrubando o `queryFn` de `audiencias-processo` (resultado vazio). A ordenação usa `getTime()` (NaN).
 - Correção de dado: `update audiencias_detectadas set data_audiencia = data_audiencia - interval '20000 years'` só no id `0ad4c2dd-…`, com backup em tabela.
-- Guardas: helper seguro de data (retorna null se inválida) usado na chave e na ordenação; validação de ano no formulário `NovoItemPanel` de audiência.
+- Guardas: helper seguro de data (retorna null se inválida) usado na chave e na ordenação; função única `validarDataItem` em `src/lib` usada no `NovoItemPanel` e na edição inline das fichas, com teste da regra.
