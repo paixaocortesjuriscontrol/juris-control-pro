@@ -4,6 +4,7 @@ import { useForm, useWatch, type Control } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
+import { ToastAction } from "@/components/ui/toast";
 import { Loader2, Pencil, Upload, FileText, Trash2, FolderOpen, Plus, Sparkles } from "lucide-react";
 import {
   Dialog,
@@ -1046,6 +1047,11 @@ export function ProcessoFormDialog({ open, onOpenChange, processo }: ProcessoFor
             title: "Processo já existe",
             description: "Um processo com este número já está cadastrado.",
             variant: "destructive",
+            action: (
+              <ToastAction altText="Abrir processo existente" onClick={() => navigate(`/processos/${existing.id}`)}>
+                Abrir processo existente
+              </ToastAction>
+            ),
           });
           setLoading(false);
           return;

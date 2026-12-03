@@ -28,6 +28,8 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import { useCoordenacoesDoUsuario } from "@/hooks/useCoordenacoesDoUsuario";
+import { useAuth } from "@/contexts/AuthContext";
+import { UserPlus } from "lucide-react";
 
 interface Responsavel {
   id: string;
@@ -59,6 +61,8 @@ export function SelecionarResponsaveisProcesso({
 }: SelecionarResponsaveisProcessoProps) {
   const [open, setOpen] = useState(false);
   const queryClient = useQueryClient();
+  const { user } = useAuth();
+  const meuId = user?.id ?? null;
   const syncedFor = useRef<string | null>(null);
   const {
     isAdmin,
@@ -242,9 +246,50 @@ export function SelecionarResponsaveisProcesso({
   const membrosVisiveis = isAdmin
     ? todosMembros
     : todosMembros.filter((m) => idsPermitidos.includes(m.coordenacao_id as string));
-  const membrosFiltrados = coordenacaoFiltro === "all"
-    ? membrosVisiveis
-    : membrosVisiveis.filter((m) => m.coordenacao_id === coordenacaoFiltro);
+  // O próprio usuário sempre aparece (no topo), mesmo com filtro de outra
+  // coordenação, para poder se incluir em processos de outras equipes.
+  const meusVinculos = todosMembros.filter((m) => m.usuario_id === meuId);
+  const membrosFiltrados = [
+    ...meusVinculos,
+    ...(coordenacaoFiltro === "all"
+      ? membrosVisiveis
+      : membrosVisiveis.filter((m) => m.coordenacao_id === coordenacaoFiltro)),
+  ];
+
+  const incluirMe = async () => {
+    if (!meuId || !processoId) return;
+    const meu = meusVinculos[0];
+    const nome = meu?.usuario?.nome || "Eu";
+    await persist([
+      ...value,
+      {
+        id: crypto.randomUUID(),
+        usuario_id: meuId,
+        coordenacao_id: meu?.coordenacao_id || null,
+        papel: "responsavel",
+        usuario: { id: meuId, nome },
+        coordenacao: meu?.coordenacao ? { id: meu.coordenacao_id, nome: meu.coordenacao.nome } : undefined,
+      } as any,
+    ]);
+    // Sua coordenação vira coordenação responsável adicional (a principal não muda),
+    // para o processo aparecer no filtro da sua equipe.
+    const coordsMinhas = [...new Set(meusVinculos.map((m) => m.coordenacao_id).filter(Boolean))];
+    if (coordsMinhas.length > 0) {
+      const { data: proc } = await supabase.from("processos").select("coordenacao_id").eq("id", processoId).maybeSingle();
+      const rows = coordsMinhas
+        .filter((c) => c !== (proc as any)?.coordenacao_id)
+        .map((c) => ({ processo_id: processoId, coordenacao_id: c, principal: false, created_by: meuId }));
+      if (rows.length > 0) {
+        await supabase
+          .from("processos_coordenacoes_responsaveis" as any)
+          .upsert(rows as any, { onConflict: "processo_id,coordenacao_id", ignoreDuplicates: true });
+      }
+    }
+    await queryClient.invalidateQueries({ queryKey: ["processo"] });
+    await queryClient.invalidateQueries({ queryKey: ["processos-paginados"] });
+    await queryClient.invalidateQueries({ queryKey: ["processos-count-por-coordenacao"] });
+    toast.success("Você foi incluído como responsável");
+  };
 
   // Agrupar membros únicos (pode estar em múltiplas coordenações)
   const membrosUnicos = membrosFiltrados.reduce((acc, m) => {
@@ -297,6 +342,11 @@ export function SelecionarResponsaveisProcesso({
 
   return (
     <div className="space-y-3">
+      {processoId && meuId && !isSelected(meuId) && (
+        <Button type="button" variant="secondary" size="sm" onClick={incluirMe} className="gap-2">
+          <UserPlus className="h-4 w-4" /> Incluir-me como responsável
+        </Button>
+      )}
       <div className="flex items-center gap-2">
         <Popover open={open} onOpenChange={setOpen}>
           <PopoverTrigger asChild>

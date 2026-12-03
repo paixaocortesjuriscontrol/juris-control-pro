@@ -36,14 +36,19 @@ interface ProcessosPaginadosFilters {
 
 export type { ProcessosPaginadosFilters };
 
+/** Com texto de busca, procura em todas as coordenações (processos são visíveis a todos). */
+export function coordenacaoDaBusca(filters: { search?: string; coordenacao_id?: string }): string | null {
+  if (filters.search && filters.search.trim()) return null;
+  return filters.coordenacao_id && filters.coordenacao_id !== "all" ? filters.coordenacao_id : null;
+}
+
 /** Monta os parâmetros da RPC a partir dos filtros da tela (reutilizado na exportação). */
 export function buildProcessosRpcParams(
   filters: ProcessosPaginadosFilters,
   page: number,
   pageSize: number
 ) {
-  const coordId =
-    filters.coordenacao_id && filters.coordenacao_id !== "all" ? filters.coordenacao_id : null;
+  const coordId = coordenacaoDaBusca(filters);
   return {
     _page: page,
     _page_size: pageSize,
@@ -116,9 +121,7 @@ export function useProcessosPaginados(filters: ProcessosPaginadosFilters = {}) {
       // Optamos por buscar com a primeira coordenação e depois unir os resultados
       // para cada coordenação restrita.
       const coordenacoesRestritas: string[] | undefined = undefined;
-      const coordId = filters.coordenacao_id && filters.coordenacao_id !== "all"
-        ? filters.coordenacao_id
-        : null;
+      const coordId = coordenacaoDaBusca(filters);
 
       // Parâmetros base
       const baseParams = {
