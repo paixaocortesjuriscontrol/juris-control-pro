@@ -1,8 +1,9 @@
 // Versão do sistema - atualizar a cada release
-export const APP_VERSION = "10.5.8";
+export const APP_VERSION = "10.5.9";
 
 // Changelog resumido (opcional, para referência interna)
 export const VERSION_HISTORY = [
+  { version: "10.5.9", date: "2026-12-03", notes: "Validação de datas em tarefas, prazos, atas, eventos, audiências e parcelas (ano entre 2000 e 2100; evento não termina antes de começar); aba Audiência da ficha não some mais por causa de uma data inválida. Busca de processos em todas as coordenações e botão Incluir-me como responsável. Processo vinculado já vem com o assunto do processo de origem. Planilha do Painel mostra todos os responsáveis e envolvidos." },
   { version: "10.5.8", date: "2026-12-02", notes: "Minhas Responsabilidades, Painel e Lista de Atividades: horário das audiências sempre em horário de Brasília, igual à ficha. Cores das situações: 'Cumprido' passa a se chamar 'Concluído com sucesso', separado de 'Concluído sem sucesso'." },
   { version: "10.5.7", date: "2026-12-02", notes: "Assuntos (objeto da ação) ganha área própria no menu, sem exigir acesso a Coordenações, disponível também para assistente coordenador; a lista e o painel lateral passam a aproveitar toda a altura da tela." },
   { version: "10.5.6", date: "2026-12-02", notes: "Tarefas de workflow: as listas e as fichas mostram todas as etapas do fluxo, marcando as cumpridas, a em andamento, as futuras e as canceladas, sem criar atividade nem retomar fluxo ao abrir a tela. Processos e Casos: clicar em uma tarefa abre a ficha ampla no painel lateral direito, igual ao Painel de Controle, com abas Atividade, Publicações, Workflow, Documentos e Comentários." },
