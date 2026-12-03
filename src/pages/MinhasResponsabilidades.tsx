@@ -106,6 +106,7 @@ import { ListaDiaResponsabilidade } from "@/components/minhas-responsabilidades/
 import { AcompanhamentoEspecialBadge } from "@/components/comum/AcompanhamentoEspecialBadge";
 import { useProcessosAcompanhamento } from "@/hooks/useProcessosAcompanhamento";
 import { itemEmAcompanhamentoEspecial } from "@/lib/acompanhamentoEspecialItem";
+import { useModeloTarefaItens } from "@/hooks/useModeloTarefaItens";
 
 type Periodo = "mes" | "trimestre" | "ano";
 const PERIODOS: { v: Periodo; l: string }[] = [
@@ -396,6 +397,20 @@ export default function MinhasResponsabilidades() {
     },
   });
 
+  const periodoModelos = useMemo(() => {
+    const hoje = new Date();
+    return {
+      inicio: startOfMonth(periodo === "mes" ? hoje : periodo === "trimestre" ? subMonths(hoje, 1) : subMonths(hoje, 6)),
+      fim: endOfMonth(periodo === "mes" ? hoje : periodo === "trimestre" ? addMonths(hoje, 1) : addMonths(hoje, 5)),
+    };
+  }, [periodo]);
+  const { data: modeloPorTarefa } = useModeloTarefaItens(
+    periodoModelos.inicio,
+    periodoModelos.fim,
+    coordSel === "todas" ? null : [coordSel],
+    !!uid,
+  );
+
   const processos = useQuery({
     queryKey: ["minhas-responsabilidades", "processos", uid],
     enabled: !!uid,
@@ -607,19 +622,19 @@ export default function MinhasResponsabilidades() {
   }, [itens]);
 
   const atividadesOpcoes = useMemo(
-    () => agruparAtividadesDaAgenda(itens.filter((i) => tipo === "todos" || i._tipo === tipo).map((i: any) => ({ ...i, tipo: i._tipo }))),
-    [itens, tipo],
+    () => agruparAtividadesDaAgenda(itens.filter((i) => tipo === "todos" || i._tipo === tipo).map((i: any) => ({ ...i, tipo: i._tipo })), modeloPorTarefa),
+    [itens, tipo, modeloPorTarefa],
   );
   const filtrados = useMemo(() => {
     const q = busca.trim().toLowerCase();
     const sel = pf.atividadesSelecionadas ?? [];
     return itens
-      .filter((i: any) => { if (sel.length === 0) return true; const a = chaveAtividade({ ...i, tipo: i._tipo }); return !!a && sel.includes(a.chave); })
+      .filter((i: any) => { if (sel.length === 0) return true; const a = chaveAtividade({ ...i, tipo: i._tipo }, modeloPorTarefa); return !!a && sel.includes(a.chave); })
       .filter((i) => tipo === "todos" || i._tipo === tipo)
       .filter((i) => filtro === "todos" || STATUS_PARA_FILTRO[classificarStatus(i)] === filtro)
       .filter((i) => !q || [i.titulo, i.processo?.numero, i.processo_numero, i.processo?.assunto, i.observacoes, i.descricao, i.partes_ativas, i.partes_passivas].some((v) => String(v ?? "").toLowerCase().includes(q)))
       .sort((a, b) => String(a.data_fatal ?? a.data_vencimento ?? a.data_inicio ?? "").localeCompare(String(b.data_fatal ?? b.data_vencimento ?? b.data_inicio ?? "")));
-  }, [itens, tipo, filtro, busca, pf.atividadesSelecionadas]);
+  }, [itens, tipo, filtro, busca, pf.atividadesSelecionadas, modeloPorTarefa]);
 
   const agenda = useMemo(() => {
     const hoje = format(new Date(), "yyyy-MM-dd");
@@ -842,12 +857,14 @@ export default function MinhasResponsabilidades() {
                             const sucesso = isItemConcluidoComSucesso(item);
                             const cob = infoCobrancaItem(mapaCobrancas as any, item);
                             const corKey = String(item.tipo_tarefa ?? "").toUpperCase().trim() === "ATA" ? "ata" : item.tipo;
+                            const corModelo = modeloPorTarefa?.get(rid)?.cor;
                             return (
                               <button key={`${raw._fonte}:${raw.id}`} type="button" title={item.titulo} onClick={(e) => { e.stopPropagation(); setItemSel(item); }}
                                 className={cn("w-full text-[10px] leading-tight px-1 py-0.5 rounded truncate font-medium flex items-center gap-0.5 text-left",
                                   cancelado ? "bg-muted border border-foreground/60 text-foreground"
                                     : sucesso ? "bg-emerald-700/20 border border-emerald-700 text-emerald-800 dark:text-emerald-300"
-                                    : CAL_CORES[corKey] || "bg-muted border border-border text-muted-foreground")}>
+                                    : CAL_CORES[corKey] || "bg-muted border border-border text-muted-foreground")}
+                                style={corModelo && !cancelado ? { borderLeft: `6px solid ${corModelo}` } : undefined}>
                                 {isItemTratado(item) ? <TratadoCheck tratado size={10} className="text-green-600 dark:text-green-400" /> : <FileText className="w-2.5 h-2.5 flex-shrink-0 opacity-90" />}
                                 <span className={cn("truncate flex-1 min-w-0", (isItemRiscado(item) || cancelado) && "line-through")}>{item.titulo || "(sem título)"}</span>
                                 {/* Selos sempre encostados à direita da célula */}
@@ -967,6 +984,7 @@ export default function MinhasResponsabilidades() {
         itens={diaSel ? filtrados.filter((i: any) => String(i.data_fatal ?? i.data_vencimento ?? i.data_inicio ?? "").slice(0, 10) === format(diaSel, "yyyy-MM-dd")).map(paraItemAgenda) : []}
         onClose={() => setDiaSel(null)}
         onAbrirItem={(item) => setItemSel(item)}
+        modeloPorTarefa={modeloPorTarefa}
         classeCor={(item: any) => {
           const cancelado = ["cancelado", "cancelado_oculto"].includes(String(item.status ?? ""));
           if (cancelado) return "bg-muted border-foreground/60";

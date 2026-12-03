@@ -1,5 +1,11 @@
 # Roadmap — pedidos da Isabela (Santander Cível)
 
+## Cores dos modelos na agenda (03/12/2026)
+- [x] Mostrar a cor definida pela equipe também em itens antigos sem vínculo, usando modelo único de mesmo título, tipo e coordenação
+- [x] Manter sem faixa colorida quando não houver modelo, houver ambiguidade ou o modelo não tiver cor
+- [x] Aplicar a mesma regra no Painel e no calendário/lista diária de Minhas Responsabilidades, com testes e conferência visual
+- [x] Nove testes aprovados e compilação sem erros; dia 21/12 simulado confirmou rosa nos dois prazos de Leitura de Sentença e faixa neutra sem modelo, sem erros no navegador; sessão real indisponível no Supabase externo
+
 ## Assuntos em área própria (02/12/2026)
 - [x] Criar menu e tela próprios para Assuntos, sem exigir acesso à área de Coordenações
 - [x] Liberar administradores, coordenadores e assistentes coordenadores, limitados às próprias coordenações

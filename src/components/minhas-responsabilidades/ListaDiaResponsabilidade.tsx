@@ -11,6 +11,8 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { getItemRawId } from "@/hooks/useItensComAtividades";
+import type { ModeloDoItem } from "@/lib/modeloTarefa";
 
 const ROT_TIPO: Record<string, string> = { tarefa: "Tarefa", prazo: "Prazo", ata: "Ata", evento: "Evento", audiencia: "Audiência" };
 const CONCLUIDOS = ["cumprido", "protocolado", "baixado", "tratado", "verificado", "concluido_sem_sucesso"];
@@ -23,6 +25,7 @@ type Props = {
   onAbrirItem: (item: any) => void;
   renderMarcas: (item: any) => ReactNode;
   classeCor: (item: any) => string;
+  modeloPorTarefa?: ReadonlyMap<string, ModeloDoItem>;
 };
 
 const fmt = (v?: string | null) => {
@@ -41,7 +44,7 @@ const grupoSituacao = (i: any) => {
 };
 const limpaHtml = (t?: string | null) => String(t ?? "").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
 
-export function ListaDiaResponsabilidade({ dia, itens, onClose, onAbrirItem, renderMarcas, classeCor }: Props) {
+export function ListaDiaResponsabilidade({ dia, itens, onClose, onAbrirItem, renderMarcas, classeCor, modeloPorTarefa }: Props) {
   const [busca, setBusca] = useState("");
   const [tipo, setTipo] = useState("todos");
   const [sit, setSit] = useState("todas");
@@ -136,11 +139,14 @@ export function ListaDiaResponsabilidade({ dia, itens, onClose, onAbrirItem, ren
             const resp = (i.responsaveis_ids ?? []) as string[];
             const env = ((i.participantes ?? []) as any[]).map((p) => p.usuario_id).filter(Boolean);
             const riscado = ["cancelado", "cancelado_oculto", "protocolado", "baixado"].includes(String(i.status ?? ""));
+            const cancelado = ["cancelado", "cancelado_oculto"].includes(String(i.status ?? ""));
+            const corModelo = modeloPorTarefa?.get(getItemRawId(String(i.id)))?.cor;
             const hora = i.hora_prevista ?? i.hora ?? i.hora_inicio ?? (String(i.data_inicio ?? "").length > 10 ? String(i.data_inicio).slice(11, 16) : null);
             return (
               <div key={`${i._fonte}:${i.id}`} role="button" tabIndex={0} onClick={() => onAbrirItem(i)}
                 onKeyDown={(e) => e.key === "Enter" && onAbrirItem(i)}
-                className={cn("rounded-md border-l-4 border p-3 cursor-pointer hover:shadow-sm transition text-sm space-y-1.5", classeCor(i))}>
+                className={cn("rounded-md border-l-4 border p-3 cursor-pointer hover:shadow-sm transition text-sm space-y-1.5", classeCor(i))}
+                style={!cancelado ? { borderLeft: corModelo ? `4px solid ${corModelo}` : "1px solid hsl(var(--border))" } : undefined}>
                 <div className="flex items-start gap-2">
                   <span className={cn("font-semibold flex-1", riscado && "line-through")}>{i.titulo || "(sem título)"}</span>
                   <div className="flex items-center gap-0.5 shrink-0">{renderMarcas(i)}</div>
