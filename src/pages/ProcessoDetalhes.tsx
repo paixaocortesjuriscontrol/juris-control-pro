@@ -1,3 +1,4 @@
+import { dataSegura } from "@/lib/dataSegura";
 import { useAuth } from "@/contexts/AuthContext";
 import { WorkflowEtapasDoItem } from "@/components/workflows/WorkflowEtapasDoItem";
 import { useParams, useNavigate, useSearchParams, useLocation } from "react-router-dom";
@@ -162,7 +163,7 @@ const normalizeAudienciaKeyPart = (value: string | null | undefined) =>
 
 const getAudienciaBusinessKey = (audiencia: Partial<AudienciaDetectada>) => {
   const dataBase = audiencia.data_audiencia
-    ? new Date(audiencia.data_audiencia).toISOString().split("T")[0]
+    ? (dataSegura(audiencia.data_audiencia)?.toISOString().split("T")[0] ?? String(audiencia.data_audiencia))
     : "";
 
   return [
@@ -355,8 +356,8 @@ export default function ProcessoDetalhes() {
         userIdEscopo
       );
       deduplicadas.sort((a, b) => {
-        const dateA = a.data_audiencia ? new Date(a.data_audiencia).getTime() : 0;
-        const dateB = b.data_audiencia ? new Date(b.data_audiencia).getTime() : 0;
+        const dateA = dataSegura(a.data_audiencia)?.getTime() ?? 0;
+        const dateB = dataSegura(b.data_audiencia)?.getTime() ?? 0;
         return dateB - dateA;
       });
 

@@ -57,9 +57,10 @@
 - Projuris duplicate checks pair TAR code with same coordination and process; each base restarts TAR numbering.
 - Process links: `processos_vinculos` (origin=principal), audited by trigger.
 - New-item tags: picker pre-checks locked process tags; trigger copies them to the new row only (speed).
-- `get_monitoramento_counts` checks scope per unread row via EXISTS (full scope cost ~0.6 s).
 - Status badges: `SituacaoBadge` + `coordenacoes.cores_situacoes` (palette keys, RPC `salvar_cores_situacoes`).
 - Substituído: `processos.substituido_nome`; list/search RPCs append it to polo_ativo and search it (no extra queries).
 - Painel never syncs workflows (was ~485 serial reads/load); items advance on save, Workflows screen syncs in 200-ID batches.
 - Agenda never builds items from `processos.data_fatal` (user rejected auto [PRAZO FATAL]).
 - Processos search ignores the coordination filter (`coordenacaoDaBusca`); see src/components/processos/AGENTS.md.
+- Item dates: DB triggers `validar_datas_item`/`validar_fim_evento`; UI parses via `dataSegura` (one bad row must not empty a list).
+- `get_monitoramento_counts` checks scope per unread row via EXISTS (full scope cost ~0.6 s).
