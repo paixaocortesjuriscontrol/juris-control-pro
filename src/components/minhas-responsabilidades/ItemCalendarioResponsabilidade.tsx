@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Briefcase, CalendarDays, FileText, Flag, GitBranch, ListChecks, MapPin, Newspaper, Sparkles, UserRound } from "lucide-react";
+import { Briefcase, CalendarDays, FileText, Flag, Gavel, GitBranch, ListChecks, MapPin, Newspaper, Sparkles, UserRound } from "lucide-react";
 import { ItemDrawer } from "@/components/agenda/ItemDrawer";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
@@ -17,6 +17,7 @@ import { DocumentosProcessoResponsabilidade } from "./DocumentosProcessoResponsa
 import { AtividadeDetalhesResponsabilidade } from "./AtividadeDetalhesResponsabilidade";
 import { AcompanhamentoEspecialItemResponsabilidade } from "./AcompanhamentoEspecialItemResponsabilidade";
 import { ProcessoVinculadoItemResponsabilidade, type ProcessoVinculoResumo } from "./ProcessoVinculadoItemResponsabilidade";
+import { AudienciasProcessoResponsabilidade, useAudienciasProcessoFicha } from "./AudienciasProcessoResponsabilidade";
 import "./ficha-mobile.css";
 
 function ResumoCampo({ icon: Icon, rotulo, valor }: { icon?: typeof CalendarDays; rotulo: string; valor: string }) {
@@ -63,6 +64,12 @@ export function ItemCalendarioResponsabilidade({ item, onClose, onUpdate, onItem
     },
   });
   const processoNumero = processoDetalhe?.numero ?? item?.processo?.numero ?? item?.processo_numero ?? null;
+  const {
+    data: audienciasProcesso = [],
+    isLoading: carregandoAudiencias,
+    error: erroAudiencias,
+  } = useAudienciasProcessoFicha(processoId, processoNumero);
+  const audienciaAbertaId = String(item?.tipo ?? "").toLowerCase() === "audiencia" ? itemId : null;
   const partes = item && processoId ? {
     ativo: processoDetalhe?.polo_ativo ?? processoDetalhe?.reclamante ?? processoDetalhe?.autor ?? item.processo?.polo_ativo ?? item.partes_ativas ?? "",
     passivo: processoDetalhe?.polo_passivo ?? processoDetalhe?.reclamados ?? processoDetalhe?.requerido ?? item.processo?.polo_passivo ?? item.partes_passivas ?? "",
@@ -111,9 +118,10 @@ export function ItemCalendarioResponsabilidade({ item, onClose, onUpdate, onItem
 
           <Tabs value={aba} onValueChange={setAba} className="flex min-h-0 flex-1 flex-col">
             <div className="flex-shrink-0 border-b px-4 py-2">
-              <TabsList className={cn("grid h-auto w-full grid-cols-2 gap-1", acompanhamentoAtivo ? "sm:grid-cols-3 lg:grid-cols-6" : "sm:grid-cols-5")}>
+              <TabsList className={cn("grid h-auto w-full grid-cols-2 gap-1", acompanhamentoAtivo ? "sm:grid-cols-3 lg:grid-cols-7" : "sm:grid-cols-3 lg:grid-cols-6")}>
                 <TabsTrigger value="atividade" className="gap-2 py-1.5"><ListChecks className="h-4 w-4" /> Atividade</TabsTrigger>
                 <TabsTrigger value="processo" className="gap-2 py-1.5"><Briefcase className="h-4 w-4" /> Processo vinculado <ContagemAba valor={processoId ? 1 : 0} /></TabsTrigger>
+                <TabsTrigger value="audiencias" className="gap-2 py-1.5"><Gavel className="h-4 w-4" /> Audiências <ContagemAba valor={audienciasProcesso.length} /></TabsTrigger>
                 {acompanhamentoAtivo && (
                    <TabsTrigger value="acompanhamento" className="gap-2 py-1.5" title="Acompanhamento Especial"><Sparkles className="h-4 w-4" /> Acomp. Especial</TabsTrigger>
                 )}
@@ -154,6 +162,15 @@ export function ItemCalendarioResponsabilidade({ item, onClose, onUpdate, onItem
                   </div>
                 )}
               </div>
+            </TabsContent>
+
+            <TabsContent value="audiencias" className="m-0 min-h-0 flex-1 overflow-y-auto">
+              <AudienciasProcessoResponsabilidade
+                audiencias={audienciasProcesso}
+                carregando={carregandoAudiencias}
+                erro={erroAudiencias}
+                audienciaAbertaId={audienciaAbertaId}
+              />
             </TabsContent>
 
             {acompanhamentoAtivo && (
