@@ -24,6 +24,7 @@ interface ProcessoBase {
   cliente_id?: string | null;
   polo_ativo?: string | null;
   polo_passivo?: string | null;
+  assunto?: string | null;
 }
 
 type Vinculo = {
@@ -55,6 +56,7 @@ export function ProcessosVinculadosSection({ processo }: { processo: ProcessoBas
   const [novoNumero, setNovoNumero] = useState("");
   const [novoAtivo, setNovoAtivo] = useState(processo.polo_ativo ?? "");
   const [novoPassivo, setNovoPassivo] = useState(processo.polo_passivo ?? "");
+  const [novoAssunto, setNovoAssunto] = useState(processo.assunto ?? "");
   const [remover, setRemover] = useState<Vinculo | null>(null);
 
   const { data: vinculos = [], isLoading } = useQuery({
@@ -132,6 +134,7 @@ export function ProcessosVinculadosSection({ processo }: { processo: ProcessoBas
         cliente_id: processo.cliente_id ?? null,
         polo_ativo: novoAtivo.trim() || null,
         polo_passivo: novoPassivo.trim() || null,
+        assunto: novoAssunto.trim() || null,
       } as any).select("id").single();
       if (error) throw error;
       await gravarVinculo(novo.id);
@@ -221,6 +224,7 @@ export function ProcessosVinculadosSection({ processo }: { processo: ProcessoBas
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5"><Label className="text-xs">Polo ativo</Label><Input value={novoAtivo} onChange={(e) => setNovoAtivo(e.target.value)} /></div>
             <div className="space-y-1.5"><Label className="text-xs">Polo passivo</Label><Input value={novoPassivo} onChange={(e) => setNovoPassivo(e.target.value)} /></div>
+            <div className="space-y-1.5"><Label className="text-xs">Assunto</Label><Input value={novoAssunto} onChange={(e) => setNovoAssunto(e.target.value)} /></div>
           </div>
           {camposTipo}
           <div className="flex justify-end gap-2">
