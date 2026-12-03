@@ -1600,7 +1600,7 @@ export default function PainelControle() {
     const nomeById = new Map<string, string>();
     if (allProfileIds.size > 0) {
       const profs = await inChunks(
-        (lote: string[]) => supabase.from("profiles").select("id, nome").in("id", lote),
+        (lote: string[]) => supabase.from("profiles_basic" as any).select("id, nome").in("id", lote),
         Array.from(allProfileIds),
       );
       (profs || []).forEach((p: any) => p?.id && nomeById.set(p.id, p.nome));
@@ -1881,7 +1881,7 @@ export default function PainelControle() {
         const nomeFalt = new Map<string, string>(nomeById);
         const semNome = Array.from(profFalt).filter((id) => !nomeFalt.has(id));
         if (semNome.length > 0) {
-          const ps = await inChunks((l: string[]) => supabase.from("profiles").select("id, nome").in("id", l), semNome);
+          const ps = await inChunks((l: string[]) => supabase.from("profiles_basic" as any).select("id, nome").in("id", l), semNome);
           (ps || []).forEach((p: any) => p?.id && nomeFalt.set(p.id, p.nome));
         }
         conferencia = {
