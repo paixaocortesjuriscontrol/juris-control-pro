@@ -1901,6 +1901,77 @@ export type Database = {
         }
         Relationships: []
       }
+      backup_etiqueta_caso_impactante_20261203: {
+        Row: {
+          ativo: boolean | null
+          cliente_id: string | null
+          coordenacao_id: string | null
+          cor: string | null
+          created_at: string | null
+          created_by: string | null
+          id: string | null
+          modulos: string[] | null
+          nome: string | null
+          ordem: number | null
+          updated_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          ativo?: boolean | null
+          cliente_id?: string | null
+          coordenacao_id?: string | null
+          cor?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          id?: string | null
+          modulos?: string[] | null
+          nome?: string | null
+          ordem?: number | null
+          updated_at?: string | null
+        }
+        Update: {
+          ativo?: boolean | null
+          cliente_id?: string | null
+          coordenacao_id?: string | null
+          cor?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          id?: string | null
+          modulos?: string[] | null
+          nome?: string | null
+          ordem?: number | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      backup_etiqueta_caso_impactante_itens_20261203: {
+        Row: {
+          created_at: string | null
+          created_by: string | null
+          entidade: string | null
+          entidade_id: string | null
+          etiqueta_id: string | null
+          id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string | null
+          created_by?: string | null
+          entidade?: string | null
+          entidade_id?: string | null
+          etiqueta_id?: string | null
+          id?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          created_by?: string | null
+          entidade?: string | null
+          entidade_id?: string | null
+          etiqueta_id?: string | null
+          id?: string | null
+        }
+        Relationships: []
+      }
       backup_juntei_procuracao_renata_20261202: {
         Row: {
           backup_em: string | null
