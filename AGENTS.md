@@ -66,3 +66,5 @@
 - `get_monitoramento_counts` checks scope per unread row via EXISTS (full scope cost ~0.6 s).
 - Calendar-day deadlines on weekend/holiday move back via `anteciparParaDiaUtil` (one helper for all calculators).
 - Process form lists all coordinations/members via `listar_coordenacoes_basico`/`listar_membros_basico` (names only), not wider RLS.
+
+- Active Distribuição TST rows (`dados_benner.situacao_processo` ativo, case-insensitive) are linked to `processos` by CNJ digits via trigger `trg_vincular_dados_benner_processo` (`dados_benner.processo_id`); missing processes are created in a fixed default coordination (flag `processo_criado_pela_tst`) and existing ones only get empty fields filled, so both screens share one process record without duplicates.
