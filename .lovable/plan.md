@@ -1,27 +1,28 @@
-# Robô RPA para o Benner (primeira fase)
+# Processos ativos da Distribuição TST em Processos e Casos
 
-Como não houve escolha, o primeiro preenchimento será o da Distribuição TST do Santander: turma, relator e data de distribuição de cada dossiê. São os mesmos dados que hoje vão no Layout de Carga.
+## Situação hoje
+- A Distribuição TST usa uma tabela própria (`dados_benner`), e Processos e Casos usa outra (`processos`). Nada liga uma à outra.
+- Na Distribuição TST, cerca de 2.800 registros estão com situação "Ativo", escrita de várias formas (Ativo, ATIVO, ativo). Outros 13 mil são rascunhos sem situação informada.
 
-## O que muda para a equipe
-1. Na Distribuição TST, um botão "Enviar ao robô Benner" coloca os registros escolhidos numa fila. Ele só funciona em registros que tenham dossiê e processo conferidos.
-2. Uma nova tela, "Execuções do robô Benner", mostra cada item como pendente, em andamento, lançado, erro ou precisa de conferência. Cada item traz a captura de tela e a mensagem do robô.
-3. O login do Benner fica no Cofre de Senhas, por coordenação.
-4. Na primeira fase, o robô preenche os campos e para antes de salvar (modo conferência). Um coordenador pode ligar o modo "salvar automaticamente" depois.
-5. Antes de lançar, o robô confere se o dossiê no Benner corresponde ao processo e às partes. Se não corresponder, marca "precisa de conferência" e não preenche nada. Isso evita repetir o problema dos dossiês trocados.
+## Como fazer a junção (recomendado: vínculo e não cópia solta)
+1. Cada registro ativo da Distribuição TST fica ligado a um processo de Processos e Casos, pelo número CNJ (só os dígitos).
+   - Se o processo já existe em Processos e Casos, ele só é vinculado. Nada é duplicado e o cadastro atual fica como está.
+   - Se não existe, o sistema cria o processo com o número, as partes (reclamante e reclamada), a coordenação e o dossiê da Distribuição TST, além de turma, relator e data de distribuição.
+2. Daqui para frente, o vínculo é automático: quando um registro vira ou é importado como "Ativo", o processo aparece em Processos e Casos. Quando o dossiê, a turma ou o relator mudam na Distribuição TST, os campos correspondentes são atualizados no processo, mas só os que estiverem vazios ou que vieram do TST.
+3. Em Processos e Casos, esses processos ganham uma marca "TST" e um filtro "Da Distribuição TST". A ficha do processo mostra um atalho para o registro da Distribuição TST, e o registro da Distribuição TST mostra um atalho para a ficha.
+4. Registro arquivado ou que deixa de ser ativo não apaga o processo. Só tira a marca de ativo da Distribuição TST.
+5. A carga inicial é feita com backup e um relatório em planilha: quantos foram vinculados, quantos foram criados e quais números estavam inválidos (por exemplo, 2.05164E+16). Os inválidos ficam de fora até alguém corrigir.
 
-## Pré-requisitos (fora do sistema)
-- O Santander autorizar a automação, de preferência com um usuário técnico.
-- Confirmar se o Benner pede captcha ou dois fatores. Se pedir, o robô fica limitado ao modo assistido.
-- O endereço do Benner e um dossiê de teste.
+## Por que não juntar só na tela
+Dá para mostrar as duas tabelas numa única lista, mas aí tarefas, prazos, publicações, etiquetas e responsáveis não funcionariam nos registros vindos do TST, porque tudo isso se apoia no cadastro de processos. O vínculo dá a esses registros as mesmas funções dos demais processos.
 
 ## Detalhes técnicos
-- Tabela nova `fila_robo_benner`: id, coordenacao_id, dados_benner_id, campos jsonb, status, tentativas, mensagem, screenshot_path, timestamps. RLS por coordenação, e o robô grava o status por uma RPC SECURITY DEFINER com token.
-- Worker Playwright (Node) no VPS Hostinger que já roda o DJEN. Ele busca a fila por uma Edge Function (verify_jwt + token do proxy), descriptografa a credencial com AES-GCM local e processa um item por vez, com intervalo entre eles.
-- Bucket privado para as capturas de tela.
-- Um item com erro volta para a fila no máximo 2 vezes; depois disso fica parado até alguém agir.
-- Os seletores do Benner ficam isolados em um único arquivo de mapeamento, para que uma mudança de tela tenha ajuste rápido.
+- Migração: coluna `dados_benner.processo_id uuid references processos(id)` com índice. Índice por expressão com os dígitos de `processos.numero` para a busca.
+- Função `vincular_dados_benner_processo(id)`, SECURITY DEFINER e com checagem de coordenação. Ela normaliza `situacao_processo` com `lower(trim())`, procura o processo pelos dígitos e, se não encontrar, insere em `processos`. Grava o vínculo. Fica no padrão de "nunca sobrescrever campos preenchidos".
+- Trigger AFTER INSERT/UPDATE OF situacao_processo, processo, dossie em `dados_benner` chamando a função.
+- Backfill em lotes de 200, com tabela de backup `backup_vinculo_tst_processos_<data>`. Sem apagar nada e respeitando o isolamento por coordenação.
+- Tela: filtro e marca em Processos e Casos (uso de `dados_benner.processo_id`) e atalho cruzado nas duas fichas.
+- O AGENTS.md registra a regra do vínculo.
 
-## Ordem
-1. Teste manual do script com um dossiê (assim que o acesso existir).
-2. Fila, tela de execuções e o botão na Distribuição TST.
-3. Liberar o modo salvar automaticamente e outros preenchimentos.
+## Ponto em aberto
+Em qual coordenação ficam os processos criados: na do registro TST (padrão deste plano) ou numa coordenação fixa.
