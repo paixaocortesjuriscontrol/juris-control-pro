@@ -45,7 +45,7 @@
 - When `reaper_execucoes_servidor_travadas` stops a stalled DJEN Servidor run, it notifies admins in-app and enqueues one resume (`payload.retomada_de`); resumes are never resumed again, avoiding retry loops.
 - Each coordination can turn off full office view (`coordenacoes.escritorio_visao_completa`); `escopoEscritorio` then drops it from the office scope, and when only such coordinations remain the user sees only items where they are responsible/involved. Coordinators and admins are exempt; it is a Painel filter, not RLS, to avoid breaking other screens.
 - Task SELECT RLS also allows users listed in tarefa_responsaveis/tarefa_envolvidos (via `sou_participante_tarefa`, auth.uid() only), so people assigned across coordinations see their items even without process access.
-- DJEN Servidor completion stays light: TST generation runs in the 15-min pos-djen-servidor-gerar-tst cron (trigger timed out).
+- TST generation runs in the 15-min pos-djen-servidor-gerar-tst cron (trigger timed out).
 - Scheduling permissions: `permissoes_agendamento_coordenacao` (no row = allowed) enforced by trigger `trg_bloquear_config_agendamento`; `origem = workflow` inserts are exempt; it compares normalized values and keeps auto-derived fields so status-only edits never block.
 - DJEN Cadernos: admin-only, isolated; never writes publicacoes_djen.
 - Distribuição TST spreadsheet downloads pass through `padronizarXlsxTst`/`baixarXlsxTst` (`src/lib/estiloPlanilhaTst.ts`), which rewrites the final styles.xml, so one place enforces the screen-wide font/alignment standard regardless of the library used.
