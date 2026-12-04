@@ -1,8 +1,9 @@
 // Versão do sistema - atualizar a cada release
-export const APP_VERSION = "10.5.9";
+export const APP_VERSION = "10.5.10";
 
 // Changelog resumido (opcional, para referência interna)
 export const VERSION_HISTORY = [
+  { version: "10.5.10", date: "2026-12-04", notes: "Agenda: prazos e tarefas contam em dias corridos e caem em sábado, domingo ou feriado vão para o dia útil anterior (feriados conforme a configuração da coordenação); eventos e audiências de vários dias aparecem em todos os dias que duram, na Lista do Painel de Controle e no calendário e na janela do dia de Minhas Responsabilidades; atividades antigas sem modelo vinculado passam a receber a cor definida pela equipe para aquele título. Ficha ampla: nova aba Audiências, com todas as audiências do processo, data, horário de Brasília, situação, local e responsáveis. Cadastro de processo: qualquer perfil escolhe qualquer coordenação responsável e vê todos os usuários como responsáveis. Planilha de atividades do Painel: responsáveis e envolvidos de todos os colegas." },
   { version: "10.5.9", date: "2026-12-03", notes: "Validação de datas em tarefas, prazos, atas, eventos, audiências e parcelas (ano entre 2000 e 2100; evento não termina antes de começar); aba Audiência da ficha não some mais por causa de uma data inválida. Busca de processos em todas as coordenações e botão Incluir-me como responsável. Processo vinculado já vem com o assunto do processo de origem. Planilha do Painel mostra todos os responsáveis e envolvidos." },
   { version: "10.5.8", date: "2026-12-02", notes: "Minhas Responsabilidades, Painel e Lista de Atividades: horário das audiências sempre em horário de Brasília, igual à ficha. Cores das situações: 'Cumprido' passa a se chamar 'Concluído com sucesso', separado de 'Concluído sem sucesso'." },
   { version: "10.5.7", date: "2026-12-02", notes: "Assuntos (objeto da ação) ganha área própria no menu, sem exigir acesso a Coordenações, disponível também para assistente coordenador; a lista e o painel lateral passam a aproveitar toda a altura da tela." },
