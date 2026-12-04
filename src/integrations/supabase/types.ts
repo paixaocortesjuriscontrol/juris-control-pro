@@ -4787,6 +4787,8 @@ export type Database = {
           problema_judit_por: string | null
           processo: string | null
           processo_baixado: string | null
+          processo_criado_pela_tst: boolean
+          processo_id: string | null
           processo_outro_escritorio: boolean
           pronto_em: string | null
           pronto_por: string | null
@@ -4925,6 +4927,8 @@ export type Database = {
           problema_judit_por?: string | null
           processo?: string | null
           processo_baixado?: string | null
+          processo_criado_pela_tst?: boolean
+          processo_id?: string | null
           processo_outro_escritorio?: boolean
           pronto_em?: string | null
           pronto_por?: string | null
@@ -5060,6 +5064,8 @@ export type Database = {
           problema_judit_por?: string | null
           processo?: string | null
           processo_baixado?: string | null
+          processo_criado_pela_tst?: boolean
+          processo_id?: string | null
           processo_outro_escritorio?: boolean
           pronto_em?: string | null
           pronto_por?: string | null
@@ -5119,6 +5125,13 @@ export type Database = {
             columns: ["coordenacao_id"]
             isOneToOne: false
             referencedRelation: "coordenacoes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dados_benner_processo_id_fkey"
+            columns: ["processo_id"]
+            isOneToOne: false
+            referencedRelation: "processos"
             referencedColumns: ["id"]
           },
           {
