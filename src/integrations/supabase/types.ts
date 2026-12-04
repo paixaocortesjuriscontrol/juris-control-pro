@@ -13996,6 +13996,10 @@ export type Database = {
         Args: { _uid: string }
         Returns: string[]
       }
+      etiquetar_processo_distribuicao_tst: {
+        Args: { _processo_id: string }
+        Returns: undefined
+      }
       excluir_cliente_com_desvinculo: {
         Args: { p_cliente_id: string }
         Returns: Json
