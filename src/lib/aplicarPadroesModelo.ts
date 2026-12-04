@@ -1,5 +1,5 @@
 import { CAMPOS_MODELO } from "@/constants/camposModeloTitulo";
-import { ehFeriado } from "@/lib/feriados";
+import { ehFeriado, anteciparParaDiaUtil } from "@/lib/feriados";
 import type { ModeloTitulo, TipoModelo } from "@/hooks/useModelosTitulo";
 
 /**
@@ -80,7 +80,7 @@ export function resolverPrazoModelo(
   if (unidade === "corridos") {
     const d = new Date(base);
     d.setDate(d.getDate() + dias);
-    return toISO(d);
+    return toISO(anteciparParaDiaUtil(d, (modelo as any).coordenacao_id));
   }
   if (unidade === "inverso") return toISO(subDiasUteis(base, dias, (modelo as any).coordenacao_id));
   return toISO(addDiasUteis(base, dias, (modelo as any).coordenacao_id));

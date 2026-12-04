@@ -1,5 +1,5 @@
 import { addDays } from "date-fns";
-import { somarDiasUteis } from "@/lib/feriados";
+import { somarDiasUteis, anteciparParaDiaUtil } from "@/lib/feriados";
 
 /**
  * Regras de data a partir da DATA BASE (pedido da Isabela, item 2):
@@ -35,7 +35,7 @@ export function somarPrazo(
   coordenacaoId?: string | null,
 ): Date {
   if (!dias || dias <= 0) return base;
-  return unidade === "uteis" ? somarDiasUteis(base, dias, coordenacaoId) : addDays(base, dias);
+  return unidade === "uteis" ? somarDiasUteis(base, dias, coordenacaoId) : anteciparParaDiaUtil(addDays(base, dias), coordenacaoId);
 }
 
 export function calcularDataPrevista(

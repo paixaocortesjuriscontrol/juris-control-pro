@@ -83,3 +83,14 @@ export function somarDiasUteis(base: Date, n: number, coordenacaoId?: string | n
   }
   return d;
 }
+
+/** Prazo em dias corridos que cai em sábado, domingo ou feriado da coordenação é antecipado para o dia útil anterior. */
+export function anteciparParaDiaUtil(data: Date, coordenacaoId?: string | null): Date {
+  const d = new Date(data);
+  for (let i = 0; i < 30; i++) {
+    const dow = d.getDay();
+    if (dow !== 0 && dow !== 6 && !ehFeriado(d, coordenacaoId)) break;
+    d.setDate(d.getDate() - 1);
+  }
+  return d;
+}

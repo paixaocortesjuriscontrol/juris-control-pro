@@ -1,4 +1,4 @@
-import { somarDiasUteis, precarregarFeriados } from "@/lib/feriados";
+import { somarDiasUteis, anteciparParaDiaUtil, precarregarFeriados } from "@/lib/feriados";
 import { aplicarModeloChecklist } from "@/components/comum/ItemChecklist";
 import { supabase } from "@/integrations/supabase/client";
 import { vincularItemPublicacao } from "@/lib/vincularItemPublicacao";
@@ -134,7 +134,7 @@ export function calcularDataOffset(
   if (unidade === "dias_uteis") {
     return coordenacaoId ? somarDiasUteis(base, dias, coordenacaoId) : addBusinessDays(base, dias);
   }
-  return addDays(base, dias);
+  return anteciparParaDiaUtil(addDays(base, dias), coordenacaoId);
 }
 
 export function formatarDataISOBrasilia(data: Date): string {

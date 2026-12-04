@@ -23,7 +23,7 @@ test("feriado da coordenação não conta como dia útil", () => {
 });
 
 test("dias corridos somam o calendário inteiro", () => {
-  assert.equal(paraISO(calcularDataPrevista(base, 5, "corridos")), "2026-11-21");
+  assert.equal(paraISO(calcularDataPrevista(base, 3, "corridos")), "2026-11-19");
 });
 
 test("sem prazo cadastrado: prevista é a própria data base", () => {
@@ -46,4 +46,22 @@ test("variante em texto devolve yyyy-MM-dd e vira vazia sem base", () => {
   assert.equal(calcularDataPrevistaISO("2026-11-16", 5, "uteis"), "2026-11-23");
   assert.equal(calcularDataFatalISO("2026-11-16", 0, "uteis", null, null), "2026-11-16");
   assert.equal(calcularDataPrevistaISO(undefined, 5, "uteis"), "");
+});
+
+test("dias corridos caindo no sábado antecipam para sexta", () => {
+  // 16/11 + 5 = sáb 21/11 → sex 20/11
+  assert.equal(paraISO(calcularDataPrevista(base, 5, "corridos")), "2026-11-20");
+});
+
+test("dias corridos caindo no domingo antecipam para sexta", () => {
+  assert.equal(paraISO(calcularDataPrevista(base, 6, "corridos")), "2026-11-20");
+});
+
+test("dias corridos caindo em feriado da coordenação antecipam para o dia útil anterior", () => {
+  definirFeriadosCache("coord-antecipa", false, ["2026-11-19"]);
+  assert.equal(paraISO(calcularDataPrevista(base, 3, "corridos", "coord-antecipa")), "2026-11-18");
+});
+
+test("dias corridos em dia útil ficam iguais", () => {
+  assert.equal(paraISO(calcularDataPrevista(base, 2, "corridos")), "2026-11-18");
 });

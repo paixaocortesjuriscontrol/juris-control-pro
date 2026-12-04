@@ -10,7 +10,7 @@
 
 - Kurier capture and display share one conservative body-boundary helper (only uppercase headings after compact metadata split a body), to avoid losing content.
 
-- Unified agenda pagination uses each source's final successful response (including fallback queries) for its fullness flag, never the merged page length; all consumers use that flag because combining sources and expanding recurrences changes page length and can omit later items from office totals. Failed sources must reject the page rather than silently show incomplete totals.
+- Unified agenda pagination: each source's final successful response sets its fullness flag (never merged page length); failed sources reject the page.
 - Agenda task pages filter only by the date window; recurring tasks started before it load once on page 0 and are merged by ID, because an OR on recurrence defeated the date index on every page.
 
 - Pauta detail tabs reuse the existing Processos e Casos overview and the Judit analysis, cover, attachments and log panels; load the linked process by ID or CNJ variants only when opened, and allow cached Judit panels by CNJ without a linked process, to keep shared edits and research consistent without automatic paid queries.
@@ -38,7 +38,7 @@
 - Tasks record their origin model in `tarefas.modelo_tarefa_id` (set by the new-task dialog and by Projuris backup imports via `padroes.projuris_cd`); the Painel reads model name/color with one per-period query of tasks that have a model, keeping the agenda RPCs unchanged.
 - Business-day deadlines skip holidays only per coordination (`coordenacoes.usar_feriados_nacionais` + `feriados_coordenacao`) via `src/lib/feriados.ts` cache preloaded before sync calculations; default off so teams opt in. Task-model default people live in `padroes.responsaveis_ids/envolvidos_ids`, avoiding schema changes.
 
-- Subdirectories may have their own AGENTS.md (e.g. src/components/migracao); read it before changing files there.
+- Subdirectories may have their own AGENTS.md; read it first.
 - `get_agenda_pessoal`, the Painel "Sou responsável" filter and Minhas responsabilidades show tasks/hearings only to responsible/involved users, never to the creator alone (events keep creator, since they lack a responsible list).
 - Links from Análise DJEN Servidor items resolve the legacy publication to publicacoes_djen and, when no copy exists, create one via `garantir_publicacao_unificada` (checks coordination access), because the link tables only reference publicacoes_djen.
 - TST distribution lists from DJEN are imported by `gerar_distribuicoes_tst_auto` via the same post-run cron as Pautas (plus `buscar_distribuicoes_tst_agora`), never overwriting filled dados_benner fields and recording `importado_djen_em`/`ja_existia_antes_djen` so monthly reports can separate new from pre-existing processes.
@@ -46,7 +46,7 @@
 - Each coordination can turn off full office view (`coordenacoes.escritorio_visao_completa`); `escopoEscritorio` then drops it from the office scope, and when only such coordinations remain the user sees only items where they are responsible/involved. Coordinators and admins are exempt; it is a Painel filter, not RLS, to avoid breaking other screens.
 - Task SELECT RLS also allows users listed in tarefa_responsaveis/tarefa_envolvidos (via `sou_participante_tarefa`, auth.uid() only), so people assigned across coordinations see their items even without process access.
 - DJEN Servidor completion stays light: TST generation runs in the 15-min pos-djen-servidor-gerar-tst cron (trigger timed out).
-- Scheduling permissions: `permissoes_agendamento_coordenacao` (no row = allowed) enforced by trigger `trg_bloquear_config_agendamento` (function `bloquear_configuracao_agendamento`), so every screen/import obeys it; inserts with `origem = workflow` are exempt because the next step is created in the session of whoever finished the previous one. The trigger compares normalized values (empty=null, same instant, trimmed), silently keeps stored auto-derived fields (data_base, prazo_dias/unidade, tipo_registro, hora_local/brasilia) and names the blocked field in the error, so screens sending untouched fields never block status-only changes.
+- Scheduling permissions: `permissoes_agendamento_coordenacao` (no row = allowed) enforced by trigger `trg_bloquear_config_agendamento`; `origem = workflow` inserts are exempt; it compares normalized values and keeps auto-derived fields so status-only edits never block.
 - DJEN Cadernos: admin-only, isolated; never writes publicacoes_djen.
 - Distribuição TST spreadsheet downloads pass through `padronizarXlsxTst`/`baixarXlsxTst` (`src/lib/estiloPlanilhaTst.ts`), which rewrites the final styles.xml, so one place enforces the screen-wide font/alignment standard regardless of the library used.
 - `pautas_tst` normalization (relator format, clearing office-staff names from advogado_interno, parte_recorrente from the DJEN publication) lives in trigger `trg_pautas_tst_padrao`, so every import/auto-fill path obeys it.
@@ -64,3 +64,4 @@
 - Processos search ignores the coordination filter (`coordenacaoDaBusca`); see src/components/processos/AGENTS.md.
 - Item dates: DB triggers `validar_datas_item`/`validar_fim_evento`; UI parses via `dataSegura` (one bad row must not empty a list).
 - `get_monitoramento_counts` checks scope per unread row via EXISTS (full scope cost ~0.6 s).
+- Calendar-day deadlines on weekend/holiday move back via `anteciparParaDiaUtil` (one helper for all calculators).
