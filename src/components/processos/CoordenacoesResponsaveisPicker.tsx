@@ -36,12 +36,9 @@ export function CoordenacoesResponsaveisPicker({ processoId, coordenacaoPrincipa
     queryKey: ["coordenacoes-todas-picker"],
     staleTime: 10 * 60 * 1000,
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("coordenacoes")
-        .select("id, nome")
-        .order("nome");
+      const { data, error } = await supabase.rpc("listar_coordenacoes_basico" as any);
       if (error) throw error;
-      return data || [];
+      return ((data as any[]) || []) as { id: string; nome: string }[];
     },
   });
 

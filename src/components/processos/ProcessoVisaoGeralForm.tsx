@@ -265,14 +265,19 @@ export const ProcessoVisaoGeralForm = forwardRef<ProcessoVisaoGeralFormHandle, P
     enabled: !!user?.id && !isUserAdmin,
   });
   const { data: coordenacoesTarefa = [] } = useQuery({
+    queryKey: ["coordenacoes-basico-rpc-form"],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("listar_coordenacoes_basico" as any);
+      if (error) throw error;
+      return (data as any[]) || [];
+    },
+  });
+  // Criação de tarefa a partir do processo mantém só as coordenações do usuário.
+  const { data: coordenacoesMinhas = [] } = useQuery({
     queryKey: ["coordenacoes-processo-adicionar", isUserAdmin, membrosCoordenacoes],
     queryFn: async () => {
       let query = supabase.from("coordenacoes").select("id, nome, area").order("nome");
-      if (!isUserAdmin && membrosCoordenacoes.length > 0) {
-        query = query.in("id", membrosCoordenacoes);
-      } else if (!isUserAdmin && membrosCoordenacoes.length === 0) {
-        return [] as any[];
-      }
+      if (!isUserAdmin) query = query.in("id", membrosCoordenacoes);
       const { data, error } = await query;
       if (error) throw error;
       return data || [];
@@ -2283,7 +2288,7 @@ export const ProcessoVisaoGeralForm = forwardRef<ProcessoVisaoGeralFormHandle, P
           <NovaTarefaDialog
             open={novaTarefaOpen}
             onOpenChange={setNovaTarefaOpen}
-            coordenacoes={coordenacoesTarefa as any}
+            coordenacoes={coordenacoesMinhas as any}
             processoPreSelecionado={{ id: processo.id, numero: processo.numero }}
           />
         </>

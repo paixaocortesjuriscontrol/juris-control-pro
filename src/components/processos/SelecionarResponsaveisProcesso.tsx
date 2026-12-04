@@ -27,7 +27,6 @@ import {
 } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
-import { useCoordenacoesDoUsuario } from "@/hooks/useCoordenacoesDoUsuario";
 import { useAuth } from "@/contexts/AuthContext";
 import { UserPlus } from "lucide-react";
 
@@ -64,53 +63,40 @@ export function SelecionarResponsaveisProcesso({
   const { user } = useAuth();
   const meuId = user?.id ?? null;
   const syncedFor = useRef<string | null>(null);
-  const {
-    isAdmin,
-    coordenacoes: coordenacoesDoUsuario,
-    unicaCoordenacaoId,
-    precisaSelecionar,
-  } = useCoordenacoesDoUsuario();
   const [coordenacaoFiltro, setCoordenacaoFiltro] = useState<string>(
     coordenacaoIdPadrao || "all"
   );
 
   // Usuário de uma única coordenação: trava o filtro nela.
   useEffect(() => {
-    if (coordenacaoIdPadrao) return;
-    if (unicaCoordenacaoId) setCoordenacaoFiltro(unicaCoordenacaoId);
-  }, [unicaCoordenacaoId, coordenacaoIdPadrao]);
+    if (coordenacaoIdPadrao) setCoordenacaoFiltro(coordenacaoIdPadrao);
+  }, [coordenacaoIdPadrao]);
 
-  const coordenacoes = coordenacoesDoUsuario;
+  // Cadastro de processo: todas as coordenações do escritório ficam disponíveis.
+  const { data: coordenacoes = [] } = useQuery({
+    queryKey: ["coordenacoes-basico-rpc"],
+    staleTime: 10 * 60 * 1000,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("listar_coordenacoes_basico" as any);
+      if (error) throw error;
+      return ((data as any[]) || []) as { id: string; nome: string }[];
+    },
+  });
 
   // Fetch todos os membros de coordenação.
   // Importante: nomes vêm de `profiles_basic` (visível a todos os perfis),
   // pois `profiles` é restrito por RLS e deixava o nome vazio ("Usuário").
   const { data: todosMembros = [] } = useQuery({
-    queryKey: ["membros-coordenacao-todos-basic"],
+    queryKey: ["membros-coordenacao-todos-basico-rpc"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("membros_coordenacao")
-        .select(`
-          id,
-          coordenacao_id,
-          usuario_id,
-          coordenacao:coordenacoes!membros_coordenacao_coordenacao_id_fkey(id, nome)
-        `)
-        .order("usuario_id");
+      const { data, error } = await supabase.rpc("listar_membros_basico" as any);
       if (error) throw error;
-      const rows = data || [];
-      const ids = [...new Set(rows.map((r: any) => r.usuario_id).filter(Boolean))];
-      const nomes = new Map<string, string>();
-      if (ids.length > 0) {
-        const { data: profs } = await supabase
-          .from("profiles_basic" as any)
-          .select("id, nome")
-          .in("id", ids);
-        ((profs as any[]) || []).forEach((p: any) => nomes.set(p.id, p.nome));
-      }
-      return rows.map((r: any) => ({
-        ...r,
-        usuario: { id: r.usuario_id, nome: nomes.get(r.usuario_id) || "Usuário" },
+      return ((data as any[]) || []).map((r: any) => ({
+        id: `${r.coordenacao_id}:${r.usuario_id}`,
+        coordenacao_id: r.coordenacao_id,
+        usuario_id: r.usuario_id,
+        coordenacao: { id: r.coordenacao_id, nome: r.coordenacao_nome },
+        usuario: { id: r.usuario_id, nome: r.nome || "Usuário" },
       }));
     },
   });
@@ -242,10 +228,7 @@ export function SelecionarResponsaveisProcesso({
   };
 
   // Filtrar membros por coordenação (não-admin só enxerga as suas)
-  const idsPermitidos = coordenacoes.map((c) => c.id);
-  const membrosVisiveis = isAdmin
-    ? todosMembros
-    : todosMembros.filter((m) => idsPermitidos.includes(m.coordenacao_id as string));
+  const membrosVisiveis = todosMembros;
   // O próprio usuário sempre aparece (no topo), mesmo com filtro de outra
   // coordenação, para poder se incluir em processos de outras equipes.
   const meusVinculos = todosMembros.filter((m) => m.usuario_id === meuId);
@@ -368,14 +351,14 @@ export function SelecionarResponsaveisProcesso({
             </Button>
           </PopoverTrigger>
           <PopoverContent className="w-[350px] p-0" align="start">
-            {precisaSelecionar && (
+            {(
             <div className="p-2 border-b">
               <Select value={coordenacaoFiltro} onValueChange={setCoordenacaoFiltro}>
                 <SelectTrigger className="h-8">
                   <SelectValue placeholder="Filtrar por coordenação" />
                 </SelectTrigger>
                 <SelectContent>
-                  {isAdmin && <SelectItem value="all">Todas as coordenações</SelectItem>}
+                  <SelectItem value="all">Todas as coordenações</SelectItem>
                   {coordenacoes.map((c) => (
                     <SelectItem key={c.id} value={c.id}>
                       {c.nome}

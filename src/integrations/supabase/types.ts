@@ -14873,6 +14873,23 @@ export type Database = {
           processo: string
         }[]
       }
+      listar_coordenacoes_basico: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          area: string
+          id: string
+          nome: string
+        }[]
+      }
+      listar_membros_basico: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          coordenacao_id: string
+          coordenacao_nome: string
+          nome: string
+          usuario_id: string
+        }[]
+      }
       marcar_acomp_especial_lidas: {
         Args: { _ids?: string[] }
         Returns: number

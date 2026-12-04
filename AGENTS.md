@@ -65,3 +65,4 @@
 - Item dates: DB triggers `validar_datas_item`/`validar_fim_evento`; UI parses via `dataSegura` (one bad row must not empty a list).
 - `get_monitoramento_counts` checks scope per unread row via EXISTS (full scope cost ~0.6 s).
 - Calendar-day deadlines on weekend/holiday move back via `anteciparParaDiaUtil` (one helper for all calculators).
+- Process form lists all coordinations/members via `listar_coordenacoes_basico`/`listar_membros_basico` (names only), not wider RLS.
