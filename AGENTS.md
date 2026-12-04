@@ -47,7 +47,7 @@
 - Task SELECT RLS also allows users listed in tarefa_responsaveis/tarefa_envolvidos (via `sou_participante_tarefa`, auth.uid() only), so people assigned across coordinations see their items even without process access.
 - TST generation: 15-min pos-djen-servidor-gerar-tst cron (trigger timed out).
 - Scheduling permissions: `permissoes_agendamento_coordenacao` (no row = allowed) enforced by trigger `trg_bloquear_config_agendamento`; `origem = workflow` inserts are exempt; it compares normalized values and keeps auto-derived fields so status-only edits never block.
-- DJEN Cadernos: admin-only, isolated; never writes publicacoes_djen.
+- DJEN Cadernos: admin-only; never writes publicacoes_djen.
 - Distribuição TST spreadsheet downloads pass through `padronizarXlsxTst`/`baixarXlsxTst` (`src/lib/estiloPlanilhaTst.ts`), which rewrites the final styles.xml, so one place enforces the screen-wide font/alignment standard regardless of the library used.
 - `pautas_tst` normalization (relator format, clearing office-staff names from advogado_interno, parte_recorrente from the DJEN publication) lives in trigger `trg_pautas_tst_padrao`, so every import/auto-fill path obeys it.
 - Participant lists of tasks, events and hearings (tarefa_/evento_ responsaveis/envolvidos, audiencia_envolvidos) are saved via `sincronizarParticipantesTarefa` (insert new first, then remove only unchecked, surface errors); delete-all-then-insert lost people because the responsible-change trigger blocked re-inserts once the editor was removed.
@@ -67,4 +67,4 @@
 - Calendar-day deadlines on weekend/holiday move back via `anteciparParaDiaUtil` (one helper for all calculators).
 - Process form lists all coordinations/members via `listar_coordenacoes_basico`/`listar_membros_basico` (names only), not wider RLS.
 
-- Active (or blank-situation) Distribuição TST rows link to `processos` by CNJ digits via trigger `trg_vincular_dados_benner_processo` (`dados_benner.processo_id`); missing ones are created in a fixed coordination, existing ones only get empty fields filled.
+- Active (or blank-situation) Distribuição TST rows link to `processos` by CNJ digits via trigger `trg_vincular_dados_benner_processo` (`dados_benner.processo_id`); missing ones are created in a fixed coordination, existing ones only get empty fields filled; trigger-managed tag DISTRIBUICAO_TST (UI never edits).
