@@ -1,21 +1,24 @@
-# Dossiês trocados nos processos vindos da Análise DJEN (Distribuição TST)
+# Cadastro de processo: ver todas as coordenações e todos os usuários
 
-## O que já foi conferido
-- 1.545 registros da Distribuição TST vieram da busca automática do DJEN (854 novos, 691 já existiam).
-- A busca do DJEN grava **só o número do processo**; ela nunca preenche o dossiê. Nenhum registro tem número de processo no campo Dossiê nem o contrário, ou seja, as colunas não estão invertidas.
-- Os dossiês desses registros foram preenchidos depois, em lotes de planilhas de retorno importadas pela Dra. Lienne (16/09, 20/10, 12/11 e 04/12/2026, cerca de 680 preenchimentos).
-- Há **88 dossiês repetidos em processos diferentes** envolvendo registros do DJEN (ex.: 07.02.033.0000174798/02 em 1000640-15.2021.5.02.0019 e 1000418-98.2021.5.02.0002). Esses são os fortes candidatos a "dossiê do processo errado".
-- Parte das repetições é só o mesmo processo gravado em formato quebrado (ex.: 1.4582E+15), sem troca real.
+## O que acontece hoje (confirmado)
+- Na ficha de processo (novo e edição), o campo **Coordenação Responsável** só lista as coordenações de que a pessoa é membro (admin vê todas).
+- O seletor de **Responsáveis** filtra os usuários pelas coordenações da pessoa; quem tem uma só coordenação fica travado nela.
+- O banco também limita: usuários comuns só leem as coordenações e os membros das coordenações a que pertencem. Por isso, mudar só a tela não bastaria.
+- Já **Outras Coordenações Responsáveis** tenta listar todas, mas pelo mesmo bloqueio também só mostra as da pessoa.
 
-Ainda não está confirmado em que passo o par processo/dossiê se perdeu: na planilha enviada ao centralizador, na planilha de retorno ou na importação.
-
-## Passos
-1. Gerar planilha de conferência (datas em dd/mm/aaaa) com os registros do DJEN cujo dossiê aparece em outro processo, mostrando os dois processos, o lote/data em que o dossiê entrou e o arquivo importado.
-2. Cruzar com o relatório que a Dra. Lienne vai enviar e com as planilhas de retorno, para achar o passo que trocou os pares.
-3. Corrigir a causa no passo identificado (exportação ou importação), passando a recusar dossiê que já pertence a outro processo, com aviso na tela.
-4. Corrigir os dossiês trocados com backup, só nos casos confirmados, sem mexer nos ajustes manuais que ela já fez.
+## O que vai mudar
+1. **Coordenação Responsável**: mostra todas as coordenações do escritório, para qualquer perfil.
+2. **Outras Coordenações Responsáveis**: também mostra todas.
+3. **Responsáveis**: lista todos os usuários do escritório, com o filtro por coordenação aberto em "Todas" e com todas as coordenações disponíveis. A coordenação escolhida no processo continua vindo pré-selecionada no filtro, mas pode ser trocada.
+4. Nada muda nas outras telas: Painel, Monitoramento, DJEN e gestão de coordenações continuam isolados por coordenação.
 
 ## Detalhes técnicos
-- Origem: `gerar_distribuicoes_tst_auto` insere `dados_benner(processo)` sem dossiê.
-- Preenchimentos auditados em `auditoria_distribuicao_tst` (campo dossie, de null para valor, usuária Lienne); lotes em `auditoria_lotes_admin_tst`.
-- Validação nova: antes de gravar dossiê, checar se ele existe em outro `processo` (por dígitos) e listar como rejeição.
+- Criar duas funções de leitura SECURITY DEFINER, só para usuários logados, retornando o mínimo:
+  - `listar_coordenacoes_basico()` → `id, nome, area`.
+  - `listar_membros_basico()` → `coordenacao_id, coordenacao_nome, usuario_id, nome` (nome via profiles_basic; sem e-mail ou outros dados).
+  - `GRANT EXECUTE ... TO authenticated`; sem alterar RLS de `coordenacoes`/`membros_coordenacao` (evita vazar coordenações nas demais telas, regra de isolamento).
+- `ProcessoVisaoGeralForm.tsx`: `coordenacoesTarefa` passa a usar `listar_coordenacoes_basico`.
+- `CoordenacoesResponsaveisPicker.tsx`: lista via a mesma função.
+- `SelecionarResponsaveisProcesso.tsx`: membros via `listar_membros_basico`; filtro sem trava de coordenação única e sem restringir a `idsPermitidos`.
+- Gravação: o banco já permite incluir responsáveis e coordenações adicionais em processos (confirmado no pedido da Marcela); verificar na implementação que salvar com coordenação de outra equipe não é recusado e confirmar a linha retornada.
+- Registrar a regra no AGENTS.md e na memória (cadastro de processo vê todas as coordenações/usuários).
