@@ -62,3 +62,15 @@ export function dataDoItemNaAgenda(item: any, usarFatal = false): string {
   } else d = item?.data_inicio;
   return String(d ?? "").slice(0, 10);
 }
+
+/**
+ * Indica se o item deve aparecer no dia informado (yyyy-MM-dd).
+ * Eventos/audiências de vários dias aparecem em todos os dias entre início e fim.
+ */
+export function itemCaiNoDia(item: any, dia: string, usarFatal = false): boolean {
+  const inicio = dataDoItemNaAgenda(item, usarFatal);
+  if (inicio === dia) return true;
+  if (item?.origem === "tarefa" || !item?.data_fim) return false;
+  const fim = String(item.data_fim).slice(0, 10);
+  return !!inicio && inicio < dia && fim >= dia;
+}

@@ -1,6 +1,6 @@
 import { test as it } from "node:test";
 import { strict as assert } from "node:assert";
-import { agruparAtividadesDaAgenda, filtrarPorAtividades, dataDoItemNaAgenda } from "./atividadesDaAgenda";
+import { agruparAtividadesDaAgenda, filtrarPorAtividades, dataDoItemNaAgenda, itemCaiNoDia } from "./atividadesDaAgenda";
 
 const itens = [
   { id: "1", origem: "tarefa", tipo: "tarefa", titulo: "x", data_vencimento: "2026-11-13" },
@@ -25,3 +25,12 @@ const modelos = new Map([["1", { nome: "Simulador 1ª fase", cor: "#f00" }]]);
     assert.equal(dataDoItemNaAgenda(itens[3]), "2026-11-13");
   });
 
+
+  it("evento de vários dias aparece em todos os dias do intervalo", () => {
+    const ev = { id: "e", origem: "evento", data_inicio: "2026-12-01T12:00:00", data_fim: "2026-12-03T18:00:00" };
+    assert.equal(itemCaiNoDia(ev, "2026-12-01"), true);
+    assert.equal(itemCaiNoDia(ev, "2026-12-02"), true);
+    assert.equal(itemCaiNoDia(ev, "2026-12-03"), true);
+    assert.equal(itemCaiNoDia(ev, "2026-12-04"), false);
+    assert.equal(itemCaiNoDia(ev, "2026-11-30"), false);
+  });

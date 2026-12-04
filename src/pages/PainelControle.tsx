@@ -97,7 +97,7 @@ import { EdicaoItemPanel } from "@/components/agenda/EdicaoItemPanel";
 import { ItemDrawer } from "@/components/agenda/ItemDrawer";
 import { ItemCalendarioResponsabilidade } from "@/components/minhas-responsabilidades/ItemCalendarioResponsabilidade";
 import { toZonedTime } from "date-fns-tz";
-import { agruparAtividadesDaAgenda, chaveAtividade, dataDoItemNaAgenda } from "@/lib/atividadesDaAgenda";
+import { agruparAtividadesDaAgenda, chaveAtividade, dataDoItemNaAgenda, itemCaiNoDia } from "@/lib/atividadesDaAgenda";
 import { subatividadeNaCoordenacao } from "@/lib/escopoSubatividades";
 import { AtividadesDaAgendaChips } from "@/components/painel/AtividadesDaAgendaChips";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
@@ -1348,7 +1348,7 @@ export default function PainelControle() {
         : (coordenacoesUsuario[0] ?? "all");
   const usarFatalLista = painelFiltros.dataFatal && !painelFiltros.dataPrevista;
   const itensListaExibidos = useMemo(
-    () => (listaPorDia ? itensListaEquipe.filter((i: any) => dataDoItemNaAgenda(i, usarFatalLista) === diaListaEfetivo) : itensListaEquipe),
+    () => (listaPorDia ? itensListaEquipe.filter((i: any) => itemCaiNoDia(i, diaListaEfetivo, usarFatalLista)) : itensListaEquipe),
     [listaPorDia, itensListaEquipe, diaListaEfetivo, usarFatalLista],
   );
   // Carga rápida da Lista: busca só o dia escolhido enquanto o mês inteiro ainda carrega.
@@ -1384,7 +1384,7 @@ export default function PainelControle() {
     () =>
       usarListaDiaRapida
         ? (listaDiaQuery.data as any[]).filter(
-            (i: any) => passaFiltrosPainel(i) && dataDoItemNaAgenda(i, usarFatalLista) === diaListaEfetivo,
+            (i: any) => passaFiltrosPainel(i) && itemCaiNoDia(i, diaListaEfetivo, usarFatalLista),
           )
         : itensListaExibidos,
     [usarListaDiaRapida, listaDiaQuery.data, passaFiltrosPainel, usarFatalLista, diaListaEfetivo, itensListaExibidos],
@@ -1398,7 +1398,7 @@ export default function PainelControle() {
   // Tipos de tarefa presentes na agenda carregada (contados sem o próprio filtro de tipo)
   const atividadesOpcoes = useMemo(() => {
     let base = itensAgenda.filter((i) => passaFiltrosPainel(i, false, false, true));
-    if (listaPorDia) base = base.filter((i: any) => dataDoItemNaAgenda(i, usarFatalLista) === diaListaEfetivo);
+    if (listaPorDia) base = base.filter((i: any) => itemCaiNoDia(i, diaListaEfetivo, usarFatalLista));
     return agruparAtividadesDaAgenda(base, modeloPorTarefa);
   }, [itensAgenda, passaFiltrosPainel, listaPorDia, diaListaEfetivo, usarFatalLista, modeloPorTarefa]);
 
