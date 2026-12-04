@@ -198,7 +198,57 @@ async function buscarDetalhesEntidade(supabase: any, entidade: string, id: strin
       }
     }
   } catch (_e) { /* best-effort */ }
+  try {
+    const pessoas = await pessoasDoItem(supabase, entidade, id);
+    if (pessoas.responsaveis || pessoas.envolvidos) {
+      // Insere logo após as partes/processo, antes de descrição e observações
+      const extra: Record<string, string> = {};
+      if (pessoas.responsaveis) extra["Responsáveis"] = pessoas.responsaveis;
+      if (pessoas.envolvidos) extra["Envolvidos"] = pessoas.envolvidos;
+      const depois = new Set(["Descrição", "Observações", "Local / Link", "Cliente", "Terceirizado"]);
+      const novo: Record<string, string> = {};
+      let inserido = false;
+      for (const [k, v] of Object.entries(det)) {
+        if (!inserido && depois.has(k)) { Object.assign(novo, extra); inserido = true; }
+        novo[k] = v;
+      }
+      if (!inserido) Object.assign(novo, extra);
+      return novo;
+    }
+  } catch (_e) { /* best-effort */ }
   return det;
+}
+
+// Nomes dos responsáveis e envolvidos do item (para exibir no e-mail)
+async function pessoasDoItem(supabase: any, entidade: string, id: string): Promise<{ responsaveis?: string; envolvidos?: string }> {
+  let alvo = entidade;
+  let alvoId = id;
+  if (entidade === "parcela") {
+    const { data } = await supabase.from("parcelas_evento").select("evento_id").eq("id", id).maybeSingle();
+    if (!data?.evento_id) return {};
+    alvo = "evento"; alvoId = data.evento_id;
+  }
+  const ids = async (tabela: string, col: string, colUser = "usuario_id"): Promise<string[]> => {
+    const { data } = await supabase.from(tabela).select(colUser).eq(col, alvoId);
+    return (data ?? []).map((r: any) => r[colUser]).filter(Boolean);
+  };
+  let resp: string[] = [];
+  let env: string[] = [];
+  if (alvo === "tarefa") {
+    [resp, env] = await Promise.all([ids("tarefa_responsaveis", "tarefa_id"), ids("tarefa_envolvidos", "tarefa_id")]);
+  } else if (alvo === "evento") {
+    [resp, env] = await Promise.all([ids("evento_responsaveis", "evento_id"), ids("evento_envolvidos", "evento_id")]);
+  } else if (alvo === "audiencia") {
+    [resp, env] = await Promise.all([ids("audiencias_advogados", "audiencia_id", "advogado_id"), ids("audiencia_envolvidos", "audiencia_id")]);
+  } else return {};
+  const todos = Array.from(new Set([...resp, ...env]));
+  if (todos.length === 0) return {};
+  const { data: perfis } = await supabase.from("profiles").select("id, nome, email").in("id", todos);
+  const nome = new Map<string, string>((perfis ?? []).map((p: any) => [p.id, p.nome || p.email || ""]));
+  const lista = (arr: string[]) => Array.from(new Set(arr)).map((u) => nome.get(u)).filter(Boolean).sort((a, b) => a!.localeCompare(b!, "pt-BR")).join(", ");
+  const r = lista(resp);
+  const e = lista(env.filter((u) => !resp.includes(u)));
+  return { ...(r ? { responsaveis: r } : {}), ...(e ? { envolvidos: e } : {}) };
 }
 
 function dentroDaJanela(inicio: number, fim: number): boolean {
