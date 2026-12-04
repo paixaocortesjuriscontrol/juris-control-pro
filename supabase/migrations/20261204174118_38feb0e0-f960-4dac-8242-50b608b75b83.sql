@@ -1,0 +1,1 @@
+REVOKE EXECUTE ON FUNCTION public.vincular_dados_benner_processo() FROM authenticated;
