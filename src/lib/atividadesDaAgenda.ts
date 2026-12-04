@@ -5,6 +5,7 @@ const norm = (s: string) =>
   s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
 
 import { getItemRawId } from "@/hooks/useItensComAtividades";
+import { diaBrt } from "@/utils/date";
 const rawId = (id: unknown) => getItemRawId(String(id ?? ""));
 
 /** Só tarefas e prazos (inclui Ata); audiências, eventos e parcelas ficam de fora. */
@@ -71,6 +72,10 @@ export function itemCaiNoDia(item: any, dia: string, usarFatal = false): boolean
   const inicio = dataDoItemNaAgenda(item, usarFatal);
   if (inicio === dia) return true;
   if (item?.origem === "tarefa" || !item?.data_fim) return false;
-  const fim = String(item.data_fim).slice(0, 10);
-  return !!inicio && inicio < dia && fim >= dia;
+  // Ocorrências de série recorrente duram só o próprio dia.
+  if (item.recorrencia_pai_id || String(item.id ?? "").includes("::")) return false;
+  // Início e fim pelo dia de Brasília, igual ao calendário.
+  const ini = diaBrt(item.data_inicio) || inicio;
+  const fim = diaBrt(item.data_fim) || String(item.data_fim).slice(0, 10);
+  return !!ini && ini <= dia && fim >= dia;
 }

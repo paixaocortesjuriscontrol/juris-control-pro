@@ -85,6 +85,7 @@ function Segmento({ opcoes, valor, onChange }: { opcoes: { v: string; l: string 
   );
 }
 import ListaAtividadesView from "@/components/lista/ListaAtividadesView";
+import { itemCaiNoDia } from "@/lib/atividadesDaAgenda";
 import { KanbanItensAgenda } from "@/components/painel/KanbanItensAgenda";
 import { ListaAtividadesProjuris } from "@/components/painel/ListaAtividadesProjuris";
 import { useQueryClient } from "@tanstack/react-query";
@@ -845,7 +846,7 @@ export default function MinhasResponsabilidades() {
                   {["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"].map((d) => <div key={d} className="bg-muted p-1 text-center font-medium">{d}</div>)}
                   {eachDayOfInterval({ start: startOfWeek(startOfMonth(mesCal)), end: endOfWeek(endOfMonth(mesCal)) }).map((dia) => {
                     const chave = format(dia, "yyyy-MM-dd");
-                    const doDia = filtrados.filter((i: any) => String(i.data_fatal ?? i.data_vencimento ?? i.data_inicio ?? "").slice(0, 10) === chave);
+                    const doDia = filtrados.filter((i: any) => itemCaiNoDia(paraItemAgenda(i), chave, true));
                     return (
                       <div key={chave} role="button" title="Ver todas as atividades do dia" onClick={() => setDiaSel(dia)} className={cn("bg-background min-h-[90px] p-1 cursor-pointer hover:bg-muted/40", !isSameMonth(dia, mesCal) && "opacity-40")}>
                         <div className={cn("text-[11px] mb-0.5", isToday(dia) && "font-bold text-primary")}>{format(dia, "d")}</div>
@@ -981,7 +982,7 @@ export default function MinhasResponsabilidades() {
 
       <ListaDiaResponsabilidade
         dia={diaSel}
-        itens={diaSel ? filtrados.filter((i: any) => String(i.data_fatal ?? i.data_vencimento ?? i.data_inicio ?? "").slice(0, 10) === format(diaSel, "yyyy-MM-dd")).map(paraItemAgenda) : []}
+        itens={diaSel ? filtrados.filter((i: any) => itemCaiNoDia(paraItemAgenda(i), format(diaSel, "yyyy-MM-dd"), true)).map(paraItemAgenda) : []}
         onClose={() => setDiaSel(null)}
         onAbrirItem={(item) => setItemSel(item)}
         modeloPorTarefa={modeloPorTarefa}

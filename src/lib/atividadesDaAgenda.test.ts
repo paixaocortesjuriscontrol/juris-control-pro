@@ -34,3 +34,12 @@ const modelos = new Map([["1", { nome: "Simulador 1ª fase", cor: "#f00" }]]);
     assert.equal(itemCaiNoDia(ev, "2026-12-04"), false);
     assert.equal(itemCaiNoDia(ev, "2026-11-30"), false);
   });
+
+it("evento gravado em UTC segue os dias de Brasília", () => {
+  const ev = { id: "t", origem: "evento", data_inicio: "2026-12-03 12:00:00+00", data_fim: "2026-12-08 13:00:00+00" };
+  for (const d of ["2026-12-03", "2026-12-05", "2026-12-08"]) assert.equal(itemCaiNoDia(ev, d), true);
+  assert.equal(itemCaiNoDia(ev, "2026-12-09"), false);
+  const diaInteiro = { id: "d", origem: "evento", data_inicio: "2026-12-16 03:00:00+00", data_fim: "2026-12-18 02:59:59+00" };
+  assert.equal(itemCaiNoDia(diaInteiro, "2026-12-17"), true);
+  assert.equal(itemCaiNoDia(diaInteiro, "2026-12-18"), false);
+});
