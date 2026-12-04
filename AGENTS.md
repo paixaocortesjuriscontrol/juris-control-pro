@@ -67,4 +67,4 @@
 - Calendar-day deadlines on weekend/holiday move back via `anteciparParaDiaUtil` (one helper for all calculators).
 - Process form lists all coordinations/members via `listar_coordenacoes_basico`/`listar_membros_basico` (names only), not wider RLS.
 
-- Active Distribuição TST rows link to `processos` by CNJ digits via trigger `trg_vincular_dados_benner_processo` (`dados_benner.processo_id`); missing ones are created in a fixed coordination, existing ones only get empty fields filled.
+- Active (or blank-situation) Distribuição TST rows link to `processos` by CNJ digits via trigger `trg_vincular_dados_benner_processo` (`dados_benner.processo_id`); missing ones are created in a fixed coordination, existing ones only get empty fields filled.
