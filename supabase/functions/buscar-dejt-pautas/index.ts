@@ -1,3 +1,4 @@
+import { contemTermoInteiro } from "./termo.ts";
 /**
  * buscar-dejt-pautas
  *
@@ -784,7 +785,7 @@ function condicaoConcomitanteAtendidaBloco(
     if (ts.length === 0) return true;
     return ts.every((t) => {
       const tn = normTermo(t);
-      return tn ? blocoNorm.includes(tn) : false;
+      return tn ? contemTermoInteiro(blocoNorm, tn) : false;
     });
   });
 }
@@ -797,7 +798,7 @@ function matchBlocoMonitoramento(
   if (mon.exclusoes && mon.exclusoes.length > 0) {
     for (const ex of mon.exclusoes) {
       const exN = normTermo(ex);
-      if (exN && blocoNorm.includes(exN)) return null;
+      if (exN && contemTermoInteiro(blocoNorm, exN)) return null;
     }
   }
   // Condição concomitante (OR de grupos AND, igual ao DJEN Termos).
@@ -808,7 +809,7 @@ function matchBlocoMonitoramento(
   // Termos: qualquer match positivo já basta.
   for (const t of mon.termos || []) {
     const tn = normTermo(t);
-    if (tn && blocoNorm.includes(tn)) return t;
+    if (tn && contemTermoInteiro(blocoNorm, tn)) return t;
   }
   // OAB: número simples (ex.: "123456/SP" -> casa "oab 123456 sp" / "oab/sp 123456")
   if (mon.oab) {
