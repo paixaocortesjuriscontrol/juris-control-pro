@@ -1851,6 +1851,25 @@ export type Database = {
         }
         Relationships: []
       }
+      backup_dejt_jomaga_taca_20261207: {
+        Row: {
+          id: string
+          lida: boolean | null
+          status: Database["public"]["Enums"]["djen_status"] | null
+        }
+        ComputedFields: never
+        Insert: {
+          id: string
+          lida?: boolean | null
+          status?: Database["public"]["Enums"]["djen_status"] | null
+        }
+        Update: {
+          id?: string
+          lida?: boolean | null
+          status?: Database["public"]["Enums"]["djen_status"] | null
+        }
+        Relationships: []
+      }
       backup_djen_leituras_isabela_20261202_disp26: {
         Row: {
           id: string | null
