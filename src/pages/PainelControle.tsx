@@ -1855,7 +1855,14 @@ export default function PainelControle() {
           const cNome = new Map<string, string>((cs || []).map((c: any) => [String(c.id), c.nome ?? ""]));
           (ps || []).forEach((p: any) => procInfo.set(String(p.id), { numero: p.numero ?? "", ativo: p.polo_ativo ?? "", passivo: p.polo_passivo ?? "", cliente: cNome.get(String(p.cliente_id)) ?? "" }));
         }
-        const nomeR = (ids: string[]) => ids.map((id) => nomeById.get(id) ?? "").filter(Boolean).join(", ");
+        // Pessoas de outras coordenações não estão na lista do Painel: busca os nomes.
+        const nomeIncl = new Map<string, string>(nomeById);
+        const idsSemNomeIncl = Array.from(new Set(incluir.flatMap((t) => [...t.responsaveis, ...t.envolvidos]))).filter((id) => !nomeIncl.has(id));
+        if (idsSemNomeIncl.length > 0) {
+          const ps = await inChunks((l: string[]) => supabase.from("profiles_basic" as any).select("id, nome").in("id", l), idsSemNomeIncl);
+          (ps || []).forEach((p: any) => p?.id && nomeIncl.set(p.id, p.nome));
+        }
+        const nomeR = (ids: string[]) => ids.map((id) => nomeIncl.get(id) ?? "").filter(Boolean).join(", ");
         const datasPublicacaoIncluir = await buscarDatasPublicacaoDjen(
           incluir.map((t) => ({ id: t.chave.replace(/^t:/, ""), origem: "tarefa" })),
         );
