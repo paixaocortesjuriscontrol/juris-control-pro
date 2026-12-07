@@ -1,28 +1,29 @@
-# Processos ativos da Distribuição TST em Processos e Casos
+# Documento PDF de funcionalidades para currículo
 
-## Situação hoje
-- A Distribuição TST usa uma tabela própria (`dados_benner`), e Processos e Casos usa outra (`processos`). Nada liga uma à outra.
-- Na Distribuição TST, cerca de 2.800 registros estão com situação "Ativo", escrita de várias formas (Ativo, ATIVO, ativo). Outros 13 mil são rascunhos sem situação informada.
+## Objetivo
+Gerar um PDF profissional, em português, listando as funcionalidades do Juris Control que você construiu, escrito para currículo e portfólio.
 
-## Como fazer a junção (recomendado: vínculo e não cópia solta)
-1. Cada registro ativo da Distribuição TST fica ligado a um processo de Processos e Casos, pelo número CNJ (só os dígitos).
-   - Se o processo já existe em Processos e Casos, ele só é vinculado. Nada é duplicado e o cadastro atual fica como está.
-   - Se não existe, o sistema cria o processo com o número, as partes (reclamante e reclamada), a coordenação e o dossiê da Distribuição TST, além de turma, relator e data de distribuição.
-2. Daqui para frente, o vínculo é automático: quando um registro vira ou é importado como "Ativo", o processo aparece em Processos e Casos. Quando o dossiê, a turma ou o relator mudam na Distribuição TST, os campos correspondentes são atualizados no processo, mas só os que estiverem vazios ou que vieram do TST.
-3. Em Processos e Casos, esses processos ganham uma marca "TST" e um filtro "Da Distribuição TST". A ficha do processo mostra um atalho para o registro da Distribuição TST, e o registro da Distribuição TST mostra um atalho para a ficha.
-4. Registro arquivado ou que deixa de ser ativo não apaga o processo. Só tira a marca de ativo da Distribuição TST.
-5. A carga inicial é feita com backup e um relatório em planilha: quantos foram vinculados, quantos foram criados e quais números estavam inválidos (por exemplo, 2.05164E+16). Os inválidos ficam de fora até alguém corrigir.
+## Conteúdo
+1. Capa: nome do sistema, seu nome (Eduardo Torres), papel (idealizador e responsável pelo produto), período e versão atual.
+2. Resumo do projeto: sistema de gestão jurídica para escritório com várias coordenações, usado diariamente por advogados, assistentes e estagiários.
+3. Funcionalidades por área, em frases curtas de resultado:
+   - Agenda e Painel de Controle (tarefas, prazos, eventos, audiências, cards totalizadores, cores por modelo, eventos de vários dias, horário de Brasília).
+   - Prazos (dias úteis e corridos, feriados por coordenação, antecipação para dia útil anterior, validação de datas).
+   - Processos e Casos (ficha completa, processos vinculados, etiquetas automáticas, busca em todas as coordenações, inclusão como responsável).
+   - Workflows e modelos de tarefa.
+   - Monitoramento de publicações DJEN (servidor e navegador, repescagem, termos, leitura por usuário).
+   - Distribuição TST e Pautas de Julgamento (importação, ligação automática com Processos e Casos, planilhas padronizadas, carga Benner).
+   - Integrações: Judit, DataJud, PJe/MNI, Projuris (migração de dados), WhatsApp e e-mail.
+   - Inteligência artificial (extração de prazos, análise de documentos, formulários TST).
+   - Notificações por e-mail e no sistema com responsáveis e envolvidos.
+   - Segurança e permissões por coordenação e perfil, cofre de senhas.
+   - Aplicativo instalável no celular e manuais oficiais.
+4. Números de destaque (ex.: mais de 14 mil processos ligados da Distribuição TST, migração de mais de 700 atividades Projuris).
+5. Tecnologias usadas: React, TypeScript, Supabase (PostgreSQL, funções), integrações por API, IA da OpenAI.
+6. Sugestão de texto pronto para colar no currículo (3 a 5 linhas).
 
-## Por que não juntar só na tela
-Dá para mostrar as duas tabelas numa única lista, mas aí tarefas, prazos, publicações, etiquetas e responsáveis não funcionariam nos registros vindos do TST, porque tudo isso se apoia no cadastro de processos. O vínculo dá a esses registros as mesmas funções dos demais processos.
+## Entrega
+Arquivo `juris_control_funcionalidades_curriculo.pdf` na sua pasta de arquivos, sem alterar o sistema.
 
 ## Detalhes técnicos
-- Migração: coluna `dados_benner.processo_id uuid references processos(id)` com índice. Índice por expressão com os dígitos de `processos.numero` para a busca.
-- Função `vincular_dados_benner_processo(id)`, SECURITY DEFINER e com checagem de coordenação. Ela normaliza `situacao_processo` com `lower(trim())`, procura o processo pelos dígitos e, se não encontrar, insere em `processos`. Grava o vínculo. Fica no padrão de "nunca sobrescrever campos preenchidos".
-- Trigger AFTER INSERT/UPDATE OF situacao_processo, processo, dossie em `dados_benner` chamando a função.
-- Backfill em lotes de 200, com tabela de backup `backup_vinculo_tst_processos_<data>`. Sem apagar nada e respeitando o isolamento por coordenação.
-- Tela: filtro e marca em Processos e Casos (uso de `dados_benner.processo_id`) e atalho cruzado nas duas fichas.
-- O AGENTS.md registra a regra do vínculo.
-
-## Ponto em aberto
-Em qual coordenação ficam os processos criados: na do registro TST (padrão deste plano) ou numa coordenação fixa.
+Levantamento a partir do código (rotas, módulos, changelog em `src/constants/version.ts`) e do histórico; PDF gerado com Python (reportlab), conferido visualmente página a página.
