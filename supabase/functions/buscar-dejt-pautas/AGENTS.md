@@ -1,0 +1,1 @@
+- Term/exclusion/condition matching uses whole words (`termo.ts`); substring matching made "TACA" match "sustentação" in every pauta.
