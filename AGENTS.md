@@ -68,3 +68,4 @@
 - Process form lists all coordinations/members via `listar_coordenacoes_basico`/`listar_membros_basico` (names only), not wider RLS.
 
 - Active (or blank-situation) Distribuição TST rows link to `processos` by CNJ via trigger `trg_vincular_dados_benner_processo`; missing ones created in a fixed coordination, existing ones only fill empty fields; trigger-managed tag DISTRIBUICAO_TST (UI never edits).
+- DEJT pauta matching (`buscar-dejt-pautas/termo.ts`) requires whole-word matches for terms, exclusions and concurrent conditions, because substring matching made short terms like "TACA" match "sustentação" in every pauta.
