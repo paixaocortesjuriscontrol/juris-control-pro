@@ -1,20 +1,18 @@
-# Pautas de sessões de julgamento do DEJT (reclamação da Dra. Marcela)
+# Buscar as sessões de julgamento pela pesquisa do DEJT
 
-## O que foi confirmado
-- As pautas automáticas da tela Pautas TST hoje chegam **só pelo DJEN** (comunica.pje.jus.br). Últimos 10 dias: 69 pautas pelo DJEN (a última em 04/12, 05:30 BRT) e 160 por planilha. Nenhuma veio do DEJT.
-- O sistema já tem uma rotina pronta para ler os PDFs do DEJT (caderno Judiciário), mas ela não gravou nenhuma pauta.
-- O alerta de fonte do DEJT mostra o caderno do **TST parado na edição de 02/12** (3 dias úteis de atraso). Os TRTs estão em dia (04/12). O arquivo fixo que o sistema lê não acompanha o que aparece na pesquisa do site `dejt.jt.jus.br/dejt/f/n/diariocon`.
-- Conclusão: a reclamação procede. As pautas publicadas só no DEJT não estão entrando.
+## O que o teste mostrou
+- O endereço que a Dra. Marcela mandou (`dejt.jt.jus.br/dejt/f/n/diariocon`) é uma tela de pesquisa: escolhe-se o caderno (Judiciário), a data inicial, a data final e o órgão (TST ou um TRT).
+- O resultado dessa pesquisa é a **lista de diários do dia, em PDF**. As pautas das sessões estão dentro desses PDFs. O site não oferece as pautas em formato de lista ou de dados.
+- Por isso **não dá para substituir os PDFs**: eles são a própria fonte. Dá, sim, para trocar o jeito de achá-los.
+- Hoje o sistema baixa um arquivo fixo do DEJT, e o do TST está parado na edição de 02/12. Pela pesquisa, o sistema passa a achar todas as edições de cada dia, inclusive as extras.
+- O site bloqueia acesso de fora do Brasil. A busca precisa sair pelo servidor que o escritório já usa para o DEJT.
 
 ## O que fazer
-1. Conferir com 2 ou 3 pautas que a Dra. Marcela citar (número do processo e data) se elas estão só no DEJT.
-2. Trocar a leitura do DEJT: buscar as edições do dia pela própria pesquisa do diário (diariocon), em vez do arquivo fixo que ficou parado.
-3. Ligar a rotina agendada do DEJT para o TST todo dia útil, logo depois da rodada do DJEN, gravando na mesma tela Pautas TST com origem "DEJT".
-4. Evitar duplicidade: se a mesma pauta (processo + data da sessão) já veio pelo DJEN ou por planilha, só completar campos vazios.
-5. Recuperar as edições de 03/12 a 07/12 uma única vez, para não perder as pautas desses dias.
-6. Mostrar a origem (DJEN, DEJT, planilha) em cada linha e o aviso de fonte atrasada na própria tela.
+1. Trocar o arquivo fixo pela pesquisa por data e órgão, começando pelo TST.
+2. Ler cada PDF encontrado com a mesma leitura de pautas que o sistema já tem.
+3. Gravar as pautas na tela Pautas TST sem repetir as que já vieram pelo DJEN ou por planilha.
+4. Buscar uma vez as edições de 03/12 a 07/12.
 
 ## Detalhes técnicos
-- Função `buscar-dejt-pautas` e `executar-djet-pautas-agendado` já existem; `_shared/dejtTribunais.ts` usa caminho fixo `/cadernos/Diario_J_<ID>.pdf` — passar a resolver a edição pela consulta `diariocon` (via proxy do VPS, que já libera `dejt.jt.jus.br`).
-- Gravação em `pautas_tst` com `origem = 'dejt_auto'`; normalização segue o trigger `trg_pautas_tst_padrao` e as regras de cabeçalho da sessão do AGENTS.md.
-- Agendar via cron junto do pós-DJEN; registrar execução em `execucoes_agendadas`.
+- Ajustar `_shared/dejtTribunais.ts` / `buscar-dejt-pautas`: enviar o formulário `diariocon` (JSF, com sessão e campos ocultos) pelo proxy do VPS e extrair os links `downloadcaderno` do resultado.
+- Reaproveitar o parser de PDF existente; gravar com `origem = 'dejt_auto'`; dedupe por processo + data da sessão.
