@@ -1,3 +1,4 @@
+import { itemCasaNumeroBusca } from "@/lib/numerosBuscaItem";
 import { normalizarCargo as normalizarCargoCanonico } from "@/lib/permissoesMenuCoordenacao";
 import { useSessionState } from "@/hooks/useSessionState";
 import { tipoComModalidade, ordenarLinhasAudiencia } from "@/lib/planilhaAudiencias";
@@ -1184,14 +1185,7 @@ export default function PainelControle() {
 
       // Busca por processo (só dígitos): mantém apenas itens daquele processo
       if (buscaProcessoDigits.length >= 4) {
-        const numeros = [
-          item.processo?.numero,
-          (item as any).processo_numero,
-          (item as any).numero_processo,
-        ]
-          .filter(Boolean)
-          .map((n: string) => String(n).replace(/\D/g, ""));
-        if (!numeros.some((n) => n.includes(buscaProcessoDigits))) return false;
+        if (!itemCasaNumeroBusca(item, buscaProcessoDigits)) return false;
       }
 
       // Busca textual: qualquer palavra em QUALQUER campo do item

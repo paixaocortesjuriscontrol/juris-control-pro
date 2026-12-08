@@ -1,3 +1,4 @@
+import { itemCasaNumeroBusca } from "@/lib/numerosBuscaItem";
 import { SituacaoBadge } from "@/components/situacao/SituacaoBadge";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -633,7 +634,7 @@ export default function MinhasResponsabilidades() {
       .filter((i: any) => { if (sel.length === 0) return true; const a = chaveAtividade({ ...i, tipo: i._tipo }, modeloPorTarefa); return !!a && sel.includes(a.chave); })
       .filter((i) => tipo === "todos" || i._tipo === tipo)
       .filter((i) => filtro === "todos" || STATUS_PARA_FILTRO[classificarStatus(i)] === filtro)
-      .filter((i) => !q || [i.titulo, i.processo?.numero, i.processo_numero, i.processo?.assunto, i.observacoes, i.descricao, i.partes_ativas, i.partes_passivas].some((v) => String(v ?? "").toLowerCase().includes(q)))
+      .filter((i) => !q || (q.replace(/\D/g, "").length >= 7 && itemCasaNumeroBusca(i, q.replace(/\D/g, ""))) || [i.titulo, i.processo?.numero, i.processo_numero, i.processo?.assunto, i.observacoes, i.descricao, i.partes_ativas, i.partes_passivas].some((v) => String(v ?? "").toLowerCase().includes(q)))
       .sort((a, b) => String(a.data_fatal ?? a.data_vencimento ?? a.data_inicio ?? "").localeCompare(String(b.data_fatal ?? b.data_vencimento ?? b.data_inicio ?? "")));
   }, [itens, tipo, filtro, busca, pf.atividadesSelecionadas, modeloPorTarefa]);
 
