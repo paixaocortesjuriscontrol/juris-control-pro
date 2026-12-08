@@ -779,6 +779,13 @@ export function NovaTarefaDialog({
       // Só pede confirmação quando as datas foram de fato alteradas (ou ao criar).
       if (r.chave !== original && datasConfirmadasRef.current !== r.chave) {
         setConfirmacaoDatas({ chave: r.chave, texto: r.texto, values });
+        // O quadro "Confirme as datas" fica junto ao rodapé e não é visto em
+        // janelas longas: repete o mesmo aviso no topo da tela.
+        toastSonner.warning("Confirme as datas", {
+          id: "confirmacao-datas",
+          description: <span className="whitespace-pre-line">{r.texto}</span>,
+          duration: 12000,
+        });
         return;
       }
     }
@@ -1957,8 +1964,8 @@ export function NovaTarefaDialog({
               <p className="whitespace-pre-line text-muted-foreground">{confirmacaoDatas.texto}</p>
             </div>
             <div className="flex gap-2 justify-end">
-              <Button type="button" variant="outline" size="sm" onClick={() => setConfirmacaoDatas(null)}>Voltar e corrigir</Button>
-              <Button type="button" size="sm" onClick={() => { const c = confirmacaoDatas!; datasConfirmadasRef.current = c.chave; setConfirmacaoDatas(null); void onSubmit(c.values); }}>Confirmar e salvar</Button>
+              <Button type="button" variant="outline" size="sm" onClick={() => { setConfirmacaoDatas(null); toastSonner.dismiss("confirmacao-datas"); }}>Voltar e corrigir</Button>
+              <Button type="button" size="sm" onClick={() => { const c = confirmacaoDatas!; datasConfirmadasRef.current = c.chave; setConfirmacaoDatas(null); toastSonner.dismiss("confirmacao-datas"); void onSubmit(c.values); }}>Confirmar e salvar</Button>
             </div>
           </div>
         )}

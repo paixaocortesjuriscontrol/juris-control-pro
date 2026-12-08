@@ -602,6 +602,13 @@ export function PrazoDialog({
         const formEl = e.currentTarget as HTMLFormElement;
         const sub = submitter;
         setConfirmacaoDatas({ chave: r.chave, texto: r.texto, reenviar: () => formEl.requestSubmit(sub instanceof HTMLButtonElement ? sub : undefined) });
+        // O quadro "Confirme as datas" fica junto ao rodapé e não é visto em
+        // janelas longas: repete o mesmo aviso no topo da tela.
+        toast.warning("Confirme as datas", {
+          id: "confirmacao-datas",
+          description: <span className="whitespace-pre-line">{r.texto}</span>,
+          duration: 12000,
+        });
         return;
       }
     }
@@ -1462,8 +1469,8 @@ export function PrazoDialog({
               <p className="whitespace-pre-line text-muted-foreground">{confirmacaoDatas.texto}</p>
             </div>
             <div className="flex gap-2 justify-end">
-              <Button type="button" variant="outline" size="sm" onClick={() => setConfirmacaoDatas(null)}>Voltar e corrigir</Button>
-              <Button type="button" size="sm" onClick={() => { const c = confirmacaoDatas!; datasConfirmadasRef.current = c.chave; setConfirmacaoDatas(null); c.reenviar(); }}>Confirmar e salvar</Button>
+              <Button type="button" variant="outline" size="sm" onClick={() => { setConfirmacaoDatas(null); toast.dismiss("confirmacao-datas"); }}>Voltar e corrigir</Button>
+              <Button type="button" size="sm" onClick={() => { const c = confirmacaoDatas!; datasConfirmadasRef.current = c.chave; setConfirmacaoDatas(null); toast.dismiss("confirmacao-datas"); c.reenviar(); }}>Confirmar e salvar</Button>
             </div>
           </div>
         )}
