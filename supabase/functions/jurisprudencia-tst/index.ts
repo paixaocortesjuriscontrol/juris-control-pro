@@ -1,3 +1,4 @@
+import { ordenarMaisRecentes } from "./ia.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@3.23.8";
@@ -179,10 +180,14 @@ async function consultaIa(b: any, userId: string, admin: any) {
     (b.anterior ? "Contexto anterior:\n" + b.anterior + "\n\n" : "") + "Pergunta: " + b.pergunta, "plano", SCHEMA_PLANO);
   const buscas = (plano.buscas || []).slice(0, 4);
   const base = { tipos: b.tipos?.length ? b.tipos : ["ACORDAO"], orgaosJudicantes: b.orgaosJudicantes || [], julgamentoInicial: b.julgamentoInicial || null, julgamentoFinal: b.julgamentoFinal || null, ordenacao: "relevancia" };
-  const listas = await Promise.all(buscas.map((q: any) => pesquisaBruta({ ...base, ...q }).catch(() => [])));
+  // Cada busca roda por relevância e por data, para trazer os principais e os mais recentes.
+  const listas = await Promise.all(buscas.flatMap((q: any) => [
+    pesquisaBruta({ ...base, ...q }, 10).catch(() => []),
+    pesquisaBruta({ ...base, ...q, ordenacao: "data" }, 10).catch(() => []),
+  ]));
   const mapa = new Map<string, any>();
   for (const l of listas) for (const g of l) if (g?.id && !mapa.has(g.id)) mapa.set(g.id, g);
-  const achados = [...mapa.values()].slice(0, 20);
+  const achados = ordenarMaisRecentes([...mapa.values()], (g) => g.dtaJulgamento).slice(0, 20);
   if (!achados.length) return { resposta: null, precedentes: [], buscas, aviso: "Nenhuma decisão encontrada no TST para essa pergunta. Tente outras palavras ou tire os filtros." };
 
   const textos = await Promise.all(achados.slice(0, 8).map((g) => teor(admin, g.id).catch(() => "")));
@@ -193,13 +198,14 @@ async function consultaIa(b: any, userId: string, admin: any) {
 
   const bruta: RespostaIa = await openai(
     `Você é pesquisador de jurisprudência trabalhista do TST, escrevendo para advogados em português do Brasil, em tom direto.
-Use SOMENTE as decisões fornecidas. Nunca invente número, relator, data ou tese. Em 'precedentes', use o ID exatamente como fornecido e liste só decisões pertinentes à pergunta (mais relevantes primeiro); 'resultado' = conhecido/provido etc.; 'tese' = 1 frase.
+Use SOMENTE as decisões fornecidas. Nunca invente número, relator, data ou tese. Em 'precedentes', use o ID exatamente como fornecido e liste de 3 a 8 PRINCIPAIS decisões pertinentes à pergunta, dando preferência às mais recentes; 'julgamento' = data DD/MM/AAAA; 'resultado' = conhecido/provido etc., curto; 'tese' = 1 a 2 frases objetivas do que foi decidido.\n'resumo' = 3 a 5 linhas: resposta direta à pergunta, indicando o órgão e a posição atual.
 'tese' = pontos da posição predominante (cite súmulas/OJs mencionadas nos textos). 'citados_nos_votos' = precedentes antigos citados dentro dos votos (com referência como aparece no texto).
 'pendencias' = incidentes de recursos repetitivos, IRR, repercussão geral ou afetações em aberto mencionados. 'divergencias' = diferenças entre Turmas/órgãos. 'ressalvas' = limites da pesquisa (amostra, não exaustiva; o que conferir).
 Se as decisões não respondem à pergunta, diga isso no resumo e deixe precedentes vazio.`,
     (b.anterior ? "Conversa anterior:\n" + b.anterior + "\n\n" : "") + "PERGUNTA: " + b.pergunta + "\n\nDECISÕES ENCONTRADAS NO TST:\n" + fichas,
     "parecer", SCHEMA_RESPOSTA);
   const resposta = filtrarCitacoes(bruta, new Set(achados.map((g) => g.id)));
+  resposta.precedentes = ordenarMaisRecentes(resposta.precedentes, (p) => mapa.get(p.id)?.dtaJulgamento);
   resposta.ressalvas = [...(resposta.ressalvas || []), `Pesquisa automática em ${achados.length} decisões do TST (${textos.filter(Boolean).length} lidas na íntegra). É uma amostra, não um levantamento de tudo o que existe.`];
   const precedentes = resposta.precedentes.map((p) => {
     const g = mapa.get(p.id);

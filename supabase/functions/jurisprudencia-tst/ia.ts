@@ -35,3 +35,9 @@ export const SCHEMA_RESPOSTA = {
     pendencias: arr, divergencias: arr, ressalvas: arr,
   },
 };
+
+/** Ordena do julgamento mais recente para o mais antigo (sem data vai ao fim). */
+export function ordenarMaisRecentes<T>(lista: T[], data: (x: T) => unknown): T[] {
+  const t = (x: T) => { const v = data(x); const n = v ? new Date(String(v)).getTime() : NaN; return isNaN(n) ? -Infinity : n; };
+  return [...lista].sort((a, b) => t(b) - t(a));
+}

@@ -21,7 +21,7 @@ const ETAPAS = ["Planejando a busca", "Consultando o TST", "Lendo os acórdãos"
 export function ConsultaIaTst({ orgaos, onAbrir, onVincular }: { orgaos: Orgao[]; onAbrir: (d: DecisaoTst) => void; onVincular: (d: DecisaoTst) => void }) {
   const qc = useQueryClient();
   const [pergunta, setPergunta] = useState("");
-  const [orgaosSel, setOrgaosSel] = useState<Orgao[]>([]);
+  const [orgaosSel, setOrgaosSel] = useState<Orgao[]>([{ codigo: 53, descricao: "Subseção I Especializada em Dissídios Individuais" } as Orgao]);
   const [ini, setIni] = useState(""); const [fim, setFim] = useState("");
   const [carregando, setCarregando] = useState(false);
   const [etapa, setEtapa] = useState(0);
@@ -119,15 +119,17 @@ function Parecer({ c, onAbrir, onVincular }: { c: Consulta; onAbrir: (d: Decisao
     <Card><CardContent className="p-4 space-y-2">
       <p className="text-sm text-muted-foreground">Pergunta: <span className="text-foreground font-medium">{c.pergunta}</span></p>
       {!r ? <p className="text-sm">{c.aviso || "Sem resposta."}</p> : <>
-        <p className="text-sm whitespace-pre-line">{r.resumo}</p>
+        <div className="rounded-md border-l-4 border-primary bg-primary/5 p-3"><h3 className="font-semibold mb-1">Resposta</h3><p className="text-sm whitespace-pre-line leading-relaxed">{r.resumo}</p></div>
         <Lista titulo="A tese" itens={r.tese} />
-        {r.precedentes.length > 0 && <div><h3 className="font-semibold mt-3 mb-1">Precedentes encontrados</h3>
-          <div className="space-y-2">{r.precedentes.map((p) => {
+        {r.precedentes.length > 0 && <div><h3 className="font-semibold mt-3 mb-1">Principais acórdãos (mais recentes primeiro)</h3>
+          <div className="space-y-2">{r.precedentes.map((p, i) => {
             const d = c.precedentes.find((x) => x.id === p.id);
             return (
               <div key={p.id} className="rounded border p-2 text-sm">
                 <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-semibold text-primary">{i + 1}.</span>
                   <span className="font-medium">{p.numero || d?.numero_formatado}</span>
+                  {i === 0 && <Badge>Mais recente</Badge>}
                   {p.orgao && <Badge variant="secondary">{p.orgao}</Badge>}
                   {p.resultado && <Badge variant="outline">{p.resultado}</Badge>}
                 </div>

@@ -5,3 +5,9 @@ Deno.test("descarta precedentes que não vieram da busca e repetidos", () => {
   const r: RespostaIa = { resumo: "", tese: [], precedentes: [p("a"), p("x"), p("a"), p("b")], citados_nos_votos: [], pendencias: [], divergencias: [], ressalvas: [] };
   assertEquals(filtrarCitacoes(r, new Set(["a", "b"])).precedentes.map((x) => x.id), ["a", "b"]);
 });
+
+import { ordenarMaisRecentes } from "./ia.ts";
+Deno.test("ordena do mais recente", () => {
+  const r = ordenarMaisRecentes([{ d: "2020-01-01" }, { d: null }, { d: "2025-05-01" }], (x) => x.d);
+  if (r.map((x) => x.d).join() !== "2025-05-01,2020-01-01,") throw new Error(JSON.stringify(r));
+});
