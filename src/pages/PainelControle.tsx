@@ -1855,6 +1855,17 @@ export default function PainelControle() {
           const cNome = new Map<string, string>((cs || []).map((c: any) => [String(c.id), c.nome ?? ""]));
           (ps || []).forEach((p: any) => procInfo.set(String(p.id), { numero: p.numero ?? "", ativo: p.polo_ativo ?? "", passivo: p.polo_passivo ?? "", cliente: cNome.get(String(p.cliente_id)) ?? "" }));
         }
+        // Sem filtro de pessoas a conferência não traz os vínculos: busca responsáveis/envolvidos dos incluídos.
+        const idsSemVinc = incluir.filter((t) => t.responsaveis.length === 0 && t.envolvidos.length === 0).map((t) => t.chave.replace(/^t:/, ""));
+        if (idsSemVinc.length > 0) {
+          const [rs, es] = await Promise.all([
+            inChunks((l: string[]) => supabase.from("tarefa_responsaveis").select("tarefa_id, usuario_id").in("tarefa_id", l), idsSemVinc),
+            inChunks((l: string[]) => supabase.from("tarefa_envolvidos").select("tarefa_id, usuario_id").in("tarefa_id", l), idsSemVinc),
+          ]);
+          const porItem = new Map(incluir.map((t) => [t.chave, t]));
+          (rs || []).forEach((r: any) => r?.usuario_id && porItem.get(`t:${r.tarefa_id}`)?.responsaveis.push(String(r.usuario_id)));
+          (es || []).forEach((r: any) => r?.usuario_id && porItem.get(`t:${r.tarefa_id}`)?.envolvidos.push(String(r.usuario_id)));
+        }
         // Pessoas de outras coordenações não estão na lista do Painel: busca os nomes.
         const nomeIncl = new Map<string, string>(nomeById);
         const idsSemNomeIncl = Array.from(new Set(incluir.flatMap((t) => [...t.responsaveis, ...t.envolvidos]))).filter((id) => !nomeIncl.has(id));

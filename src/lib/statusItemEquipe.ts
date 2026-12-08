@@ -1,5 +1,5 @@
 import { differenceInCalendarDays, isValid, parseISO } from "date-fns";
-import { isItemTratado } from "@/components/shared/TratadoCheck";
+import { isItemRiscado, isItemTratado } from "@/components/shared/TratadoCheck";
 
 /** Situações que a tela da Equipe permite filtrar. */
 export type StatusFiltro = "todos" | "pendentes" | "atrasadas" | "cumpridas" | "cancelados";
@@ -44,10 +44,17 @@ export function isItemCancelado(item: ItemComDatas): boolean {
   );
 }
 
+/** Já tratado por quem cuida: concluído, protocolado, baixado ou enviado para revisão — nunca conta como atrasado. */
+export function isItemResolvido(item: ItemComDatas): boolean {
+  const n = (v?: string | null) => (v ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
+  if ([item.status, item.situacao, item.status_tst].some((v) => ["revisao", "minutado_revisao", "em_revisao"].includes(n(v)))) return true;
+  return isItemRiscado(item);
+}
+
 /** Classifica o item: cancelado > cumprido > atrasado > pendente (mesma ordem do selo). */
 export function classificarStatus(item: ItemComDatas): StatusItem {
   if (isItemCancelado(item)) return "cancelado";
-  if (isItemTratado(item)) return "cumprida";
+  if (isItemResolvido(item)) return "cumprida";
   const d = getRefDate(item);
   if (d && differenceInCalendarDays(d, new Date()) < 0) return "atrasada";
   return "pendente";

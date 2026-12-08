@@ -41,6 +41,7 @@ import { cn } from "@/lib/utils";
 import { corKeyItem } from "@/lib/tipoItemAgenda";
 import {
   classificarStatus,
+  isItemResolvido,
   getRefDate,
   isItemCancelado,
   itemCorrespondeFiltro,
@@ -313,7 +314,7 @@ export function EquipeItensAgenda({
 
       if (userIds.size > 0) {
         const { data: profiles, error } = await supabase
-          .from("profiles")
+          .from("profiles_basic")
           .select("id, nome")
           .in("id", Array.from(userIds));
         if (error) throw error;
@@ -453,7 +454,7 @@ export function EquipeItensAgenda({
     const coord = (item as any).coordenacao_id ?? (item as any).processo?.coordenacao_id ?? null;
     const st = String((item as any).status ?? "");
     const d = getRefDate(item);
-    const emAberto = !isItemCancelado(item) && !isItemTratado(item);
+    const emAberto = !isItemCancelado(item) && !isItemResolvido(item);
     if (emAberto && d && differenceInCalendarDays(d, new Date()) < 0) {
       return <SituacaoBadge status="atrasado" coordenacaoId={coord} rotulo="Atrasado" />;
     }
@@ -461,7 +462,7 @@ export function EquipeItensAgenda({
   };
 
   const diasRestantes = (item: ItemAgendaUnificado) => {
-    if (isItemTratado(item) || isItemCancelado(item)) return null;
+    if (isItemResolvido(item) || isItemCancelado(item)) return null;
     const d = getRefDate(item);
     if (!d) return <span className="text-muted-foreground">-</span>;
     const dias = differenceInCalendarDays(d, new Date());
