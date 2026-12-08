@@ -2755,6 +2755,25 @@ export type Database = {
         }
         Relationships: []
       }
+      backup_vinculo_tarefas_obs_20261208: {
+        Row: {
+          feito_em: string | null
+          processo_id_novo: string | null
+          tarefa_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          feito_em?: string | null
+          processo_id_novo?: string | null
+          tarefa_id?: string | null
+        }
+        Update: {
+          feito_em?: string | null
+          processo_id_novo?: string | null
+          tarefa_id?: string | null
+        }
+        Relationships: []
+      }
       baixar_autos_jobs: {
         Row: {
           created_at: string
