@@ -370,6 +370,12 @@ export function PendenciasProcessoCard({
                   {t.descricao && (
                     <p className="text-muted-foreground line-clamp-1 mt-0.5">{t.descricao}</p>
                   )}
+                  {t.responsaveis_nomes && (
+                    <div className="flex items-start gap-1 text-muted-foreground">
+                      <User className="w-3 h-3 shrink-0 mt-0.5" />
+                      <span>Responsáveis: {t.responsaveis_nomes}</span>
+                    </div>
+                  )}
                   <ProcTag />
                 </div>
               );
@@ -429,10 +435,10 @@ export function PendenciasProcessoCard({
                       </Badge>
                     )}
                   </div>
-                  {t.responsavel_nome && (
-                    <div className="flex items-center gap-1 text-muted-foreground">
-                      <User className="w-3 h-3 shrink-0" />
-                      <span className="truncate">{t.responsavel_nome}</span>
+                  {(t.responsaveis_nomes || t.responsavel_nome) && (
+                    <div className="flex items-start gap-1 text-muted-foreground">
+                      <User className="w-3 h-3 shrink-0 mt-0.5" />
+                      <span>Responsáveis: {t.responsaveis_nomes || t.responsavel_nome}</span>
                     </div>
                   )}
                   {t.descricao && (

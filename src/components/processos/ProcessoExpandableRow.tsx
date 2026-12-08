@@ -1,3 +1,4 @@
+import { carregarResponsaveisTarefas } from "./carregarResponsaveisTarefas";
 import { sufixoHoraAudiencia } from "@/utils/date";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -241,7 +242,7 @@ export function ProcessoExpandableRow({
         .order("data_vencimento", { ascending: true, nullsFirst: false });
 
       if (error) throw error;
-      return data || [];
+      return carregarResponsaveisTarefas(data || []);
     },
   });
 
@@ -910,8 +911,8 @@ export function ProcessoExpandableRow({
                               Fatal: {formatDateSafe(tarefa.data_fatal)}
                             </span>
                           )}
-                          {tarefa.responsavel?.nome && (
-                            <span>• Resp.: {tarefa.responsavel.nome}</span>
+                          {tarefa.responsaveis_nomes && (
+                            <span>• Responsáveis: {tarefa.responsaveis_nomes}</span>
                           )}
                         </div>
                         {tarefa.descricao && (

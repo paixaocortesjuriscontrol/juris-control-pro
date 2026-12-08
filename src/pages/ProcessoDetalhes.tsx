@@ -1,4 +1,5 @@
 import { dataSegura } from "@/lib/dataSegura";
+import { carregarResponsaveisTarefas } from "@/components/processos/carregarResponsaveisTarefas";
 import { useAuth } from "@/contexts/AuthContext";
 import { WorkflowEtapasDoItem } from "@/components/workflows/WorkflowEtapasDoItem";
 import { useParams, useNavigate, useSearchParams, useLocation } from "react-router-dom";
@@ -405,7 +406,7 @@ export default function ProcessoDetalhes() {
       );
       // A ficha expande cada série uma única vez e aplica as baixas individuais.
       // Não devolver clones aqui: eles seriam expandidos novamente na lista.
-      return tarefasVisiveis;
+      return carregarResponsaveisTarefas(tarefasVisiveis);
     },
     enabled: !!id && !isNovo,
   });
@@ -1885,10 +1886,10 @@ export default function ProcessoDetalhes() {
                                   {formatDate(tarefa.data_vencimento)}
                                 </span>
                               )}
-                              {tarefa.responsavel?.nome && (
+                              {tarefa.responsaveis_nomes && (
                                 <span className="flex items-center gap-1">
                                   <User className="h-3 w-3" />
-                                  {tarefa.responsavel.nome}
+                                  Responsáveis: {tarefa.responsaveis_nomes}
                                 </span>
                               )}
                             </div>

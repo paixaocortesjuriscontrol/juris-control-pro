@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { carregarResponsaveisTarefas } from "./carregarResponsaveisTarefas";
 import { FichaTarefaProcesso } from "./FichaTarefaProcesso";
 import { invalidarItensAgenda } from "@/lib/invalidarItensAgenda";
 import { WorkflowEtapasDoItem } from "@/components/workflows/WorkflowEtapasDoItem";
@@ -191,9 +192,9 @@ function ProcessoItemRow({
         )}
 
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
-          {item.responsavel?.nome && (
+          {(it.responsaveis_nomes || item.responsavel?.nome) && (
             <span className="inline-flex items-center gap-1">
-              <User className="h-3 w-3" /> {item.responsavel.nome}
+              <User className="h-3 w-3 shrink-0" /> Responsáveis: {it.responsaveis_nomes || item.responsavel?.nome}
             </span>
           )}
           {(local || orgao) && (
@@ -309,7 +310,9 @@ export function ProcessoItensLateral({
 
       const { windowStart, windowEnd } = janelaRecorrenciaPadrao();
 
-      for (const t of ((tarefasRes.data as any[]) || [])) {
+      if (tarefasRes.error) throw tarefasRes.error;
+      const tarefasComResponsaveis = await carregarResponsaveisTarefas((tarefasRes.data as any[]) || []);
+      for (const t of tarefasComResponsaveis) {
         const base = {
           ...t,
           origem: "tarefa",
