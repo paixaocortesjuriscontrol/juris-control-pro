@@ -44,7 +44,20 @@ export function ItemCalendarioResponsabilidade({ item, onClose, onUpdate, onItem
   useEffect(() => setAba("atividade"), [item?.id]);
 
   const itemId = item?.id ? getItemRawId(String(item.id)) : "";
-  const processoId = item?.processo?.id ?? item?.processo_id ?? null;
+  const processoIdDireto = item?.processo?.id ?? item?.processo_id ?? null;
+  const numeroDoItem = item?.processo?.numero ?? item?.processo_numero ?? null;
+  // Item sem vínculo: localiza o processo pelo número (todos do escritório veem todos os processos).
+  const { data: processoIdPorNumero } = useQuery({
+    queryKey: ["minhas-responsabilidades", "processo-por-numero", numeroDoItem],
+    enabled: !processoIdDireto && String(numeroDoItem ?? "").replace(/\D/g, "").length === 20,
+    staleTime: 300_000,
+    queryFn: async () => {
+      const { data, error } = await (supabase as any).rpc("find_processo_by_digits", { _numero: numeroDoItem });
+      if (error) throw error;
+      return (Array.isArray(data) ? data[0]?.id : data?.id) ?? null;
+    },
+  });
+  const processoId = processoIdDireto ?? processoIdPorNumero ?? null;
   const { totalPublicacoes, totalEtapasWorkflow, totalDocumentos } = useContagensFichaResponsabilidade({
     itemId,
     processoId,
