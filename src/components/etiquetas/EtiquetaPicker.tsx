@@ -68,7 +68,7 @@ interface Props {
  */
 export function EtiquetaPicker({
   entidade,
-  entidadeId,
+  entidadeId: entidadeIdBruto,
   coordenacaoId,
   readOnly,
   compact,
@@ -78,6 +78,8 @@ export function EtiquetaPicker({
   onSelecaoLocalChange,
   processoId,
 }: Props) {
+  // Itens da agenda chegam com prefixo ("audiencia-det-") e sufixo de recorrência ("::data"); a tabela guarda só o UUID.
+  const entidadeId = entidadeIdBruto ? String(entidadeIdBruto).replace(/^audiencia-det-/, "").split("::")[0] : entidadeIdBruto;
   const modoLocal = !entidadeId && !!onSelecaoLocalChange;
   const modulo = moduloDaEntidade(entidade);
   const { data: catalogo = [], isLoading } = useEtiquetas(coordenacaoId ?? undefined, modulo);
