@@ -1,3 +1,4 @@
+import { separarLinks } from "@/lib/separarLinks";
 import { buscarDossiesPorProcesso, digitosProcesso } from "@/lib/dossiesPorProcesso";
 import { useState, useEffect, useMemo } from "react";
 import { aliasesTribunalDjen } from "@/lib/filtroTribunalDjen";
@@ -2320,7 +2321,9 @@ const AnaliseDjenServidor = () => {
       paragraphs.push(new Paragraph({
         spacing: { after: 80, line: 276 },
         indent: { left: 180 },
-        children: [new TextRun({ text: line.trim(), size: docFontSize, font: docFont, color: "333333" })],
+        children: separarLinks(line.trim()).map((t) => t.url
+          ? new ExternalHyperlink({ link: t.url, children: [new TextRun({ text: t.texto, size: docFontSize, font: docFont, color: "1155CC", underline: { type: "single" } })] })
+          : new TextRun({ text: t.texto, size: docFontSize, font: docFont, color: "333333" })),
       }));
     });
 
