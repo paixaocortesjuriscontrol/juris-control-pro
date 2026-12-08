@@ -19,6 +19,7 @@ import {
   ShieldCheck, Eye, RefreshCw, PlusCircle, Pencil, Trash2, AlertTriangle, Lock,
 } from "lucide-react";
 import { useUserRole } from "@/hooks/useUserRole";
+import { useMenuPermissions } from "@/hooks/useMenuPermissions";
 import { cn } from "@/lib/utils";
 import { labelCampo, formatValor } from "@/lib/auditoriaCampos";
 import { formatValorAuditoria } from "@/lib/auditoriaReferencias";
@@ -95,8 +96,14 @@ const resumoAlteracao = (r: AuditRow): string => {
 };
 
 export function ProcessoAuditoriaTab({ processoId, processoNumero }: Props) {
-  const { role, loading: loadingRole } = useUserRole();
-  const podeVer = ["admin", "coordenador", "assistente_coordenador"].includes(role || "");
+  const { role, isAdminOrCoordinator, loading: loadingRoleBase } = useUserRole();
+  const { isMenuExplicitlyGranted, isLoading: permLoading } = useMenuPermissions();
+  // Mesma liberação da tela Auditoria: papel, cargo na coordenação ou permissão por membro/cargo.
+  const podeVer =
+    isAdminOrCoordinator ||
+    ["admin", "coordenador", "assistente_coordenador", "controladoria"].includes(role || "") ||
+    isMenuExplicitlyGranted("/auditoria-itens");
+  const loadingRole = loadingRoleBase || (!podeVer && permLoading);
 
   const [tipo, setTipo] = useState("todos");
   const [acao, setAcao] = useState("todos");
@@ -206,7 +213,7 @@ export function ProcessoAuditoriaTab({ processoId, processoNumero }: Props) {
           <Lock className="w-8 h-8 mx-auto text-muted-foreground" />
           <p className="text-sm font-medium">Acesso restrito</p>
           <p className="text-xs text-muted-foreground">
-            A auditoria do processo está disponível apenas para coordenadores e administradores.
+            A auditoria do processo está disponível para coordenadores, administradores e pessoas liberadas para a Auditoria.
           </p>
         </CardContent>
       </Card>
