@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useUserRole } from "@/hooks/useUserRole";
-import { menuPermitido, type RegraMenuCoordenacao, type VinculoCoordenacao } from "@/lib/permissoesMenuCoordenacao";
+import { menuPermitido, menuLiberadoExplicitamente, type RegraMenuCoordenacao, type VinculoCoordenacao } from "@/lib/permissoesMenuCoordenacao";
 
 /**
  * Permissões de menu: regra global do usuário, depois regras da coordenação
@@ -62,9 +62,13 @@ export function useMenuPermissions(userId?: string | null) {
     return menuPermitido(path, targetId ?? "", permissoes, vinculos, regras);
   };
 
+  const isMenuExplicitlyGranted = (path: string) =>
+    menuLiberadoExplicitamente(path, targetId ?? "", permissoes, vinculos, regras);
+
   return {
     permissoes,
     isMenuAllowed,
+    isMenuExplicitlyGranted,
     isLoading: query.isLoading || (proprio && (coordQuery.isLoading || loadingRole)),
     refetch: query.refetch,
   };

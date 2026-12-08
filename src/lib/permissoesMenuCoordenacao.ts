@@ -61,3 +61,25 @@ export const CARGOS_COORDENACAO = [
   { value: "assistente", label: "Assistente" },
   { value: "secretaria", label: "Secretária" },
 ];
+
+/**
+ * Liberação explícita (registro com permitido = true) do menu para o usuário:
+ * regra global, regra do membro ou do cargo. Usada para abrir telas restritas
+ * a admin/coordenador quando o coordenador liberou o acesso por membro ou cargo.
+ */
+export function menuLiberadoExplicitamente(
+  path: string,
+  userId: string,
+  global: Record<string, boolean>,
+  vinculos: VinculoCoordenacao[],
+  regras: RegraMenuCoordenacao[],
+): boolean {
+  if (global[path] !== undefined) return global[path] === true;
+  return vinculos.some((v) => {
+    const daCoord = regras.filter((r) => r.coordenacao_id === v.coordenacao_id && r.menu_path === path);
+    const membro = daCoord.find((r) => r.user_id === userId);
+    if (membro) return membro.permitido === true;
+    const cargo = daCoord.find((r) => r.cargo && normalizarCargo(r.cargo) === normalizarCargo(v.cargo));
+    return cargo?.permitido === true;
+  });
+}

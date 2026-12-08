@@ -28,3 +28,16 @@ test("cargo feminino ou com acento obedece a regra do cargo", () => {
   }
   assert.equal(menuPermitido("/workflow", "u", {}, [{ coordenacao_id: "A", cargo: "Estagiária" }], [r({ cargo: "estagiario" })]), false);
 });
+
+import { menuLiberadoExplicitamente as liberado } from "./permissoesMenuCoordenacao";
+const va = [{ coordenacao_id: "A", cargo: "controladoria" }];
+const ra = (p: Partial<RegraMenuCoordenacao>) => r({ menu_path: "/auditoria-itens", permitido: true, ...p });
+test("liberação explícita por membro abre mesmo com cargo bloqueado", () => {
+  assert.equal(liberado("/auditoria-itens", "u1", {}, va, [ra({ cargo: "controladoria", permitido: false }), ra({ user_id: "u1" })]), true);
+});
+test("sem registro não conta como liberação explícita", () => {
+  assert.equal(liberado("/auditoria-itens", "u1", {}, va, []), false);
+});
+test("membro bloqueado não é liberado", () => {
+  assert.equal(liberado("/auditoria-itens", "u1", {}, va, [ra({ user_id: "u1", permitido: false })]), false);
+});
