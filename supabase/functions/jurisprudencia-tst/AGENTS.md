@@ -1,0 +1,2 @@
+- The TST search API is unofficial, so the backend URL is read from jurisprudencia.tst.jus.br/config.json (1 h in memory, fixed fallback) to survive address changes.
+- Full text is fetched only on demand and cached 30 days in `jurisprudencia_tst_cache`, to keep load on the TST low; process links live in `processo_jurisprudencias` (RLS via can_access_processo).

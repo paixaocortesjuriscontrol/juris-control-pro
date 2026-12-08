@@ -1,4 +1,5 @@
 import { dataSegura } from "@/lib/dataSegura";
+import { ProcessoJurisprudenciasCard } from "@/components/jurisprudencia/ProcessoJurisprudenciasCard";
 import { carregarResponsaveisTarefas } from "@/components/processos/carregarResponsaveisTarefas";
 import { useAuth } from "@/contexts/AuthContext";
 import { WorkflowEtapasDoItem } from "@/components/workflows/WorkflowEtapasDoItem";
@@ -1920,6 +1921,7 @@ export default function ProcessoDetalhes() {
           documentos={documentosProcesso}
           refetchDocumentos={refetchDocumentos}
         />
+        <ProcessoJurisprudenciasCard processoId={id!} />
       </TabsContent>
 
       {/* Tab Contents - Publicações DJEN */}

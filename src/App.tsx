@@ -48,6 +48,7 @@ import DjenCadernos from "./pages/DjenCadernos";
 import MonitoracaoHub from "./pages/MonitoracaoHub";
 import MinhaCarteira from "./pages/MinhaCarteira";
 import AnaliseDjen from "./pages/AnaliseDjen";
+import JurisprudenciaTst from "./pages/JurisprudenciaTst";
 import CredenciaisPje from "./pages/CredenciaisPje";
 import AnaliseDjenServidor from "./pages/AnaliseDjenServidor";
 import ComparaDocsTst from "./pages/ComparaDocsTst";
@@ -206,6 +207,7 @@ function App() {
               <Route path="/importar-tarefas" element={<ProtectedRoute><ImportarTarefas /></ProtectedRoute>} />
               <Route path="/documentos" element={<ProtectedRoute><Documentos /></ProtectedRoute>} />
               <Route path="/analise-djen" element={<ProtectedRoute><AnaliseDjen /></ProtectedRoute>} />
+              <Route path="/jurisprudencia-tst" element={<ProtectedRoute><JurisprudenciaTst /></ProtectedRoute>} />
               <Route path="/credenciais-pje" element={<ProtectedRoute><CredenciaisPje /></ProtectedRoute>} />
               <Route path="/analise-djen-servidor" element={<AdminRoute><AnaliseDjenServidor /></AdminRoute>} />
               <Route path="/termos-djen" element={<ProtectedRoute><TermosDjen /></ProtectedRoute>} />

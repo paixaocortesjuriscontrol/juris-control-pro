@@ -225,3 +225,6 @@ verify_jwt = true
 
 [functions.djen-cadernos-baixar]
 verify_jwt = true
+
+[functions.jurisprudencia-tst]
+verify_jwt = true

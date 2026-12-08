@@ -7880,6 +7880,52 @@ export type Database = {
         }
         Relationships: []
       }
+      jurisprudencia_tst_cache: {
+        Row: {
+          buscado_em: string
+          dispositivo: string | null
+          dta_julgamento: string | null
+          dta_publicacao: string | null
+          ementa: string | null
+          id_tst: string
+          inteiro_teor_html: string | null
+          numero_digitos: string | null
+          numero_formatado: string | null
+          orgao_judicante: string | null
+          relator: string | null
+          tipo: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          buscado_em?: string
+          dispositivo?: string | null
+          dta_julgamento?: string | null
+          dta_publicacao?: string | null
+          ementa?: string | null
+          id_tst: string
+          inteiro_teor_html?: string | null
+          numero_digitos?: string | null
+          numero_formatado?: string | null
+          orgao_judicante?: string | null
+          relator?: string | null
+          tipo?: string | null
+        }
+        Update: {
+          buscado_em?: string
+          dispositivo?: string | null
+          dta_julgamento?: string | null
+          dta_publicacao?: string | null
+          ementa?: string | null
+          id_tst?: string
+          inteiro_teor_html?: string | null
+          numero_digitos?: string | null
+          numero_formatado?: string | null
+          orgao_judicante?: string | null
+          relator?: string | null
+          tipo?: string | null
+        }
+        Relationships: []
+      }
       kurier_credenciais: {
         Row: {
           ativo: boolean
@@ -9847,6 +9893,60 @@ export type Database = {
           token?: string
         }
         Relationships: []
+      }
+      processo_jurisprudencias: {
+        Row: {
+          created_at: string
+          criado_por: string
+          dta_julgamento: string | null
+          dta_publicacao: string | null
+          ementa: string | null
+          id: string
+          id_tst: string
+          numero_formatado: string | null
+          observacao: string | null
+          orgao_judicante: string | null
+          processo_id: string
+          relator: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          criado_por?: string
+          dta_julgamento?: string | null
+          dta_publicacao?: string | null
+          ementa?: string | null
+          id?: string
+          id_tst: string
+          numero_formatado?: string | null
+          observacao?: string | null
+          orgao_judicante?: string | null
+          processo_id: string
+          relator?: string | null
+        }
+        Update: {
+          created_at?: string
+          criado_por?: string
+          dta_julgamento?: string | null
+          dta_publicacao?: string | null
+          ementa?: string | null
+          id?: string
+          id_tst?: string
+          numero_formatado?: string | null
+          observacao?: string | null
+          orgao_judicante?: string | null
+          processo_id?: string
+          relator?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "processo_jurisprudencias_processo_id_fkey"
+            columns: ["processo_id"]
+            isOneToOne: false
+            referencedRelation: "processos"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       processo_tags_catalogo: {
         Row: {

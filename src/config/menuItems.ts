@@ -1,4 +1,5 @@
 import {
+  Landmark,
   Trophy,
   LayoutDashboard,
   Scale,
@@ -50,6 +51,7 @@ export const menuItemsPublicos: MenuItem[] = [
   { icon: Radar, label: "Monitoramento", path: "/monitoramento", highlight: true },
   { icon: Scale, label: "Processos e Casos", path: "/processos", highlight: true },
   { icon: Newspaper, label: "Análise DJEN", path: "/analise-djen", highlight: true },
+  { icon: Landmark, label: "Jurisprudência TST", path: "/jurisprudencia-tst" },
   { icon: ClipboardList, label: "Modelos de checklist", path: "/modelos-checklist" },
   { icon: BookMarked, label: "Modelos de tarefas", path: "/modelos-tarefa" },
   { icon: BookOpen, label: "Assuntos", path: "/assuntos", adminOrCoordOnly: true },
