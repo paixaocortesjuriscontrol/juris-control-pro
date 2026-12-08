@@ -30,6 +30,29 @@ const STATUS_CONCLUIDO = new Set([
   "concluido_sem_sucesso",
 ]);
 
+/**
+ * Situações que encerram a obrigação do item: tratadas, concluídas ou enviadas
+ * para revisão. Igual a `isItemResolvido` (Painel, visão Equipe) — um item já
+ * tratado por quem cuida nunca conta como prazo perdido.
+ */
+const STATUS_RESOLVIDO = new Set([
+  ...STATUS_CONCLUIDO,
+  "cumprida",
+  "concluida",
+  "tratada",
+  "protocolada",
+  "baixada",
+  "pago",
+  "paga",
+  "finalizado",
+  "finalizada",
+  "conferido",
+  "conferida",
+  "revisao",
+  "minutado_revisao",
+  "em_revisao",
+]);
+
 /** Origens de importação — itens importados não contam como prazo perdido. */
 const ORIGENS_IMPORTACAO = new Set([
   "astrea",
@@ -87,6 +110,18 @@ export function itemConcluido(item: any): boolean {
   return STATUS_CONCLUIDO.has(norm(item?.status));
 }
 
+/**
+ * Item já tratado por quem cuida: concluído, protocolado, baixado, enviado para
+ * revisão ou cancelado — ou com data de cumprimento registrada. Nunca é prazo
+ * perdido (mesma regra da visão Equipe do Painel).
+ */
+export function itemResolvido(item: any): boolean {
+  const st = norm(item?.status);
+  if (st.startsWith("cancelad")) return true;
+  if (STATUS_RESOLVIDO.has(st)) return true;
+  return !!(item?.data_cumprimento || item?.concluido_em || item?.tratado_em || item?.prazo_fatal_conferido);
+}
+
 export function dataConclusaoItem(item: any): string {
   return dia(item?.ranking_data_conclusao) || dia(item?.data_cumprimento) || dia(item?.concluido_em) || "";
 }
@@ -105,7 +140,6 @@ export function passaMetricaRanking(
   const prazo = prazoDoItem(item);
   const concluido = itemConcluido(item);
   const concl = dataConclusaoItem(item);
-  const cancelado = norm(item?.status).startsWith("cancelad");
 
   if (metrica === "criados") {
     const criado = dia(item?.created_at);
@@ -120,11 +154,10 @@ export function passaMetricaRanking(
 
   if (metrica === "perdidos") {
     if (!dentro(prazo)) return false;
-    if (cancelado) return false;
+    // Já tratado (revisão, protocolado, baixado, concluído) ou cancelado não é prazo perdido.
+    if (itemResolvido(item)) return false;
     // Itens vindos de importações não são contados como prazo perdido.
     if (itemImportado(item)) return false;
-    // Concluído (mesmo com atraso) NÃO é prazo perdido — conta em "Atraso".
-    if (concluido) return false;
     return prazo < hojeStr;
   }
   return true;

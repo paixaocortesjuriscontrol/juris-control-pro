@@ -3477,8 +3477,9 @@ export default function PainelControle() {
               <div className="mx-4 mt-2 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs space-y-2">
                 <p className="text-muted-foreground">
                   Regra: conta como <strong>prazo perdido</strong> apenas o item cujo prazo (data fatal, vencimento ou
-                  prevista) venceu e continua <strong>em aberto</strong>. Itens concluídos após o prazo entram em
-                  "Atraso", e itens vindos de importações não são contabilizados.
+                  prevista) venceu e continua <strong>em aberto</strong>. Itens enviados para <strong>revisão</strong>,
+                  protocolados, baixados, concluídos ou cancelados já foram tratados e não contam; itens concluídos
+                  após o prazo entram em "Atraso", e itens vindos de importações não são contabilizados.
                 </p>
                 {itensListaEquipe.length === 0 ? (
                   <p className="font-medium text-emerald-700 dark:text-emerald-300">
