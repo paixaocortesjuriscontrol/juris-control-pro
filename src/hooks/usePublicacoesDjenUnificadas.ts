@@ -1,3 +1,4 @@
+import { colunaOrdemDjen, normalizarOrdemDjen, ordenarPublicacoesDjen } from "@/lib/ordemPublicacoesDjen";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -944,7 +945,8 @@ export function usePublicacoesDjenUnificadas(filtros: FiltrosUnificados = {}) {
             coordenacao:coordenacoes(id, nome)
           )
           `)
-          .order('created_at', { ascending: false });
+          .order(colunaOrdemDjen(normalizarOrdemDjen(filtros.ordem)).coluna, { ascending: colunaOrdemDjen(normalizarOrdemDjen(filtros.ordem)).asc, nullsFirst: false })
+          .order('id', { ascending: true });
 
         if (filtros.tipoOrigem !== 'djet-pautas') {
           queryTermos = aplicarFiltroDataCapturaBrt(queryTermos, dataInicioFiltro, dataFimFiltro);
@@ -1308,9 +1310,7 @@ export function usePublicacoesDjenUnificadas(filtros: FiltrosUnificados = {}) {
       }
 
       // Ordenar por data de criação (mais recentes primeiro) + merge per-user leituras
-      const sorted = deduped.sort((a, b) =>
-        new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-      );
+      const sorted = ordenarPublicacoesDjen(deduped, normalizarOrdemDjen(filtros.ordem));
       const finalRowsFallback = await mergeWithLeituras(user!.id, sorted, readStatus);
       // lastChunkSize: tamanho do maior bloco bruto carregado (heurística para hasNextPage)
       const lastChunkSize = Math.max(
