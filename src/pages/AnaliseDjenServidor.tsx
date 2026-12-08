@@ -1,3 +1,4 @@
+import { buscarDossiesPorProcesso, digitosProcesso } from "@/lib/dossiesPorProcesso";
 import { useState, useEffect, useMemo } from "react";
 import { aliasesTribunalDjen } from "@/lib/filtroTribunalDjen";
 import { Document, Packer, Paragraph, TextRun, HeadingLevel, AlignmentType, BorderStyle, ShadingType, Tab, TabStopType, TabStopPosition, PageBreak, ExternalHyperlink } from "docx";
@@ -3042,6 +3043,7 @@ const AnaliseDjenServidor = () => {
       toast.loading(`Gerando documentos... (Temas IRR: ${pubsTemasIrr.length}, Pauta: ${pubsPauta.length}, CEJUSC: ${pubsCejusc.length}, Distrib: ${pubsDistribuicoes.length}, Intimações: ${pubsIntimacoes.length}, Prazos: ${pubsPrazos.length})`, { id: toastId });
       const dataStr = format(new Date(), "dd.MM.yy");
       const comentariosMap = await fetchComentariosMap(allPublicacoes.map(p => p.id));
+      const dossiesMap = await buscarDossiesPorProcesso(allPublicacoes.map(p => p.processo_numero));
       const buildTSTDocChildren = (pubs: PubComClass[], titulo: string, modo: "integral" | "resumo"): Paragraph[] => {
         const ch: Paragraph[] = [...buildDocHeader(titulo, pubs.length)];
         pubs.forEach((item, idx) => {
@@ -3049,6 +3051,8 @@ const AnaliseDjenServidor = () => {
           const procNumMasked = pub.processo_numero ? formatProcessoNumero(pub.processo_numero) : "N/A";
           ch.push(new Paragraph({ alignment: AlignmentType.LEFT, spacing: { before: idx > 0 ? 360 : 120, after: 120 }, shading: { type: ShadingType.SOLID, color: mediumBlue, fill: mediumBlue }, children: [new TextRun({ text: `  COMUNICAÇÃO PJE #${sanitizeForXml(procNumMasked)}`, bold: true, size: 24, color: "FFFFFF", font: docFont })] }));
           const ml = [["Processo", sanitizeForXml(procNumMasked)], ["Órgão", sanitizeForXml(pub.orgao || pub.tribunal || "N/A")], ["Data de disponibilização", pub.data_disponibilizacao ? formatDateOnlyFull(pub.data_disponibilizacao) : "N/A"], ["Tipo de Comunicação", sanitizeForXml(pub.tipo_comunicacao || "Intimação")], ["Meio", "Diário de Justiça Eletrônico Nacional"]];
+          const dossies = dossiesMap.get(digitosProcesso(pub.processo_numero));
+          if (dossies?.length) ml.splice(1, 0, ["Dossiê", sanitizeForXml(dossies.join(" / "))]);
           ml.forEach(([l, v]) => { ch.push(new Paragraph({ spacing: { after: 40 }, children: [new TextRun({ text: `${l}: `, bold: true, size: docFontSize, font: docFont, color: "333333" }), new TextRun({ text: v as string, size: docFontSize, font: docFont, color: "555555" })] })); });
           if (pub.processo_numero) {
             const procNum = pub.processo_numero.replace(/\D/g, '');
@@ -3076,7 +3080,7 @@ const AnaliseDjenServidor = () => {
       if (pubsTemasIrr.length > 0) { await dl(mkDoc(buildTSTDocChildren(pubsTemasIrr, `Temas IRR - ${dataStr}`, "integral")), `JURISCONTROL_TEMAS_IRR_${dataStr}.docx`); dg++; }
       if (pubsPauta.length > 0) { await dl(mkDoc(buildTSTDocChildren(pubsPauta, `Pauta de Julgamento - ${dataStr}`, "integral")), `JURISCONTROL_PAUTA_${dataStr}.docx`); dg++; }
       if (pubsCejusc.length > 0) { await dl(mkDoc(buildTSTDocChildren(pubsCejusc, `CEJUSC - ${dataStr}`, "integral")), `JURISCONTROL_CEJUSC_${dataStr}.docx`); dg++; }
-      if (pubsDistribuicoes.length > 0) { await dl(mkDoc(buildTSTDocChildren(pubsDistribuicoes, `Lista de Distribuição - ${dataStr}`, "resumo")), `JURISCONTROL_DISTRIBUICOES_${dataStr}.docx`); dg++; }
+      if (pubsDistribuicoes.length > 0) { await dl(mkDoc(buildTSTDocChildren(pubsDistribuicoes, `Lista de Distribuição - ${dataStr}`, "integral")), `JURISCONTROL_DISTRIBUICOES_${dataStr}.docx`); dg++; }
       if (pubsIntimacoes.length > 0) { await dl(mkDoc(buildTSTDocChildren(pubsIntimacoes, `Intimações - ${dataStr}`, "integral")), `JURISCONTROL_INTIMACOES_${dataStr}.docx`); dg++; }
       if (pubsPrazos.length > 0) { await dl(mkDoc(buildTSTDocChildren(pubsPrazos, `Prazos Gerais - ${dataStr}`, "resumo")), `JURISCONTROL_PRAZOS_${dataStr}.docx`); dg++; }
       toast.success(`${dg} documento(s) gerado(s)! (Temas IRR: ${pubsTemasIrr.length}, Pauta: ${pubsPauta.length}, CEJUSC: ${pubsCejusc.length}, Distrib: ${pubsDistribuicoes.length}, Intimações: ${pubsIntimacoes.length}, Prazos: ${pubsPrazos.length})`, { id: toastId });
