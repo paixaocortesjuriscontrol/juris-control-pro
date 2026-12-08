@@ -1,5 +1,5 @@
 import { separarLinks } from "@/lib/separarLinks";
-import { buscarDossiesPorProcesso, digitosProcesso } from "@/lib/dossiesPorProcesso";
+import { buscarDossiesPorProcesso, digitosProcesso, dossieDeProcesso } from "@/lib/dossiesPorProcesso";
 import { OPCOES_ORDEM_DJEN, normalizarOrdemDjen, type OrdemPublicacoesDjen } from "@/lib/ordemPublicacoesDjen";
 import { useState, useEffect, useMemo } from "react";
 import { aliasesTribunalDjen, correspondeTribunalDjen } from "@/lib/filtroTribunalDjen";
@@ -1581,6 +1581,7 @@ const AnaliseDjen = () => {
     }
     try {
       const comentariosMap = await fetchComentariosMap(allPublicacoes.map(p => p.id));
+      const dossiesMap = await buscarDossiesPorProcesso(allPublicacoes.map(p => p.processo_numero));
       const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
       const pageW = doc.internal.pageSize.getWidth();
       const mL = 15;
@@ -1638,6 +1639,8 @@ const AnaliseDjen = () => {
           yLeft += 1.5;
         };
 
+        const dossiePdf = dossieDeProcesso(dossiesMap, pub.processo_numero);
+        if (dossiePdf) printMeta("Dossiê", dossiePdf);
         if (pub.tribunal) printMeta("Órgão", pub.tribunal);
         if (pub.orgao && pub.orgao !== pub.tribunal) printMeta("Turma", shortenTurma(pub.orgao));
         if (pub.data_disponibilizacao) printMeta("Data de disponibilização", formatDateOnlyFull(pub.data_disponibilizacao));
@@ -2370,7 +2373,7 @@ const AnaliseDjen = () => {
   };
 
   /** Cria bloco de metadados estilizado para cada publicação */
-  const buildPubMetadata = (pub: any, idx: number, orgaoExtra?: string | null): Paragraph[] => {
+  const buildPubMetadata = (pub: any, idx: number, orgaoExtra?: string | null, dossiesMap?: Map<string, string[]> | null): Paragraph[] => {
     const paragraphs: Paragraph[] = [];
 
     paragraphs.push(new Paragraph({
@@ -2382,6 +2385,17 @@ const AnaliseDjen = () => {
         new TextRun({ text: `PROCESSO ${formatProcessoNumero(pub.processo_numero)}`, bold: true, size: 24, color: "FFFFFF", font: docFont }),
       ],
     }));
+
+    const dossie = dossieDeProcesso(dossiesMap, pub.processo_numero);
+    if (dossie) {
+      paragraphs.push(new Paragraph({
+        spacing: { after: 60 },
+        children: [
+          new TextRun({ text: "Dossiê: ", bold: true, size: docFontSize, font: docFont, color: "333333" }),
+          new TextRun({ text: sanitizeForXml(dossie), size: docFontSize, font: docFont, color: "555555" }),
+        ],
+      }));
+    }
 
     const metaItems: TextRun[] = [];
     const turmaRaw = orgaoExtra || (pub.orgao && pub.orgao !== pub.tribunal ? pub.orgao : null);
@@ -2544,8 +2558,9 @@ const AnaliseDjen = () => {
       const children: Paragraph[] = [...buildDocHeader(`Relatório de Publicações ${origemLabel}`, allPublicacoes.length)];
 
       const comentariosMap = await fetchComentariosMap(allPublicacoes.map(p => p.id));
+      const dossiesMap = await buscarDossiesPorProcesso(allPublicacoes.map(p => p.processo_numero));
       allPublicacoes.forEach((pub, idx) => {
-        children.push(...buildPubMetadata(pub, idx));
+        children.push(...buildPubMetadata(pub, idx, null, dossiesMap));
         children.push(...buildPartesAdvogados(pub));
         children.push(...buildConteudoParagraphs(pub.conteudo || "Sem conteúdo", "CONTEÚDO INTEGRAL"));
         children.push(...buildComentariosParagraphs(comentariosMap.get(pub.id)));
@@ -2592,6 +2607,7 @@ const AnaliseDjen = () => {
     const toastId = toast.loading("Gerando PDF Resumo sem IA...");
     try {
       const comentariosMap = await fetchComentariosMap(allPublicacoes.map(p => p.id));
+      const dossiesMap = await buscarDossiesPorProcesso(allPublicacoes.map(p => p.processo_numero));
       const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
       const pageW = doc.internal.pageSize.getWidth();
       const mL = 15;
@@ -2646,6 +2662,8 @@ const AnaliseDjen = () => {
         };
 
         addRow("Processo", formatProcessoNumero(pub.processo_numero) || "—");
+        const dossiePdf = dossieDeProcesso(dossiesMap, pub.processo_numero);
+        if (dossiePdf) addRow("Dossiê", dossiePdf);
         addRow("Órgão", pub.tribunal || pub.orgao || "—");
         if (pub.orgao && pub.orgao !== pub.tribunal) addRow("Turma", shortenTurma(pub.orgao));
         addRow("Data de disponibilização", pub.data_disponibilizacao ? formatDateOnlyFull(pub.data_disponibilizacao) : "—");
@@ -2796,6 +2814,7 @@ const AnaliseDjen = () => {
     );
     try {
       const comentariosMap = await fetchComentariosMap(allPublicacoes.map(p => p.id));
+      const dossiesMap = await buscarDossiesPorProcesso(allPublicacoes.map(p => p.processo_numero));
       const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
       const pageW = doc.internal.pageSize.getWidth();
       const mL = 15;
@@ -2850,6 +2869,8 @@ const AnaliseDjen = () => {
         };
 
         addRow("Processo", formatProcessoNumero(pub.processo_numero) || "—");
+        const dossiePdf = dossieDeProcesso(dossiesMap, pub.processo_numero);
+        if (dossiePdf) addRow("Dossiê", dossiePdf);
         addRow("Órgão", pub.tribunal || pub.orgao || "—");
         if (pub.orgao && pub.orgao !== pub.tribunal) addRow("Turma", shortenTurma(pub.orgao));
         addRow("Data de disponibilização", pub.data_disponibilizacao ? formatDateOnlyFull(pub.data_disponibilizacao) : "—");
@@ -2995,9 +3016,10 @@ const AnaliseDjen = () => {
       const origemLabel = isPautasDejt ? 'DEJT' : 'DJEN';
       const children: Paragraph[] = [...buildDocHeader(`Resumo sem IA de Publicações ${origemLabel}`, allPublicacoes.length)];
       const comentariosMap = await fetchComentariosMap(allPublicacoes.map(p => p.id));
+      const dossiesMap = await buscarDossiesPorProcesso(allPublicacoes.map(p => p.processo_numero));
 
       allPublicacoes.forEach((pub, idx) => {
-        children.push(...buildPubMetadata(pub, idx));
+        children.push(...buildPubMetadata(pub, idx, null, dossiesMap));
         children.push(...buildPartesAdvogados(pub));
         const ehPauta = isPautaDeJulgamento(pub.conteudo);
         const trecho = extractResumoSemIA(pub);
@@ -3096,9 +3118,10 @@ const AnaliseDjen = () => {
         allPublicacoes.length
       )];
       const comentariosMap = await fetchComentariosMap(allPublicacoes.map(p => p.id));
+      const dossiesMap = await buscarDossiesPorProcesso(allPublicacoes.map(p => p.processo_numero));
 
       allPublicacoes.forEach((pub, idx) => {
-        children.push(...buildPubMetadata(pub, idx));
+        children.push(...buildPubMetadata(pub, idx, null, dossiesMap));
         children.push(...buildPartesAdvogados(pub));
         const ehPauta = isPautaDeJulgamento(pub.conteudo);
         const trecho = extractResumoSemIA(pub);
@@ -3214,8 +3237,9 @@ const AnaliseDjen = () => {
       children.push(new Paragraph({ children: [new PageBreak()] }));
 
       const comentariosMap = await fetchComentariosMap(allPubs.map((x: any) => x.id));
+      const dossiesMap = await buscarDossiesPorProcesso(allPubs.map((x: any) => x.processo_numero));
       allPubs.forEach((pub: any, idx: number) => {
-        children.push(...buildPubMetadata(pub, idx));
+        children.push(...buildPubMetadata(pub, idx, null, dossiesMap));
         children.push(...buildPartesAdvogados(pub));
         const ehPauta = isPautaDeJulgamento(pub.conteudo);
         const trecho = extractResumoSemIA(pub);
@@ -3270,9 +3294,10 @@ const AnaliseDjen = () => {
       const origemLabel = isPautasDejt ? 'DEJT' : 'DJEN';
       const children: Paragraph[] = [...buildDocHeader(`Resumo (sem repetição) de Publicações ${origemLabel}`, allPublicacoes.length)];
       const comentariosMap = await fetchComentariosMap(allPublicacoes.map(p => p.id));
+      const dossiesMap = await buscarDossiesPorProcesso(allPublicacoes.map(p => p.processo_numero));
 
       allPublicacoes.forEach((pub, idx) => {
-        children.push(...buildPubMetadata(pub, idx));
+        children.push(...buildPubMetadata(pub, idx, null, dossiesMap));
         children.push(...buildPartesAdvogados(pub));
         const ehPauta = isPautaDeJulgamento(pub.conteudo);
         const trecho = extractResumoSemIA(pub);
@@ -3374,6 +3399,7 @@ const AnaliseDjen = () => {
         import("xlsx"),
         fetchComentariosMap(pubs.map((p) => p.id)),
       ]);
+      const dossiesMap = await buscarDossiesPorProcesso(pubs.map((p) => p.processo_numero));
 
       const fmtData = (v?: string | null) => {
         if (!v) return "";
@@ -3429,6 +3455,7 @@ const AnaliseDjen = () => {
           "Data publicação": fmtData(pub.data_publicacao),
           "Data disponibilização": fmtData(pub.data_disponibilizacao),
           "Nº do processo": cap(pub.processo_numero || ""),
+          "Dossiê": cap(dossieDeProcesso(dossiesMap, pub.processo_numero) || ""),
           Tribunal: cap(pub.tribunal || ""),
           "Órgão / Vara": cap(pub.orgao || ""),
           "Tipo de comunicação": cap(pub.tipo_comunicacao || ""),
@@ -3448,7 +3475,7 @@ const AnaliseDjen = () => {
 
       const ws = XLSX.utils.json_to_sheet(linhas);
       ws["!cols"] = [
-        { wch: 5 }, { wch: 14 }, { wch: 18 }, { wch: 26 }, { wch: 12 },
+        { wch: 5 }, { wch: 14 }, { wch: 18 }, { wch: 26 }, { wch: 22 }, { wch: 12 },
         { wch: 30 }, { wch: 24 }, { wch: 12 }, { wch: 34 }, { wch: 34 },
         { wch: 34 }, { wch: 28 }, { wch: 16 }, { wch: 22 }, { wch: 8 },
         { wch: 40 }, { wch: 120 },
@@ -3479,14 +3506,16 @@ const AnaliseDjen = () => {
     setGerandoClipping(true);
     const toastId = toast.loading(`Gerando Clipping de prazos (${pubs.length})...`);
     try {
-      const [{ gerarClippingPrazosExcel }, comentariosMap] = await Promise.all([
+      const [{ gerarClippingPrazosExcel }, comentariosMap, dossiesMap] = await Promise.all([
         import("@/lib/clippingPrazosExcel"),
         fetchComentariosMap(pubs.map((p) => p.id)),
+        buscarDossiesPorProcesso(pubs.map((p) => p.processo_numero)),
       ]);
       await gerarClippingPrazosExcel(
         pubs as any,
         comentariosMap,
         `CLIPPING_CONTROLE_PRAZOS_${format(new Date(), "yyyy-MM-dd_HHmm")}.xlsx`,
+        dossiesMap,
       );
       toast.success(`Clipping gerado: ${pubs.length} publicação(ões)`, { id: toastId });
     } catch (e: any) {

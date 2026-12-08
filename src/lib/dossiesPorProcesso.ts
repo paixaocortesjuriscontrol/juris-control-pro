@@ -1,7 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 
 import { agruparDossies, digitosProcesso } from "./agruparDossies";
-export { digitosProcesso };
+export { digitosProcesso, dossieDeProcesso } from "./agruparDossies";
 
 const mascararCnj = (d: string) =>
   d.length === 20 ? `${d.slice(0, 7)}-${d.slice(7, 9)}.${d.slice(9, 13)}.${d.slice(13, 14)}.${d.slice(14, 16)}.${d.slice(16)}` : d;

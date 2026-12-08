@@ -13,3 +13,13 @@ export function agruparDossies(linhas: { processo: string | null; dossie: string
   }
   return destino;
 }
+
+/** Texto com os dossiês de um processo (ou null quando não há dossiê conhecido). */
+export function dossieDeProcesso(
+  mapa: Map<string, string[]> | null | undefined,
+  numero: string | null | undefined,
+): string | null {
+  if (!mapa) return null;
+  const lista = mapa.get(digitosProcesso(numero));
+  return lista && lista.length > 0 ? lista.join(" / ") : null;
+}

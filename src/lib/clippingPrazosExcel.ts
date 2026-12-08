@@ -124,7 +124,15 @@ export async function gerarClippingPrazosExcel(
   pubs: ClippingPub[],
   comentariosPorPub: Map<string, Array<{ autor: string; comentario: string; created_at: string }>>,
   filename: string,
+  dossiesPorProcesso?: Map<string, string[]>,
 ) {
+  /** Dossiê (Distribuição TST / Pautas TST) de cada publicação, quando houver. */
+  const dossieTexto = (pub: ClippingPub): string => {
+    const chave = String(pub.processo_numero || "").replace(/\D/g, "");
+    const lista = chave ? dossiesPorProcesso?.get(chave) : undefined;
+    return lista && lista.length > 0 ? lista.join(" / ") : "";
+  };
+
   const wb = new ExcelJS.Workbook();
   wb.creator = "Juris Control — Paixão Côrtes Advogados";
   wb.created = new Date();
@@ -135,8 +143,9 @@ export async function gerarClippingPrazosExcel(
     "PUBLICAÇÃO", "PROCESSO", "RECLAMANTE", "PROVIDÊNCIA", "PRAZO\n(DIAS)",
     "PRAZO FATAL", "STATUS ATUAL", "CLIENTE/\nPOPULAÇÃO", "UF",
     "RESPONSÁVEL", "OBSERVAÇÃO", "DEP. RECURSAL OU JUDICIAL", "CUSTAS",
+    "DOSSIÊ",
   ];
-  const widths = [10, 25, 29, 31, 8, 11, 13, 16, 5, 17, 25, 14, 15];
+  const widths = [10, 25, 29, 31, 8, 11, 13, 16, 5, 17, 25, 14, 15, 22];
   widths.forEach((width, i) => { ws.getColumn(i + 1).width = width; });
   [13.5, 25, 25, 8, 20, 34].forEach((height, i) => { ws.getRow(i + 1).height = height; });
 
@@ -162,7 +171,7 @@ export async function gerarClippingPrazosExcel(
     cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: AMARELO_CLARO } };
   });
 
-  ws.mergeCells("A5:M5");
+  ws.mergeCells("A5:N5");
   ws.getCell("A5").value = "CLIPPING - CONTROLE DE PRAZOS";
   ws.getCell("A5").font = { name: FONTE, size: TAM, bold: true, color: { argb: BRANCO } };
   ws.getCell("A5").fill = { type: "pattern", pattern: "solid", fgColor: { argb: VINHO } };
@@ -200,6 +209,7 @@ export async function gerarClippingPrazosExcel(
       cap(observacao),
       null,
       null,
+      cap(dossieTexto(pub)),
     ];
     row.eachCell({ includeEmpty: true }, (cell, colNumber) => aplicarCelula(cell, colNumber === 7));
     row.getCell(1).numFmt = "dd/mm/yyyy";
@@ -220,11 +230,11 @@ export async function gerarClippingPrazosExcel(
       };
     }
   }
-  ws.autoFilter = { from: "A6", to: `M${Math.max(6, pubs.length + 6)}` };
+  ws.autoFilter = { from: "A6", to: `N${Math.max(6, pubs.length + 6)}` };
 
   const dados = wb.addWorksheet("DADOS", { views: [{ state: "frozen", ySplit: 1 }] });
   const dadosHeaders = [
-    "#", "Data publicação", "Data disponibilização", "Nº do processo", "Tribunal", "UF",
+    "#", "Data publicação", "Data disponibilização", "Nº do processo", "Dossiê", "Tribunal", "UF",
     "Órgão / Vara", "Tipo de comunicação", "Meio", "Polo ativo", "Polo passivo", "Advogados",
     "Monitoramento", "Tipo do monitoramento", "Coordenação", "Lida", "Comentários", "Conteúdo integral",
   ];
@@ -236,7 +246,7 @@ export async function gerarClippingPrazosExcel(
     cell.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
     cell.border = thinBorder;
   });
-  [5, 14, 18, 26, 12, 5, 30, 24, 12, 34, 34, 34, 28, 16, 22, 8, 40, 120]
+  [5, 14, 18, 26, 22, 12, 5, 30, 24, 12, 34, 34, 34, 28, 16, 22, 8, 40, 120]
     .forEach((width, i) => { dados.getColumn(i + 1).width = width; });
 
   pubs.forEach((pub, index) => {
@@ -250,6 +260,7 @@ export async function gerarClippingPrazosExcel(
       toDate(pub.data_publicacao),
       toDate(pub.data_disponibilizacao),
       cap(pub.processo_numero || ""),
+      cap(dossieTexto(pub)),
       cap(pub.tribunal || ""),
       ufDaPub(pub),
       cap(pub.orgao || ""),
@@ -274,7 +285,7 @@ export async function gerarClippingPrazosExcel(
     row.getCell(2).numFmt = "dd/mm/yyyy";
     row.getCell(3).numFmt = "dd/mm/yyyy";
   });
-  dados.autoFilter = { from: "A1", to: `R${Math.max(1, pubs.length + 1)}` };
+  dados.autoFilter = { from: "A1", to: `S${Math.max(1, pubs.length + 1)}` };
 
   await baixar(wb, filename);
 }
