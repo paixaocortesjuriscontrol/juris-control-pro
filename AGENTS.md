@@ -68,3 +68,4 @@
 - Process form lists all coordinations/members via `listar_coordenacoes_basico`/`listar_membros_basico` (names only), not wider RLS.
 
 - Active (or blank-situation) Distribuição TST rows link to `processos` by CNJ via trigger `trg_vincular_dados_benner_processo`; missing ones created in a fixed coordination, existing ones only fill empty fields; trigger-managed tag DISTRIBUICAO_TST (UI never edits).
+- Tasks without processo_id are linked by trigger `trg_vincular_tarefa_processo_texto` when observations/description hold a 20-digit CNJ matching exactly one process; Painel/Minhas Responsabilidades number search also matches item text via `itemCasaNumeroBusca`, because teams type the number in observations when the process is missing.

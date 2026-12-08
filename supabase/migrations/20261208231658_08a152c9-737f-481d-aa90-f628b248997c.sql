@@ -1,0 +1,1 @@
+REVOKE EXECUTE ON FUNCTION public.vincular_tarefa_processo_por_texto() FROM public, anon, authenticated;
