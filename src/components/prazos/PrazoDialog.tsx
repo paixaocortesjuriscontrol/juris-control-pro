@@ -879,7 +879,7 @@ export function PrazoDialog({
   const FormContent = (
     <form id="prazo-form-content" onSubmit={handleSubmitSeguro} className={embedded ? "flex flex-col" : "flex flex-col h-full"}>
       <div className={embedded ? "p-5 space-y-4" : "flex-1 overflow-y-auto p-5 space-y-4"}>
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className={embedded ? "flex flex-wrap items-center justify-between gap-3" : "sticky -top-5 z-20 -mx-5 -mt-5 flex flex-wrap items-center justify-between gap-3 border-b bg-background px-5 py-3"}>
           <h3 className="shrink-0 text-sm font-bold uppercase tracking-wide text-foreground">
             Prazo
           </h3>

@@ -1083,6 +1083,22 @@ export function TarefaAgendaPanel({
             </Button>
           )}
         </div>
+        {isEditing && (
+          <div className="flex gap-2">
+            <Button
+              size="sm"
+              className="flex-1"
+              onClick={() => handleSaveEdit()}
+              disabled={savingEdit || !editForm.titulo.trim()}
+            >
+              {savingEdit ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" />}
+              Salvar alterações
+            </Button>
+            <Button size="sm" variant="outline" onClick={handleCancelEdit} disabled={savingEdit}>
+              Cancelar
+            </Button>
+          </div>
+        )}
       </CardHeader>
 
       {/* ===== MODO EDIÇÃO INLINE ===== */}
