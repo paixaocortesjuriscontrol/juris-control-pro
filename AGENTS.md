@@ -51,7 +51,7 @@
 - `pautas_tst` normalization (relator format, clearing office-staff names from advogado_interno, parte_recorrente from the DJEN publication) lives in trigger `trg_pautas_tst_padrao`, so every import/auto-fill path obeys it.
 - Participant lists of tasks, events and hearings (tarefa_/evento_ responsaveis/envolvidos, audiencia_envolvidos) are saved via `sincronizarParticipantesTarefa` (insert new first, then remove only unchecked, surface errors); delete-all-then-insert lost people because the responsible-change trigger blocked re-inserts once the editor was removed.
 - `useUserRole` coordinator flags include `membros_coordenacao` cargo; `podeVerTodasCoordenacoes` stays global-role only.
-- Agenda RPCs use `_agenda_tarefas_visiveis` (DEFINER, RLS-equivalent); per-row RLS timed out.
+- Agenda RPCs use `_agenda_tarefas_visiveis` (DEFINER, RLS-equivalent).
 - Painel: extras await `agendaPronta`; agenda kept in IndexedDB per user, cleared on signOut.
 - Projuris duplicate checks pair TAR code with same coordination and process; each base restarts TAR numbering.
 - Process links: `processos_vinculos` (origin=principal), audited by trigger.
@@ -62,7 +62,7 @@
 - Agenda never builds items from `processos.data_fatal` (user rejected).
 - Processos search ignores the coordination filter (`coordenacaoDaBusca`); see src/components/processos/AGENTS.md.
 - Item dates: DB triggers `validar_datas_item`/`validar_fim_evento`; UI parses via `dataSegura` (one bad row must not empty a list).
-- `get_monitoramento_counts` checks scope per unread row via EXISTS (full scope cost ~0.6 s).
+- `get_monitoramento_counts` checks scope per unread row via EXISTS.
 - Calendar-day deadlines on weekend/holiday move back via `anteciparParaDiaUtil` (one helper for all calculators).
 - Process form lists all coordinations/members via `listar_coordenacoes_basico`/`listar_membros_basico` (names only), not wider RLS.
 
