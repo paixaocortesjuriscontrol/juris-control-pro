@@ -551,16 +551,23 @@ export default function ListaAtividadesView({
   const isLoading = usingExternalItems ? externalLoading : queryLoading;
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
-  const { data: etiquetasPorItem } = useEtiquetasDeItens(
-    "tarefa",
-    useMemo(
-      () =>
-        rows
-          .map((r: any) => String(r.id))
-          .filter((id) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)),
-      [rows],
-    ),
-  );
+  const idsPorEntidade = useMemo(() => {
+    const m: Record<"tarefa" | "audiencia" | "evento", string[]> = { tarefa: [], audiencia: [], evento: [] };
+    rows.forEach((r: any) => {
+      const id = idEtiquetaLinha(r);
+      if (id) m[entidadeEtiquetaLinha(r)].push(id);
+    });
+    return m;
+  }, [rows]);
+  const { data: etqTarefas } = useEtiquetasDeItens("tarefa", idsPorEntidade.tarefa);
+  const { data: etqAudiencias } = useEtiquetasDeItens("audiencia", idsPorEntidade.audiencia);
+  const { data: etqEventos } = useEtiquetasDeItens("evento", idsPorEntidade.evento);
+  const etiquetasDaLinha = (r: any) => {
+    const id = idEtiquetaLinha(r);
+    if (!id) return [];
+    const e = entidadeEtiquetaLinha(r);
+    return (e === "audiencia" ? etqAudiencias : e === "evento" ? etqEventos : etqTarefas)?.get(id) || [];
+  };
 
   // Lookup de criadores para eventos que não têm responsável nem participante
   const criadorIds = useMemo(() => {
@@ -1304,10 +1311,10 @@ export default function ListaAtividadesView({
                               {pub && <span><span className="font-medium text-foreground/70">Publicação:</span> {pub}</span>}
                               <div data-stop className="inline-flex">
                                 <EtiquetaPicker
-                                  entidade="tarefa"
-                                  entidadeId={r.id}
+                                  entidade={entidadeEtiquetaLinha(r)}
+                                  entidadeId={idEtiquetaLinha(r)}
                                   coordenacaoId={(r as any).processo?.coordenacao_id ?? undefined}
-                                  etiquetaIds={etiquetasPorItem?.get(r.id) || []}
+                                  etiquetaIds={etiquetasDaLinha(r)}
                                   compact
                                 />
                               </div>
@@ -1409,4 +1416,16 @@ export default function ListaAtividadesView({
     </>
 
   );
+}
+
+/** Etiquetas gravam o UUID real do item e a entidade certa (audiência/evento/tarefa). */
+function entidadeEtiquetaLinha(r: any): "tarefa" | "audiencia" | "evento" {
+  const id = String(r?.id ?? "");
+  if (r?.tipo === "audiencia" || id.startsWith("audiencia-det-")) return "audiencia";
+  if (r?.tipo === "evento") return "evento";
+  return "tarefa";
+}
+function idEtiquetaLinha(r: any): string | null {
+  const id = String(r?.id ?? "").replace(/^audiencia-det-/, "").split("::")[0];
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id) ? id : null;
 }
