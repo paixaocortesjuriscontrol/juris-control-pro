@@ -30,7 +30,7 @@
 - DJEN Servidor schedule slots carry a mode in configuracoes_monitoramento_servidor.metadata.modos_horarios (normal|repescagem); repescagem re-runs the last prior day with a normal scheduled run, once per day, because DJEN sometimes indexes publications after the day's last run.
 - The "assistente_juridico_geral" role reads all coordinations via dedicated SELECT policies, while edits to tasks, events and hearings are enforced by a DB trigger allowing only items where the user is responsible/involved; the UI uses `podeVerTodasCoordenacoes` only for viewing scope, so security never depends on the screen.
 
-- Control-panel cards show exact open-item counts from the fully loaded unified agenda; while it loads (and only without extra client filters) the cards show the partial count with "…"; the Painel never calls `get_painel_totais` (unused result cost ~2 s of DB time per load).
+- Control-panel cards show exact open-item counts from the fully loaded unified agenda; while it loads (and only without extra client filters) the cards show the partial count with "…"; the Painel never calls `get_painel_totais`.
 - Painel Escritório loads the month by coordination scope (`escopoEscritorio`; people filter only for Protocolados/Baixados with people chosen); reads go through `resolverModoBuscaAgenda` → `get_agenda_pessoal`/`get_agenda_escritorio` (STABLE, INVOKER) one source at a time, so the browser never sends item ID lists.
 - Agenda task/hearing reads never put linked IDs in `or(...)` or long `in(...)` (URL limit caused endless retries); ready-made searches cover Pessoal/Escritório, other filter combos keep browser queries loading linked items in ID batches merged on page 0.
 - The CAPTURA tag on processes is maintained by the `trg_sync_etiqueta_captura` trigger on `processos.acompanhamento_especial` (one tag per coordination, created on demand); the UI must not add or remove it, so every screen that shows tags stays consistent.
@@ -58,7 +58,7 @@
 - New-item tags: picker pre-checks locked process tags; trigger copies them to the new row only (speed).
 - Status badges: `SituacaoBadge` + `coordenacoes.cores_situacoes` (palette keys, RPC `salvar_cores_situacoes`).
 - Substituído: `processos.substituido_nome`; list/search RPCs append it to polo_ativo and search it (no extra queries).
-- Painel never syncs workflows (was ~485 serial reads/load); items advance on save, Workflows screen syncs in 200-ID batches.
+- Painel never syncs workflows; items advance on save, Workflows screen syncs in 200-ID batches.
 - Agenda never builds items from `processos.data_fatal` (user rejected).
 - Processos search ignores the coordination filter (`coordenacaoDaBusca`); see src/components/processos/AGENTS.md.
 - Item dates: DB triggers `validar_datas_item`/`validar_fim_evento`; UI parses via `dataSegura` (one bad row must not empty a list).
