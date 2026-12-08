@@ -1,6 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@3.23.8";
+import { filtrarCitacoes, SCHEMA_PLANO, SCHEMA_RESPOSTA, RespostaIa } from "./ia.ts";
 import { baseUrlDaConfig, BASE_URL_RESERVA, montarCorpoPesquisa, limparHtml, limparTexto } from "./tst.ts";
 
 const ORIGEM = "https://jurisprudencia.tst.jus.br";
@@ -62,6 +63,13 @@ const Body = z.discriminatedUnion("acao", [
   }),
   z.object({ acao: z.literal("inteiro_teor"), id: z.string().regex(/^[a-zA-Z0-9_-]{6,80}$/), destaque: z.string().max(1000).optional() }),
   z.object({ acao: z.literal("listas") }),
+  z.object({
+    acao: z.literal("consulta_ia"), pergunta: z.string().trim().min(5).max(2000),
+    tipos: z.array(z.enum(["ACORDAO", "DESPACHO", "SUM", "OJ", "PN"])).max(5).optional(),
+    orgaosJudicantes: z.array(z.object({ codigo: z.number().int(), descricao: z.string().max(200) })).max(30).optional(),
+    julgamentoInicial: Datas, julgamentoFinal: Datas,
+    anterior: z.string().max(8000).optional(),
+  }),
 ]);
 
 Deno.serve(async (req) => {
@@ -108,6 +116,8 @@ Deno.serve(async (req) => {
       return json({ total: d.totalRegistros || 0, registros });
     }
 
+    if (b.acao === "consulta_ia") return json(await consultaIa(b, claims.claims.sub as string, admin));
+
     // inteiro_teor
     const { data: cache } = await admin.from("jurisprudencia_tst_cache").select("inteiro_teor_html,buscado_em").eq("id_tst", b.id).maybeSingle();
     if (cache?.inteiro_teor_html && Date.now() - new Date(cache.buscado_em).getTime() < CACHE_DIAS * 86400_000) {
@@ -122,6 +132,85 @@ Deno.serve(async (req) => {
     return json({ html, cache: false });
   } catch (e) {
     console.error("jurisprudencia-tst", e);
+    if (String(e).includes("openai")) return json({ error: "A IA não respondeu agora. Tente de novo em alguns minutos." }, 502);
     return json({ error: "O TST não respondeu, tente em alguns minutos." }, 502);
   }
 });
+
+async function openai(instrucoes: string, entrada: string, nome: string, schema: unknown) {
+  const r = await fetch("https://api.openai.com/v1/chat/completions", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${Deno.env.get("OPENAI_API_KEY")}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: "gpt-4o-mini", temperature: 0.2,
+      messages: [{ role: "system", content: instrucoes }, { role: "user", content: entrada }],
+      response_format: { type: "json_schema", json_schema: { name: nome, schema, strict: true } },
+    }),
+  });
+  if (!r.ok) throw new Error("openai " + r.status + " " + (await r.text()).slice(0, 300));
+  const d = await r.json();
+  return JSON.parse(d.choices[0].message.content);
+}
+
+async function pesquisaBruta(filtros: any, tamanho = 10) {
+  const r = await chamarTst(`/rest/pesquisa-textual/1/${tamanho}?a=${Math.random()}`, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(montarCorpoPesquisa(filtros)),
+  });
+  if (!r.ok) return [];
+  const d = await r.json();
+  return (d.registros || []).map((x: any) => x.registro || x);
+}
+
+async function teor(admin: any, id: string): Promise<string> {
+  const { data: c } = await admin.from("jurisprudencia_tst_cache").select("inteiro_teor_html,buscado_em").eq("id_tst", id).maybeSingle();
+  let html = c?.inteiro_teor_html && Date.now() - new Date(c.buscado_em).getTime() < CACHE_DIAS * 86400_000 ? c.inteiro_teor_html : null;
+  if (!html) {
+    const r = await chamarTst(`/rest/documentos/${id}`);
+    if (!r.ok) return "";
+    html = limparHtml(await r.text());
+    await admin.from("jurisprudencia_tst_cache").upsert({ id_tst: id, inteiro_teor_html: html, buscado_em: new Date().toISOString() });
+  }
+  return html.replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
+}
+
+async function consultaIa(b: any, userId: string, admin: any) {
+  const plano = await openai(
+    "Você planeja pesquisas no buscador de jurisprudência do TST. Gere de 2 a 4 buscas curtas e diferentes (sinônimos, nomes de bancos, súmulas, siglas). 'todas' = palavras obrigatórias (2 a 4 palavras), 'qualquer' = alternativas, 'exata' = expressão exata ou vazio.",
+    (b.anterior ? "Contexto anterior:\n" + b.anterior + "\n\n" : "") + "Pergunta: " + b.pergunta, "plano", SCHEMA_PLANO);
+  const buscas = (plano.buscas || []).slice(0, 4);
+  const base = { tipos: b.tipos?.length ? b.tipos : ["ACORDAO"], orgaosJudicantes: b.orgaosJudicantes || [], julgamentoInicial: b.julgamentoInicial || null, julgamentoFinal: b.julgamentoFinal || null, ordenacao: "relevancia" };
+  const listas = await Promise.all(buscas.map((q: any) => pesquisaBruta({ ...base, ...q }).catch(() => [])));
+  const mapa = new Map<string, any>();
+  for (const l of listas) for (const g of l) if (g?.id && !mapa.has(g.id)) mapa.set(g.id, g);
+  const achados = [...mapa.values()].slice(0, 20);
+  if (!achados.length) return { resposta: null, precedentes: [], buscas, aviso: "Nenhuma decisão encontrada no TST para essa pergunta. Tente outras palavras ou tire os filtros." };
+
+  const textos = await Promise.all(achados.slice(0, 8).map((g) => teor(admin, g.id).catch(() => "")));
+  const fichas = achados.map((g, i) => {
+    const corpo = textos[i] ? "TRECHO DO INTEIRO TEOR: " + textos[i].slice(0, 9000) : "EMENTA: " + (limparTexto(g.ementa) || "").slice(0, 2500);
+    return `### ID=${g.id}\nNúmero: ${g.numFormatado || ""}\nÓrgão: ${g.orgaoJudicante?.descricao || g.orgaoJudicante || ""}\nRelator: ${g.nomRelatorSemTratamento || g.nomRelator || ""}\nJulgamento: ${g.dtaJulgamento || ""}\nPublicação: ${g.dtaPublicacao || ""}\nDispositivo: ${(limparTexto(g.dispositivo) || "").slice(0, 600)}\n${corpo}`;
+  }).join("\n\n");
+
+  const bruta: RespostaIa = await openai(
+    `Você é pesquisador de jurisprudência trabalhista do TST, escrevendo para advogados em português do Brasil, em tom direto.
+Use SOMENTE as decisões fornecidas. Nunca invente número, relator, data ou tese. Em 'precedentes', use o ID exatamente como fornecido e liste só decisões pertinentes à pergunta (mais relevantes primeiro); 'resultado' = conhecido/provido etc.; 'tese' = 1 frase.
+'tese' = pontos da posição predominante (cite súmulas/OJs mencionadas nos textos). 'citados_nos_votos' = precedentes antigos citados dentro dos votos (com referência como aparece no texto).
+'pendencias' = incidentes de recursos repetitivos, IRR, repercussão geral ou afetações em aberto mencionados. 'divergencias' = diferenças entre Turmas/órgãos. 'ressalvas' = limites da pesquisa (amostra, não exaustiva; o que conferir).
+Se as decisões não respondem à pergunta, diga isso no resumo e deixe precedentes vazio.`,
+    (b.anterior ? "Conversa anterior:\n" + b.anterior + "\n\n" : "") + "PERGUNTA: " + b.pergunta + "\n\nDECISÕES ENCONTRADAS NO TST:\n" + fichas,
+    "parecer", SCHEMA_RESPOSTA);
+  const resposta = filtrarCitacoes(bruta, new Set(achados.map((g) => g.id)));
+  resposta.ressalvas = [...(resposta.ressalvas || []), `Pesquisa automática em ${achados.length} decisões do TST (${textos.filter(Boolean).length} lidas na íntegra). É uma amostra, não um levantamento de tudo o que existe.`];
+  const precedentes = resposta.precedentes.map((p) => {
+    const g = mapa.get(p.id);
+    return { id: g.id, tipo: g.tipo?.nome || null, numero_formatado: g.numFormatado || null, numero: g.numero || null,
+      orgao_judicante: g.orgaoJudicante?.descricao || null, relator: g.nomRelatorSemTratamento || g.nomRelator || null,
+      dta_julgamento: g.dtaJulgamento || null, dta_publicacao: g.dtaPublicacao || null,
+      ementa: limparTexto(g.ementa) || "", ementa_html: "", dispositivo: limparTexto(g.dispositivo) || "", termos_destaque: "" };
+  });
+  const { data: salvo } = await admin.from("jurisprudencia_tst_consultas_ia").insert({
+    user_id: userId, pergunta: b.pergunta, filtros: { tipos: b.tipos, orgaosJudicantes: b.orgaosJudicantes, julgamentoInicial: b.julgamentoInicial, julgamentoFinal: b.julgamentoFinal },
+    resposta, precedentes,
+  }).select("id").maybeSingle();
+  return { id: salvo?.id || null, resposta, precedentes, buscas };
+}

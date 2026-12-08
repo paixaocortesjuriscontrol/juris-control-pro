@@ -16,6 +16,8 @@ import { gerarPlanilhaDecisoes, gerarWordDecisoes } from "@/lib/exportarJurispru
 import { CartaoDecisao } from "@/components/jurisprudencia/CartaoDecisao";
 import { PainelInteiroTeor } from "@/components/jurisprudencia/PainelInteiroTeor";
 import { VincularProcessoDialog } from "@/components/jurisprudencia/VincularProcessoDialog";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ConsultaIaTst } from "@/components/jurisprudencia/ConsultaIaTst";
 import { SeletorBusca } from "@/components/jurisprudencia/SeletorBusca";
 import { buscarInteiroTeorTst } from "@/components/jurisprudencia/useInteiroTeorTst";
 
@@ -95,6 +97,15 @@ export default function JurisprudenciaTst() {
 
   return (
     <MainLayout title="Jurisprudência TST" subtitle="Pesquisa direto no Tribunal Superior do Trabalho: ementa, dispositivo e inteiro teor.">
+      <Tabs defaultValue={sp.get("aba") === "ia" ? "ia" : "pesquisa"}>
+        <TabsList className="mb-3">
+          <TabsTrigger value="pesquisa">Pesquisa</TabsTrigger>
+          <TabsTrigger value="ia">Pergunte à IA</TabsTrigger>
+        </TabsList>
+        <TabsContent value="ia">
+          <ConsultaIaTst orgaos={orgaos} onAbrir={setAberta} onVincular={setVincular} />
+        </TabsContent>
+        <TabsContent value="pesquisa">
       <div className="space-y-4">
         <Card>
           <CardContent className="p-4 space-y-4">
@@ -188,6 +199,8 @@ export default function JurisprudenciaTst() {
           </div>
         )}
       </div>
+        </TabsContent>
+      </Tabs>
 
       <PainelInteiroTeor decisao={aberta} onClose={() => setAberta(null)}
         onWord={(d, html) => word([d], true, html ? { [d.id]: html } : undefined)}

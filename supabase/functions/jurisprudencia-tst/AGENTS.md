@@ -1,2 +1,3 @@
 - The TST search API is unofficial, so the backend URL is read from jurisprudencia.tst.jus.br/config.json (1 h in memory, fixed fallback) to survive address changes.
 - Full text is fetched only on demand and cached 30 days in `jurisprudencia_tst_cache`, to keep load on the TST low; process links live in `processo_jurisprudencias` (RLS via can_access_processo).
+- AI consultation (`acao: consulta_ia`) lives in this function to reuse the TST client and cache; it uses direct OpenAI (project rule) and `filtrarCitacoes` drops any precedent whose ID did not come from the real TST search, so the answer never cites invented decisions. History in `jurisprudencia_tst_consultas_ia` (owner-only RLS).

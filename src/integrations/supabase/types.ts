@@ -7926,6 +7926,37 @@ export type Database = {
         }
         Relationships: []
       }
+      jurisprudencia_tst_consultas_ia: {
+        Row: {
+          created_at: string
+          filtros: NonNullable<Json>
+          id: string
+          pergunta: string
+          precedentes: NonNullable<Json>
+          resposta: Json | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          filtros?: NonNullable<Json>
+          id?: string
+          pergunta: string
+          precedentes?: NonNullable<Json>
+          resposta?: Json | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          filtros?: NonNullable<Json>
+          id?: string
+          pergunta?: string
+          precedentes?: NonNullable<Json>
+          resposta?: Json | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       kurier_credenciais: {
         Row: {
           ativo: boolean

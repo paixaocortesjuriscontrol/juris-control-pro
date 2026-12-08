@@ -61,3 +61,36 @@ export function gerarPlanilhaDecisoes(decisoes: DecisaoTst[]) {
   const buf = XLSX.write(wb, { type: "array", bookType: "xlsx" });
   baixar(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), `jurisprudencia_tst_${decisoes.length}.xlsx`);
 }
+
+export interface ParecerIaTst {
+  resumo: string; tese: string[];
+  precedentes: { id: string; numero: string; orgao: string; relator: string; julgamento: string; resultado: string; tese: string }[];
+  citados_nos_votos: { referencia: string; observacao: string }[];
+  pendencias: string[]; divergencias: string[]; ressalvas: string[];
+}
+
+export function parecerIaTexto(pergunta: string, r: ParecerIaTst): string {
+  const sec = (t: string, l: string[]) => (l.length ? `\n${t}\n${l.map((x) => "• " + x).join("\n")}\n` : "");
+  return [`Pergunta: ${pergunta}`, "", r.resumo,
+    sec("Tese", r.tese),
+    sec("Precedentes", r.precedentes.map((p) => `${p.numero}, ${p.orgao}, Rel. ${tituloCaso(p.relator)}, julgado em ${p.julgamento}. ${p.resultado}. ${p.tese}`)),
+    sec("Citados nos votos", r.citados_nos_votos.map((c) => `${c.referencia}: ${c.observacao}`)),
+    sec("Pendências", r.pendencias), sec("Divergências", r.divergencias), sec("Ressalvas", r.ressalvas)].join("\n");
+}
+
+export async function gerarWordParecerIa(pergunta: string, r: ParecerIaTst) {
+  const h = (t: string) => new Paragraph({ heading: HeadingLevel.HEADING_2, children: [new TextRun(t)] });
+  const lista = (l: string[]) => l.map((x) => new Paragraph({ bullet: { level: 0 }, spacing: { after: 80 }, children: [new TextRun(x)] }));
+  const children: Paragraph[] = [
+    new Paragraph({ heading: HeadingLevel.TITLE, children: [new TextRun({ text: "Pesquisa de jurisprudência do TST (IA)", bold: true })] }),
+    rotulo("Pergunta", pergunta), ...paragrafosTexto(r.resumo),
+  ];
+  if (r.tese.length) children.push(h("Tese"), ...lista(r.tese));
+  if (r.precedentes.length) children.push(h("Precedentes"), ...lista(r.precedentes.map((p) => `${p.numero}, ${p.orgao}, Rel. ${tituloCaso(p.relator)}, julgado em ${p.julgamento}. ${p.resultado}. ${p.tese}`)));
+  if (r.citados_nos_votos.length) children.push(h("Citados nos votos"), ...lista(r.citados_nos_votos.map((c) => `${c.referencia}: ${c.observacao}`)));
+  if (r.pendencias.length) children.push(h("Pendências"), ...lista(r.pendencias));
+  if (r.divergencias.length) children.push(h("Divergências"), ...lista(r.divergencias));
+  if (r.ressalvas.length) children.push(h("Ressalvas"), ...lista(r.ressalvas));
+  const doc = new Document({ styles: { default: { document: { run: { font: "Calibri", size: 22 } } } }, sections: [{ children }] });
+  baixar(await Packer.toBlob(doc), "pesquisa_ia_tst.docx");
+}
