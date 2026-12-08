@@ -233,7 +233,7 @@ export function Header({ title, subtitle, headerActions }: HeaderProps) {
 
             {secaoConta === "menu" && (
               <>
-                <nav className="flex-1 space-y-1 overflow-y-auto p-4" aria-label="Opções da conta">
+                <nav className="min-h-0 flex-1 space-y-1 overflow-y-auto p-4" aria-label="Opções da conta">
                   <Button
                     variant="ghost"
                     className="h-11 w-full justify-start px-3"
@@ -301,7 +301,7 @@ export function Header({ title, subtitle, headerActions }: HeaderProps) {
             )}
 
             {secaoConta === "notificacoes" && (
-              <div className="flex-1 overflow-y-auto p-4">
+              <div className="min-h-0 flex-1 overflow-y-auto p-4">
                 <ConfigNotificacoesUsuarioCard />
               </div>
             )}
