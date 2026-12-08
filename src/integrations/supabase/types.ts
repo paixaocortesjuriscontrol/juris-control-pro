@@ -2730,6 +2730,31 @@ export type Database = {
         }
         Relationships: []
       }
+      backup_vinculo_processo_numero_20261208: {
+        Row: {
+          criado_em: string
+          processo_id_antigo: string | null
+          processo_id_novo: string | null
+          registro_id: string
+          tabela: string
+        }
+        ComputedFields: never
+        Insert: {
+          criado_em?: string
+          processo_id_antigo?: string | null
+          processo_id_novo?: string | null
+          registro_id: string
+          tabela: string
+        }
+        Update: {
+          criado_em?: string
+          processo_id_antigo?: string | null
+          processo_id_novo?: string | null
+          registro_id?: string
+          tabela?: string
+        }
+        Relationships: []
+      }
       baixar_autos_jobs: {
         Row: {
           created_at: string
