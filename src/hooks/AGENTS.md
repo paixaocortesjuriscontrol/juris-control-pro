@@ -1,0 +1,1 @@
+- DJEN list order (`ordem` → RPC `p_ordem`) is applied server-side before pagination; the hook must not re-sort a non-default order. "Não lida" deletes only the caller's `publicacoes_djen_leituras` rows and never clears the shared `lida` column, so one user can't unread for others.

@@ -277,6 +277,8 @@ export interface FiltrosUnificados {
    * Conteúdo/processo/data não são critério de deduplicação DJEN.
    */
   dedupServidor?: boolean;
+  /** Ordem da lista (aplicada no servidor antes da paginação). */
+  ordem?: string;
 }
 
 export interface EstatisticasCoordenacao {
@@ -667,6 +669,7 @@ export function usePublicacoesDjenUnificadas(filtros: FiltrosUnificados = {}) {
             p_data_disponibilizacao_fim: dataDisponibilizacaoFim,
             p_tribunal: filtros.tribunal || null,
             p_dedup: filtros.dedupServidor === true,
+            p_ordem: filtros.ordem || 'captura_desc',
           })
           .abortSignal(signal);
 
@@ -874,7 +877,10 @@ export function usePublicacoesDjenUnificadas(filtros: FiltrosUnificados = {}) {
 
         // NÃO revalidar termo no client: a captura oficial já valida termo principal + termos_or.
         const merged = [...filteredByType, ...resultados];
-        const sorted = merged.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+        // Com ordem escolhida pelo usuário, mantém a ordem que veio do servidor.
+        const sorted = (filtros.ordem && filtros.ordem !== 'captura_desc')
+          ? merged
+          : merged.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
         // Para descartadas (que não vieram da RPC), ainda precisamos buscar leituras —
         // mas só dessas, não da lista inteira. Para o restante, `lida` e `lido_por`
         // já vêm embutidos na RPC.
@@ -1711,7 +1717,49 @@ export function usePublicacoesDjenUnificadas(filtros: FiltrosUnificados = {}) {
     },
   });
 
+  // Marcar como não lida: apaga SOMENTE a leitura do usuário atual
+  // (a regra de acesso também só permite apagar a própria). Não altera o
+  // indicador geral, para não afetar a leitura dos colegas.
+  const marcarComoNaoLida = useMutation({
+    mutationFn: async (items: { id: string; tipo_origem: string }[]) => {
+      if (!user?.id) throw new Error('Usuário não autenticado');
+      const alvos = new Map<string, string>(items.map((i) => [i.id, i.tipo_origem]));
+      try {
+        const termos = items.filter((i) => i.tipo_origem === 'termo').map((i) => i.id);
+        const procs = items.filter((i) => i.tipo_origem === 'processo').map((i) => i.id);
+        const { data: rel } = await (supabase as any).rpc('get_publicacoes_relacionadas_por_dedup', {
+          p_ids_termos: termos.length ? termos : null,
+          p_ids_processos: procs.length ? procs : null,
+          p_ids_descartadas: null,
+        });
+        (rel || []).forEach((r: any) => { if (r?.publicacao_id) alvos.set(r.publicacao_id, r.tabela_origem); });
+      } catch (e: any) {
+        console.warn('[DJEN] Falha ao expandir cópias (não lida):', e?.message || e);
+      }
+      const ids = [...alvos.keys()];
+      for (let i = 0; i < ids.length; i += 200) {
+        const { error } = await (supabase as any)
+          .from('publicacoes_djen_leituras')
+          .delete()
+          .eq('usuario_id', user.id)
+          .in('publicacao_id', ids.slice(i, i + 200));
+        if (error) throw error;
+      }
+      return items.length;
+    },
+    onSuccess: async (n) => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['publicacoes-unificadas'] }),
+        queryClient.invalidateQueries({ queryKey: ['publicacoes-unificadas-stats-header'] }),
+        queryClient.invalidateQueries({ queryKey: ['notificacoes-counts'] }),
+      ]);
+      toast.success(n === 1 ? 'Publicação marcada como não lida (só para você)' : `${n} publicações marcadas como não lidas (só para você)`);
+    },
+    onError: (e: any) => toast.error(`Erro ao marcar como não lida: ${e?.message || e}`),
+  });
+
   return {
+    marcarComoNaoLida,
     publicacoes,
     estatisticas,
     isLoading,

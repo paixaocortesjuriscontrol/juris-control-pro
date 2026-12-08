@@ -1,3 +1,4 @@
+import { OPCOES_ORDEM_DJEN, normalizarOrdemDjen, type OrdemPublicacoesDjen } from "@/lib/ordemPublicacoesDjen";
 import { useState, useEffect, useMemo } from "react";
 import { aliasesTribunalDjen, correspondeTribunalDjen } from "@/lib/filtroTribunalDjen";
 import { Document, Packer, Paragraph, TextRun, HeadingLevel, AlignmentType, BorderStyle, ShadingType, Tab, TabStopType, TabStopPosition, PageBreak, ExternalHyperlink } from "docx";
@@ -242,6 +243,14 @@ const AnaliseDjen = () => {
   const [tribunalFiltro, setTribunalFiltro] = useState<string>(filtrosIniciais.tribunalFiltro);
   const [filtroDia, setFiltroDia] = useState<FiltroDiaDjen>(filtrosIniciais.filtroDia);
   const [readStatus, setReadStatus] = useState<FiltroLeituraDjen>(filtrosIniciais.readStatus);
+  const [ordemLista, setOrdemLista] = useState<OrdemPublicacoesDjen>(() => {
+    try { return normalizarOrdemDjen(localStorage.getItem('analise-djen-ordem')); } catch { return 'captura_desc'; }
+  });
+  const alterarOrdemLista = (v: string) => {
+    const o = normalizarOrdemDjen(v);
+    setOrdemLista(o);
+    try { localStorage.setItem('analise-djen-ordem', o); } catch { /* ignore */ }
+  };
   const [tipoOrigem, setTipoOrigem] = useState<TipoFiltroOrigem>(filtrosIniciais.tipoOrigem);
   usePersistirFiltrosDjen(FILTROS_DJEN_KEY, {
     dataInicio,
@@ -612,6 +621,7 @@ const AnaliseDjen = () => {
     recarregar: recarregarPublicacoes,
     loadingStats,
     marcarComoLida,
+    marcarComoNaoLida,
     descartarManualmente,
     totalHoje,
     naoLidasHoje,
@@ -632,6 +642,7 @@ const AnaliseDjen = () => {
     // Quando o usuário clica em "Mostrar somente únicas", aplica DISTINCT ON
     // por (coordenação, conteúdo) no servidor. Default false: traz tudo.
     dedupServidor: ocultarDuplicadas,
+    ordem: ordemLista,
     apenasNaoLidas,
     readStatus,
     apenasHoje: apenasHojeEfetivo,
@@ -3819,10 +3830,8 @@ const AnaliseDjen = () => {
           const tb = tabelaPubDe(a.tabela);
           porTabela.set(tb, [...(porTabela.get(tb) || []), a.id]);
         }
-        for (const [tb, ids] of porTabela) {
-          const { error } = await (supabase as any).from(tb).update({ lida: false }).in("id", ids);
-          if (error) throw error;
-        }
+        // Só a leitura de quem desfaz é apagada; o indicador geral fica, para não afetar os colegas.
+        void porTabela;
         if (user?.id) {
           for (const a of acao.alvos) {
             await (supabase as any)
@@ -5021,6 +5030,18 @@ const AnaliseDjen = () => {
               </div>
 
               <div className="space-y-1.5">
+                <Label className="text-xs md:text-sm">Ordenar por</Label>
+                <Select value={ordemLista} onValueChange={alterarOrdemLista}>
+                  <SelectTrigger className="h-9 w-[240px]" aria-label="Ordenar por"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {OPCOES_ORDEM_DJEN.map((o) => (
+                      <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-1.5">
                 <Label className="text-xs md:text-sm">Publicações</Label>
                 <div className="flex flex-wrap gap-2">
                   <Button
@@ -6076,6 +6097,21 @@ const AnaliseDjen = () => {
                                         >
                                           <CheckCheck className="w-3.5 h-3.5 md:w-4 md:h-4 mr-1" />
                                           <span className="text-xs">Lida</span>
+                                        </Button>
+                                      )}
+                                      {pub.lida && (pub.tipo_origem === 'termo' || pub.tipo_origem === 'processo') && (
+                                        <Button
+                                          variant="outline"
+                                          size="sm"
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            marcarComoNaoLida.mutate([{ id: pub.id, tipo_origem: pub.tipo_origem }]);
+                                          }}
+                                          disabled={marcarComoNaoLida.isPending}
+                                          title="Marcar como não lida (só para você)"
+                                          className="h-7 md:h-8 px-2 md:px-3 flex-shrink-0"
+                                        >
+                                          <span className="text-xs">Não lida</span>
                                         </Button>
                                       )}
 
