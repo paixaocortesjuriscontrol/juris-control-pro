@@ -18,6 +18,12 @@ Qualquer um desses itens que tenha o número do processo, mas ainda não esteja 
 2. **Vincular os registros que já existem:** audiências, tarefas/prazos e eventos sem processo, mas com número de um processo cadastrado, recebem o vínculo. Antes, é feito um backup da situação atual. Nada é apagado, e a coordenação de cada item continua a mesma.
 3. **Vincular automaticamente daqui para frente:** sempre que um item for criado ou alterado com número e sem processo, o banco preenche o vínculo sozinho, em qualquer tela ou importação.
 
+## Proteções contra mistura
+- O número do item precisa bater nos 20 dígitos com o de um processo. Número parcial ou parecido não é ligado.
+- Quando dois processos têm o mesmo número, nada é ligado, e o caso vai para a conferência.
+- Antes de gravar, é gerada uma prévia com a contagem por tipo e uma amostra para conferir. Só depois disso os vínculos são aplicados.
+- Tudo fica em backup, então qualquer vínculo pode ser desfeito.
+
 ## Regras
 - Só é vinculado quando o número bate com exatamente um processo. Quando há mais de um, o item fica como está e entra na lista de conferência.
 - O vínculo automático depende do número do processo gravado no item. Um item sem número e sem processo não tem como ser ligado sozinho, porque nada nele indica a qual processo pertence. Esses itens não mudam e vão para uma planilha de conferência, para a equipe vincular manualmente.
