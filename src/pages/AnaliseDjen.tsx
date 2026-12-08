@@ -5998,6 +5998,22 @@ const AnaliseDjen = () => {
                                          </Button>
                                        )}
 
+                                        {/* Botão Marcar como NÃO lida — somente para quem clicou */}
+                                        {pub.lida && (pub.tipo_origem === 'termo' || pub.tipo_origem === 'processo') && (
+                                          <Button
+                                            variant="outline"
+                                            size="sm"
+                                            onClick={(e) => {
+                                              e.stopPropagation();
+                                              marcarComoNaoLida.mutate([{ id: pub.id, tipo_origem: pub.tipo_origem }]);
+                                            }}
+                                            disabled={marcarComoNaoLida.isPending}
+                                            title="Marcar como não lida (só para você)"
+                                            className="h-7 md:h-8 px-2 md:px-3 flex-shrink-0"
+                                          >
+                                            <span className="text-xs">Não lida</span>
+                                          </Button>
+                                        )}
 
                                         {/* Botão Descartar individual */}
                                         {(pub.tipo_origem === 'termo' || pub.tipo_origem === 'processo') && (
