@@ -13,11 +13,12 @@
 ## Regras
 - Só é vinculado quando o número bate com exatamente um processo. Quando há mais de um, o item fica como está e entra na lista de conferência.
 - Um vínculo já preenchido nunca é trocado.
-- As permissões continuam as mesmas: quem não tinha acesso ao processo continua sem ter.
+- Todos os membros do escritório têm acesso a todos os processos: o vínculo e a ficha lateral mostram o processo e todas as suas audiências, tarefas, prazos e eventos para qualquer membro, mesmo quando o processo está em outra coordenação.
 
 ## Detalhes técnicos
 - `useAudienciasProcessoFicha` e `ItemCalendarioResponsabilidade`: resolve `processoId` via `find_processo_by_digits` (ou consulta por dígitos) quando `processo_id` é nulo, e habilita a consulta só pelo número.
 - Trigger BEFORE INSERT/UPDATE em `audiencias_detectadas`, `tarefas` e `eventos_agenda` (só nas que têm coluna de número), preenchendo `processo_id` quando houver um único processo com os mesmos dígitos.
 - Backfill em lotes, com tabela de backup `backup_vinculo_processo_numero_20261208` (tabela, id, processo_id antigo).
 - Os caminhos que listam as audiências do caso (ficha, página do processo, linha expandida) ficam alinhados pelo vínculo, conforme o aviso já registrado.
+- A busca do processo pelo número na ficha usa a busca global já existente (`buscar_processos_global`), sem filtrar pela coordenação do usuário.
 - Teste da regra "um único processo correspondente" no padrão do projeto.
