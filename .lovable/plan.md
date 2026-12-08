@@ -20,6 +20,7 @@ Qualquer um desses itens que tenha o número do processo, mas ainda não esteja 
 
 ## Regras
 - Só é vinculado quando o número bate com exatamente um processo. Quando há mais de um, o item fica como está e entra na lista de conferência.
+- O vínculo automático depende do número do processo gravado no item. Um item sem número e sem processo não tem como ser ligado sozinho, porque nada nele indica a qual processo pertence. Esses itens não mudam e vão para uma planilha de conferência, para a equipe vincular manualmente.
 - Um vínculo já preenchido nunca é trocado.
 - Todos os membros do escritório têm acesso a todos os processos: o vínculo e a ficha lateral mostram o processo e todas as suas audiências, tarefas, prazos e eventos para qualquer membro, mesmo quando o processo está em outra coordenação.
 
