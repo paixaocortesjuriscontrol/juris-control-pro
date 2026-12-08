@@ -14,6 +14,7 @@ O plano não vincula só audiências. Ele vale para tudo o que pertence a um pro
 Qualquer um desses itens que tenha o número do processo, mas ainda não esteja ligado a ele, passa a ficar ligado. Assim o item aparece na ficha do processo e nas abas da ficha lateral (Audiências, Atividades, Publicações e Processo vinculado), seja qual for a tela de onde a pessoa abriu.
 
 ## O que muda
+0. **Versão do menu:** passa para a próxima versão (10.5.14), com as novidades desta rodada.
 1. **Ficha lateral (Painel e Minhas Responsabilidades):** quando a atividade não tem vínculo, o sistema localiza o processo pelo número e usa esse resultado. Assim as abas Audiências, Atividades, Publicações e Processo vinculado passam a mostrar tudo o que é do processo. A busca também aceita o número com ou sem pontuação.
 2. **Vincular os registros que já existem:** audiências, tarefas/prazos e eventos sem processo, mas com número de um processo cadastrado, recebem o vínculo. Antes, é feito um backup da situação atual. Nada é apagado, e a coordenação de cada item continua a mesma.
 3. **Vincular automaticamente daqui para frente:** sempre que um item for criado ou alterado com número e sem processo, o banco preenche o vínculo sozinho, em qualquer tela ou importação.
