@@ -549,3 +549,6 @@
 [data-sonner-toaster] [data-sonner-toast][data-visible="true"] {
   pointer-events: auto !important;
 }
+
+/* Avisos do sistema sempre no topo, acima de qualquer janela */
+[data-sonner-toaster] { z-index: 2147483647 !important; }
