@@ -227,6 +227,7 @@ export function NovaTarefaDialog({
   const [envolvidosIds, setEnvolvidosIds] = useState<string[]>([]);
   const [mostrarEnvolvidos, setMostrarEnvolvidos] = useState(false);
   const [situacao, setSituacao] = useState<string>("pendente");
+  const [comentarioSituacao, setComentarioSituacao] = useState("");
   const { podeCancelar } = usePodeCancelarItens();
   // Recorrência
   const [recorrenciaTipo, setRecorrenciaTipo] = useState<string>("nenhuma");
@@ -532,6 +533,7 @@ export function NovaTarefaDialog({
         setSearchProcesso(processoNumero);
         setResponsaveisIds(respIds.length > 0 ? respIds : responsavelPrincipal ? [responsavelPrincipal] : []);
         setSituacao((tarefaParaEditar.status as any) || "pendente");
+        setComentarioSituacao("");
         // Quantidade de dias do prazo: a listagem do Painel de Controle nem
         // sempre traz essas colunas, então buscamos direto da tarefa.
         let prazoDiasEdit = Number((tarefaParaEditar as any).prazo_dias ?? 0) || 0;
@@ -621,6 +623,7 @@ export function NovaTarefaDialog({
     setEnvolvidosIds([]);
     setMostrarEnvolvidos(false);
     setSituacao("pendente");
+    setComentarioSituacao("");
     setRecorrenciaTipo("nenhuma");
     setPrazoDias(0);
     setPrazoUnidade("uteis");
@@ -789,15 +792,12 @@ export function NovaTarefaDialog({
         return;
       }
     }
-    let comentarioSituacaoTxt = "";
     const situacaoAnterior = (tarefaParaEditar?.status as string) || null;
-    if (tarefaParaEditar && !ocultarSituacao && situacaoAnterior && situacao !== situacaoAnterior && comentarioObrigatorio) {
-      const r = window.prompt("Comentário obrigatório para mudar a situação desta tarefa.\n\nExplique o motivo da mudança:");
-      if (!r || !r.trim()) {
-        window.alert("A situação não foi alterada: o comentário é obrigatório.");
-        return;
-      }
-      comentarioSituacaoTxt = r.trim();
+    const situacaoMudou = !!tarefaParaEditar && !ocultarSituacao && !!situacaoAnterior && situacao !== situacaoAnterior;
+    const comentarioSituacaoTxt = comentarioSituacao.trim();
+    if (situacaoMudou && comentarioObrigatorio && !comentarioSituacaoTxt) {
+      toastSonner.error("Comentário obrigatório para mudar a situação");
+      return;
     }
     if (!tarefaParaEditar && recorrenciaTipo !== "nenhuma" && !window.confirm("Atenção: este item será criado repetidas vezes no calendário ("+({daily:"todo dia",weekdays:"todo dia útil",weekly:"toda semana",monthly:"todo mês",yearly:"todo ano"} as any)[recorrenciaTipo]+")"+(recorrenciaFim?" até "+String(recorrenciaFim).split("-").reverse().join("/"):", SEM data para terminar")+".\n\nSe não quer repetição, clique em Cancelar e escolha \"Não repete\".\n\nDeseja continuar?")) return;
     // Trava anti-duplo-envio: o `disabled={loading}` só vale após o commit do
@@ -897,7 +897,7 @@ export function NovaTarefaDialog({
           .update(payloadAlterado)
           .eq("id", tarefaParaEditar.id);
         if (upErr) throw upErr;
-        if (comentarioSituacaoTxt) {
+        if (situacaoMudou && comentarioSituacaoTxt) {
           const autorId = userData?.id || (await supabase.auth.getUser()).data.user?.id;
           if (autorId) {
             const { error: comErr } = await supabase.from("comentarios_tarefas").insert({
@@ -1294,6 +1294,19 @@ export function NovaTarefaDialog({
           )}
           <Form {...form}>
             <form id="nova-tarefa-form" onInvalidCapture={(e) => logTentativa("campo_invalido_navegador", { campo: (e.target as any)?.name || (e.target as any)?.id || (e.target as any)?.tagName })} onSubmit={form.handleSubmit(onSubmit, (errs) => { logTentativa("invalido", Object.fromEntries(Object.entries(errs).map(([k, e]: any) => [k, e?.message || String(e?.type || "")]))); const m = Object.values(errs).map((e: any) => e?.message).filter(Boolean); toastSonner.error(m.length ? `Não foi possível salvar: ${m.join(" · ")}` : "Não foi possível salvar: confira os campos do formulário."); })} className="space-y-4">
+              {tarefaParaEditar?.id && !ocultarSituacao && situacao !== ((tarefaParaEditar.status as string) || "pendente") && (
+                <div className="space-y-1.5 rounded-md border border-amber-300 bg-amber-50 p-3 dark:border-amber-800 dark:bg-amber-950/30">
+                  <Label className="text-xs font-semibold">
+                    Comentário da mudança de situação{comentarioObrigatorio ? " (obrigatório)" : " (opcional)"}
+                  </Label>
+                  <Textarea
+                    value={comentarioSituacao}
+                    onChange={(e) => setComentarioSituacao(e.target.value)}
+                    placeholder="Explique o motivo da mudança de situação..."
+                    className="min-h-[64px] text-sm"
+                  />
+                </div>
+              )}
               <FormField
                 control={form.control}
                 name="titulo"
