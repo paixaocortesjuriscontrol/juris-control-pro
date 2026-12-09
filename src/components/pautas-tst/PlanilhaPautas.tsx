@@ -164,6 +164,7 @@ export function PlanilhaPautas({ pautas, loading, salvar, sel, setSel, onAbrir, 
 
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (edit) return;
+    if ((e.target as HTMLElement).closest?.("[data-filtro-planilha]")) return;
     const ctrl = e.ctrlKey || e.metaKey;
     const mover = (dr: number, dc: number) => {
       e.preventDefault();
@@ -338,7 +339,7 @@ export function PlanilhaPautas({ pautas, loading, salvar, sel, setSel, onAbrir, 
               {cols.map((c, i) => (
                 <th key={c.campo} style={{ position: "sticky", top: alturaPx, zIndex: 3, background: "#F2F2F2", border: `1px solid ${GRADE}`, padding: 2 }}>
                   <input value={filtros[c.campo] || ""} onChange={(e) => setFiltros((f) => ({ ...f, [c.campo]: e.target.value }))}
-                    aria-label={`Filtrar ${c.titulo}`} className="w-full text-xs px-1 py-0.5 border rounded bg-white text-black" style={{ borderColor: GRADE }} />
+                    data-filtro-planilha aria-label={`Filtrar ${c.titulo}`} onKeyDown={(e) => e.stopPropagation()} onPaste={(e) => e.stopPropagation()} onCopy={(e) => e.stopPropagation()} onMouseDown={(e) => e.stopPropagation()} className="w-full text-xs px-1 py-0.5 border rounded bg-white text-black" style={{ borderColor: GRADE }} />
                 </th>
               ))}
             </tr>
