@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Download, ExternalLink, Loader2, Paintbrush, Redo2, Trash2, Undo2, ArrowUpDown, Check } from "lucide-react";
+import { Download, ExternalLink, Loader2, Paintbrush, Redo2, Trash2, Undo2, ArrowUpDown, Check, Maximize2, Minimize2 } from "lucide-react";
 import type { PautaTst } from "@/hooks/usePautasTst";
 import {
   ABAS, COR_SEPARADOR, PALETA, abaDaPauta, colunasDaAba, corDaCelula, corDoTexto, larguraPx, lerTsv,
@@ -43,6 +43,14 @@ export function PlanilhaPautas({ pautas, loading, salvar, sel, setSel, onAbrir, 
   const info = ABAS.find((x) => x.id === aba)!;
   const cols = useMemo(() => colunasDaAba(aba), [aba]);
 
+  const [telaCheia, setTelaCheia] = useState(false);
+  useEffect(() => {
+    if (!telaCheia) return;
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape" && !editRef.current) setTelaCheia(false); };
+    window.addEventListener("keydown", esc);
+    document.body.style.overflow = "hidden";
+    return () => { window.removeEventListener("keydown", esc); document.body.style.overflow = ""; };
+  }, [telaCheia]);
   const [ordem, setOrdem] = useState<{ campo: string; asc: boolean } | null>(null);
   const [filtros, setFiltros] = useState<Record<string, string>>({});
   useEffect(() => { setOrdem(null); setFiltros({}); setAnchor({ r: 0, c: 0 }); setFoco({ r: 0, c: 0 }); setEdit(null); }, [aba]);
@@ -269,7 +277,7 @@ export function PlanilhaPautas({ pautas, loading, salvar, sel, setSel, onAbrir, 
   let rDado = -1;
 
   return (
-    <div className="space-y-2">
+    <div className={telaCheia ? "fixed inset-0 z-[60] bg-background p-3 flex flex-col gap-2" : "space-y-2"}>
       <div className="flex flex-wrap items-center gap-2">
         <div className="flex rounded-md border border-border overflow-hidden" role="tablist" aria-label="Abas da planilha">
           {ABAS.map((a) => (
@@ -299,6 +307,9 @@ export function PlanilhaPautas({ pautas, loading, salvar, sel, setSel, onAbrir, 
         <Button size="sm" variant="outline" onClick={() => exportarPlanilhaPautas(pautas, nomeExportacao)}>
           <Download className="w-4 h-4 mr-1" /> Baixar planilha
         </Button>
+        <Button size="sm" variant={telaCheia ? "default" : "outline"} onClick={() => setTelaCheia((v) => !v)} title={telaCheia ? "Sair da tela cheia (Esc)" : "Tela cheia"}>
+          {telaCheia ? <><Minimize2 className="w-4 h-4 mr-1" /> Sair da tela cheia</> : <><Maximize2 className="w-4 h-4 mr-1" /> Tela cheia</>}
+        </Button>
         <span className="text-xs text-muted-foreground ml-auto flex items-center gap-1">
           {salvando > 0 ? <><Loader2 className="w-3 h-3 animate-spin" /> Salvando…</> : <><Check className="w-3 h-3" /> Tudo salvo</>}
         </span>
@@ -309,7 +320,7 @@ export function PlanilhaPautas({ pautas, loading, salvar, sel, setSel, onAbrir, 
       </p>
 
       <div ref={raiz} tabIndex={0} onKeyDown={onKeyDown} onCopy={onCopy} onPaste={onPaste}
-        className="border border-border rounded-lg overflow-auto max-h-[calc(100vh-20rem)] outline-none select-none"
+        className={`border border-border rounded-lg overflow-auto outline-none select-none ${telaCheia ? "flex-1 min-h-0" : "max-h-[calc(100vh-20rem)]"}`}
         style={{ background: "#FFFFFF", fontFamily: FONTE }} aria-label={`Planilha ${info.titulo}`} role="grid">
         <table style={{ borderCollapse: "collapse", tableLayout: "fixed", width: largTotal }}>
           <thead>
