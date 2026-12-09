@@ -2639,6 +2639,22 @@ export type Database = {
         }
         Relationships: []
       }
+      backup_pub_pautas_tst_20261209: {
+        Row: {
+          copiado_em: string | null
+          id: string
+        }
+        ComputedFields: never
+        Insert: {
+          copiado_em?: string | null
+          id: string
+        }
+        Update: {
+          copiado_em?: string | null
+          id?: string
+        }
+        Relationships: []
+      }
       backup_responsaveis_admin_pc_20261124: {
         Row: {
           ativo: boolean | null
