@@ -51,6 +51,35 @@ export function PlanilhaPautas({ pautas, loading, salvar, sel, setSel, onAbrir, 
     document.body.style.overflow = "hidden";
     return () => { window.removeEventListener("keydown", esc); document.body.style.overflow = ""; };
   }, [telaCheia]);
+  // No modo normal a grade preenche o espaço que sobra até o fim da área útil da
+  // página, terminando com o mesmo respiro de baixo que a tela cheia deixa (o
+  // padding do contêiner). Medir na hora evita a conta fixa em rem, que grudava a
+  // grade na barra inferior quando a barra de ferramentas ocupava mais linhas.
+  const [alturaGrade, setAlturaGrade] = useState<number | null>(null);
+  const medirAltura = useCallback(() => {
+    const el = raiz.current;
+    if (!el || telaCheia) return;
+    const cont = el.closest("[data-page-scroll-container]") as HTMLElement | null;
+    let nova: number;
+    if (cont) {
+      const padBaixo = parseFloat(getComputedStyle(cont).paddingBottom) || 0;
+      const topo = el.getBoundingClientRect().top - cont.getBoundingClientRect().top + cont.scrollTop;
+      nova = Math.floor(cont.clientHeight - padBaixo - topo);
+    } else {
+      nova = Math.floor(window.innerHeight - el.getBoundingClientRect().top - 24);
+    }
+    nova = Math.max(240, nova);
+    setAlturaGrade((a) => (a !== null && Math.abs(a - nova) <= 1 ? a : nova));
+  }, [telaCheia]);
+  // Sem lista de dependências: re-medir sempre que algo acima da grade mudar de
+  // altura (barra de ferramentas que quebra linha, barra de seleção que aparece).
+  useEffect(() => { medirAltura(); });
+  useEffect(() => {
+    const onResize = () => medirAltura();
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, [medirAltura]);
+
   const [ordem, setOrdem] = useState<{ campo: string; asc: boolean } | null>(null);
   const [filtros, setFiltros] = useState<Record<string, string>>({});
   useEffect(() => { setOrdem(null); setFiltros({}); setAnchor({ r: 0, c: 0 }); setFoco({ r: 0, c: 0 }); setEdit(null); }, [aba]);
@@ -316,8 +345,8 @@ export function PlanilhaPautas({ pautas, loading, salvar, sel, setSel, onAbrir, 
       </p>
 
       <div ref={raiz} tabIndex={0} onKeyDown={onKeyDown} onCopy={onCopy} onPaste={onPaste}
-        className={`border border-border rounded-lg overflow-auto outline-none select-none ${telaCheia ? "flex-1 min-h-0" : "max-h-[calc(100vh-13rem)]"}`}
-        style={{ background: "#FFFFFF", fontFamily: FONTE }} aria-label={`Planilha ${info.titulo}`} role="grid">
+        className={`border border-border rounded-lg overflow-auto outline-none select-none ${telaCheia ? "flex-1 min-h-0" : alturaGrade === null ? "max-h-[calc(100vh-13rem)]" : ""}`}
+        style={{ background: "#FFFFFF", fontFamily: FONTE, height: telaCheia ? undefined : alturaGrade ?? undefined }} aria-label={`Planilha ${info.titulo}`} role="grid">
         <table style={{ borderCollapse: "collapse", tableLayout: "fixed", width: largTotal }}>
           <thead>
             <tr style={{ height: alturaPx }}>
