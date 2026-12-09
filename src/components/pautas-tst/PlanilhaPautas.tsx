@@ -87,8 +87,8 @@ export function PlanilhaPautas({ pautas, loading, salvar, sel, setSel, onAbrir, 
   useEffect(() => { setOrdem(null); setFiltros({}); setAnchor({ r: 0, c: 0 }); setFoco({ r: 0, c: 0 }); setEdit(null); }, [aba]);
 
   const contagem = useMemo(() => {
-    const n: Record<string, number> = { agenda: 0, audiencias: 0, dispensas: 0 };
-    pautas.forEach((p) => { n[abaDaPauta(p)]++; });
+    const n: Record<string, number> = {};
+    pautas.forEach((p) => { const k = abaDaPauta(p); n[k] = (n[k] || 0) + 1; });
     return n;
   }, [pautas]);
 
@@ -333,7 +333,7 @@ export function PlanilhaPautas({ pautas, loading, salvar, sel, setSel, onAbrir, 
           {abas.map((a) => (
             <button key={a.id} role="tab" aria-selected={aba === a.id} onClick={() => setAba(a.id)}
               className={`px-3 py-1.5 text-sm font-medium transition-colors ${aba === a.id ? "bg-primary text-primary-foreground" : "bg-card hover:bg-muted"}`}>
-              {a.titulo} <span className="opacity-70">({contagem[a.id]})</span>
+              {a.titulo} <span className="opacity-70">({contagem[a.id] || 0})</span>
             </button>
           ))}
         </div>
