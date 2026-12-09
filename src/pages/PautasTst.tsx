@@ -11,6 +11,8 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { SlidersHorizontal } from "lucide-react";
 import { Plus, Loader2, Trash2, Download, Gavel, Monitor, Users, AlertCircle, ChevronLeft, ChevronRight, Lightbulb, Search } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -234,6 +236,8 @@ export default function PautasTstPage() {
     );
   }, [dados, busca, fRelator, fOrgao, fAdv, fDecisao, fModal, fCardModal, fGrupo, fResp, fSit, fCad, dIni, dFim, respMap]);
 
+  const [painelOpcoes, setPainelOpcoes] = useState(false);
+  const filtrosAtivos = [fRelator, fOrgao, fAdv, fDecisao, fGrupo, fModal, fResp, fSit, fCad].filter((v) => v !== "__all__").length + (busca ? 1 : 0) + (dIni || dFim ? 1 : 0);
   const limparFiltros = () => {
     setBusca(""); setFRelator("__all__"); setFOrgao("__all__"); setFAdv("__all__"); setFDecisao("__all__"); setFGrupo("__all__");
     setFModal("__all__"); setFResp("__all__"); setFSit("__all__"); setFCad("__all__"); setDIni(""); setDFim("");
@@ -475,6 +479,23 @@ export default function PautasTstPage() {
       )}
       {acesso && !formAberto && (
       <div className="space-y-5">
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="text-xl font-bold text-foreground flex items-center gap-2"><Gavel className="w-5 h-5 text-primary" /> Pautas de Julgamento TST</h1>
+          <span className="text-sm text-muted-foreground">{abaAtual || ""}</span>
+          <div className="ml-auto flex items-center gap-3">
+            <span className="text-sm text-muted-foreground">{filtrados.length} de {dados.length}</span>
+            <Button onClick={() => setPainelOpcoes(true)}>
+              <SlidersHorizontal className="w-4 h-4 mr-2" /> Filtros e Opções
+              {(filtrosAtivos + (autoInfo.n > 0 ? 1 : 0) + (foraIntervalo.length > 0 ? 1 : 0)) > 0 && (
+                <Badge variant="secondary" className="ml-2">{filtrosAtivos > 0 ? `${filtrosAtivos} filtro(s)` : "avisos"}</Badge>
+              )}
+            </Button>
+          </div>
+        </div>
+        <Sheet open={painelOpcoes} onOpenChange={setPainelOpcoes}>
+          <SheetContent side="top" className="max-h-[90vh] overflow-y-auto">
+            <SheetHeader className="mb-4"><SheetTitle>Filtros e Opções</SheetTitle></SheetHeader>
+            <div className="space-y-5 max-w-[1600px] mx-auto">
         {autoInfo.n > 0 && (soNovas || dispensado !== autoInfo.ult) && (
           <div className="flex flex-wrap items-center gap-3 rounded-lg border border-primary/40 bg-primary/10 px-4 py-3 text-sm">
             <Lightbulb className="w-5 h-5 text-primary shrink-0" />
@@ -644,6 +665,9 @@ export default function PautasTstPage() {
           <Button variant="ghost" size="sm" onClick={limparFiltros}><X className="w-4 h-4 mr-1" /> Limpar filtros</Button>
           <span className="text-sm text-muted-foreground ml-auto">{filtrados.length} de {dados.length}</span>
         </div>
+            </div>
+          </SheetContent>
+        </Sheet>
 
         {sel.size > 0 && (
           <div className="flex flex-wrap items-center gap-2 rounded-lg border border-primary/40 bg-primary/5 p-2">
