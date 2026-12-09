@@ -14331,6 +14331,10 @@ export type Database = {
         Args: { _status: string; _tarefa: string; _user: string }
         Returns: boolean
       }
+      equipe_da_pauta: {
+        Args: { p_equipe: string; p_numero: string }
+        Returns: string
+      }
       escopo_acompanhamento_especial: {
         Args: { _uid: string }
         Returns: string[]
