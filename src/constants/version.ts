@@ -1,8 +1,9 @@
 // Versão do sistema - atualizar a cada release
-export const APP_VERSION = "10.5.22";
+export const APP_VERSION = "10.5.23";
 
 // Changelog resumido (opcional, para referência interna)
 export const VERSION_HISTORY = [
+  { version: "10.5.23", date: "2026-12-09", notes: "Pautas de Julgamento: coluna PUB preenchida automaticamente com a data da publicação quando vazia." },
   { version: "10.5.22", date: "2026-12-09", notes: "Prazos e tarefas mensais já cadastrados: marcar Somente em dias úteis grava na hora e vale para toda a série, sem precisar de outro botão." },
   { version: "10.5.21", date: "2026-12-09", notes: "Prazos e tarefas mensais: nova opção Somente em dias úteis, que antecipa (ou adia) para o dia útil a ocorrência que cair em sábado, domingo ou feriado da coordenação, mantendo uma por mês." },
   { version: "10.5.20", date: "2026-12-09", notes: "Pautas de Julgamento: nenhuma coluna fica travada à esquerda — a planilha inteira rola para a direita, inclusive as colunas do modelo (PUB, FATAL, DOSSIÊ, PROCESSO)." },
