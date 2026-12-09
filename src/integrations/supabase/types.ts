@@ -2792,6 +2792,25 @@ export type Database = {
         }
         Relationships: []
       }
+      backup_unificacao_clientes_20261209: {
+        Row: {
+          feito_em: string | null
+          linha: Json | null
+          tabela: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          feito_em?: string | null
+          linha?: Json | null
+          tabela?: string | null
+        }
+        Update: {
+          feito_em?: string | null
+          linha?: Json | null
+          tabela?: string | null
+        }
+        Relationships: []
+      }
       backup_vinculo_processo_numero_20261208: {
         Row: {
           criado_em: string
