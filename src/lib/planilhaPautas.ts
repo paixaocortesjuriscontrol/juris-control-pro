@@ -106,8 +106,30 @@ const ATUAIS: ColunaPlanilha[] = [
   a("resultado_proxima_sessao", "RESULTADO / PRÓXIMA SESSÃO", 26),
 ];
 
-export function colunasDaAba(aba: AbaPlanilha): ColunaPlanilha[] {
-  const modelo = MODELO[aba];
+/** Modelo de planilha de cada equipe: Dra. Tatiana ("Agenda 2027") ou Dra. Priscila ("PRAZOS 2026"). */
+export type ModeloEquipe = "tatiana" | "priscila";
+export const MODELOS_EQUIPE: { id: ModeloEquipe; titulo: string }[] = [
+  { id: "tatiana", titulo: "Equipe Dra. Tatiana" },
+  { id: "priscila", titulo: "Equipe Dra. Priscila" },
+];
+
+/** Colunas da aba "PRAZOS 2026" da planilha da equipe da Dra. Priscila (usadas na Agenda). */
+const MODELO_PRISCILA_AGENDA: ColunaPlanilha[] = [
+  m("data_publicacao", "PUBLIC.", 13.29, { tipo: "data" }),
+  m("data_fatal", "FATAL", 13, { tipo: "data" }),
+  m("dossie", "DOSSIÊ", 28),
+  m("processo_numero", "PROCESSO", 35),
+  m("reclamante", "RECLAMANTE", 49.86),
+  m("equipe", "EQUIPE", 17.71),
+  m("decisao", "DECISÃO", 15.71),
+  m("providencias", "PROVIDÊNCIA", 21),
+  m("observacoes", "Observações", 20.29),
+  m("responsavel_planilha", "Responsável pelo prazo", 18.14),
+  m("tema", "Tema", 19.71),
+];
+
+export function colunasDaAba(aba: AbaPlanilha, equipe: ModeloEquipe = "tatiana"): ColunaPlanilha[] {
+  const modelo = equipe === "priscila" && aba === "agenda" ? MODELO_PRISCILA_AGENDA : MODELO[aba];
   const usados = new Set(modelo.map((c) => c.campo));
   return [...modelo, ...ATUAIS.filter((c) => !usados.has(c.campo))];
 }

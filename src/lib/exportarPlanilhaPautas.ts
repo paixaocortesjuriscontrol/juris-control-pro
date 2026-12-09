@@ -1,6 +1,6 @@
 import * as XLSX from "xlsx-js-style";
 import type { PautaTst } from "@/hooks/usePautasTst";
-import { ABAS, COR_SEPARADOR, colunasDaAba, abaDaPauta, montarLinhas, corDaCelula, corDoTexto, type AbaPlanilha } from "./planilhaPautas";
+import { ABAS, COR_SEPARADOR, colunasDaAba, abaDaPauta, montarLinhas, corDaCelula, corDoTexto, type AbaPlanilha, type ModeloEquipe } from "./planilhaPautas";
 
 const borda = { style: "thin", color: { rgb: "000000" } };
 const BORDAS = { top: borda, bottom: borda, left: borda, right: borda };
@@ -9,9 +9,9 @@ const serial = (iso: string) => {
   return (Date.UTC(y, m - 1, d) - Date.UTC(1899, 11, 30)) / 86400000;
 };
 
-function folha(pautas: PautaTst[], aba: AbaPlanilha) {
+function folha(pautas: PautaTst[], aba: AbaPlanilha, equipe: ModeloEquipe) {
   const info = ABAS.find((x) => x.id === aba)!;
-  const cols = colunasDaAba(aba);
+  const cols = colunasDaAba(aba, equipe);
   const ws: any = {};
   const rows: any[] = [];
   let r = 0;
@@ -50,8 +50,8 @@ function folha(pautas: PautaTst[], aba: AbaPlanilha) {
   return ws;
 }
 
-export function exportarPlanilhaPautas(pautas: PautaTst[], nomeArquivo: string) {
+export function exportarPlanilhaPautas(pautas: PautaTst[], nomeArquivo: string, equipe: ModeloEquipe = "tatiana") {
   const wb = XLSX.utils.book_new();
-  for (const a of ABAS) XLSX.utils.book_append_sheet(wb, folha(pautas.filter((p) => abaDaPauta(p) === a.id), a.id), a.titulo);
+  for (const a of ABAS) XLSX.utils.book_append_sheet(wb, folha(pautas.filter((p) => abaDaPauta(p) === a.id), a.id, equipe), a.titulo);
   XLSX.writeFile(wb, nomeArquivo);
 }

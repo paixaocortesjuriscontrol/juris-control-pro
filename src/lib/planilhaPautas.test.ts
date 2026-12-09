@@ -38,3 +38,10 @@ describe("planilha de pautas", () => {
     expect(valorParaGravar(colunasDaAba("agenda")[4], "  ")).toBeNull();
   });
 });
+
+describe("modelo da equipe", () => {
+  it("Dra. Priscila usa as colunas da aba PRAZOS 2026 na Agenda", () => {
+    const t = colunasDaAba("agenda", "priscila").slice(0, 11).map((c) => c.titulo);
+    expect(t).toEqual(["PUBLIC.", "FATAL", "DOSSIÊ", "PROCESSO", "RECLAMANTE", "EQUIPE", "DECISÃO", "PROVIDÊNCIA", "Observações", "Responsável pelo prazo", "Tema"]);
+  });
+});

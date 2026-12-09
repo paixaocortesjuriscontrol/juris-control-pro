@@ -12,7 +12,7 @@ import { Download, ExternalLink, Loader2, Paintbrush, Redo2, Trash2, Undo2, Arro
 import type { PautaTst } from "@/hooks/usePautasTst";
 import {
   ABAS, COR_SEPARADOR, PALETA, abaDaPauta, colunasDaAba, corDaCelula, corDoTexto, larguraPx, lerTsv,
-  montarLinhas, paraTsv, valorExibido, valorParaGravar, type AbaPlanilha, type ColunaPlanilha,
+  montarLinhas, paraTsv, valorExibido, valorParaGravar, type AbaPlanilha, type ColunaPlanilha, MODELOS_EQUIPE, type ModeloEquipe,
 } from "@/lib/planilhaPautas";
 import { exportarPlanilhaPautas } from "@/lib/exportarPlanilhaPautas";
 
@@ -41,7 +41,9 @@ export function PlanilhaPautas({ pautas, loading, salvar, sel, setSel, onAbrir, 
   const aba = (["agenda", "audiencias", "dispensas"].includes(params.get("aba") || "") ? params.get("aba") : "agenda") as AbaPlanilha;
   const setAba = (a: AbaPlanilha) => { const n = new URLSearchParams(params); n.set("aba", a); setParams(n, { replace: true }); };
   const info = ABAS.find((x) => x.id === aba)!;
-  const cols = useMemo(() => colunasDaAba(aba), [aba]);
+  const equipe: ModeloEquipe = params.get("modelo") === "priscila" ? "priscila" : "tatiana";
+  const setEquipe = (v: ModeloEquipe) => { const n = new URLSearchParams(params); n.set("modelo", v); setParams(n, { replace: true }); };
+  const cols = useMemo(() => colunasDaAba(aba, equipe), [aba, equipe]);
 
   const [telaCheia, setTelaCheia] = useState(false);
   useEffect(() => {
@@ -335,11 +337,15 @@ export function PlanilhaPautas({ pautas, loading, salvar, sel, setSel, onAbrir, 
             <Button size="sm" variant="ghost" className="w-full mt-2" onClick={() => pintar(null)}>Cor padrão</Button>
           </PopoverContent>
         </Popover>
+        <Select value={equipe} onValueChange={(v) => setEquipe(v as ModeloEquipe)}>
+          <SelectTrigger className="w-52 h-9" title="Modelo de planilha"><SelectValue /></SelectTrigger>
+          <SelectContent>{MODELOS_EQUIPE.map((m) => <SelectItem key={m.id} value={m.id}>{m.titulo}</SelectItem>)}</SelectContent>
+        </Select>
         <Select value="" onValueChange={(v) => moverParaAba(v as AbaPlanilha)}>
           <SelectTrigger className="w-48 h-9"><SelectValue placeholder="Mover linhas para…" /></SelectTrigger>
           <SelectContent>{ABAS.filter((a) => a.id !== aba).map((a) => <SelectItem key={a.id} value={a.id}>{a.titulo}</SelectItem>)}</SelectContent>
         </Select>
-        <Button size="sm" variant="outline" onClick={() => exportarPlanilhaPautas(pautas, nomeExportacao)}>
+        <Button size="sm" variant="outline" onClick={() => exportarPlanilhaPautas(pautas, nomeExportacao, equipe)}>
           <Download className="w-4 h-4 mr-1" /> Baixar planilha
         </Button>
         <Button size="sm" variant={telaCheia ? "default" : "outline"} onClick={() => setTelaCheia((v) => !v)} title={telaCheia ? "Sair da tela cheia (Esc)" : "Tela cheia"}>
