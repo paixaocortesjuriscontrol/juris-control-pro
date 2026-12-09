@@ -482,6 +482,18 @@ export default function PautasTstPage() {
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-xl font-bold text-foreground flex items-center gap-2"><Gavel className="w-5 h-5 text-primary" /> Pautas de Julgamento TST</h1>
           <span className="text-sm text-muted-foreground">{abaAtual || ""}</span>
+          <div className="flex items-center gap-2">
+            <Button variant="outline" size="icon" disabled={idx < 0 || idx >= semanas.length - 1} onClick={() => setSemana(semanas[idx + 1].ini)}><ChevronLeft className="w-4 h-4" /></Button>
+            <Select value={semana} onValueChange={setSemana}>
+              <SelectTrigger className="w-56"><SelectValue /></SelectTrigger>
+              <SelectContent className="max-h-80">
+                {semanas.map((s) => (
+                  <SelectItem key={s.ini} value={s.ini}>{s.aba || `Semana de ${br(s.ini)}`}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Button variant="outline" size="icon" disabled={idx <= 0} onClick={() => setSemana(semanas[idx - 1].ini)}><ChevronRight className="w-4 h-4" /></Button>
+          </div>
           <div className="ml-auto flex items-center gap-3">
             <span className="text-sm text-muted-foreground">{filtrados.length} de {dados.length}</span>
             <Button onClick={() => setPainelOpcoes(true)}>

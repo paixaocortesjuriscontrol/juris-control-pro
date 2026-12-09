@@ -1,8 +1,9 @@
 // Versão do sistema - atualizar a cada release
-export const APP_VERSION = "10.5.28";
+export const APP_VERSION = "10.5.29";
 
 // Changelog resumido (opcional, para referência interna)
 export const VERSION_HISTORY = [
+  { version: "10.5.29", date: "2026-12-09", notes: "Pautas de Julgamento: a troca de semana (setas e lista de semanas) fica também na tela principal, ao lado do título." },
   { version: "10.5.28", date: "2026-12-09", notes: "Pautas de Julgamento: a planilha mede o espaço que sobra na tela e termina com folga acima da barra inferior, como na tela cheia; digitar na caixa de filtro de coluna não edita a célula." },
   { version: "10.5.27", date: "2026-12-09", notes: "Retificar Distribuição: linha com \"N/D\" no Centralizador não entra no banco de dados e a tela mostra quantas ficaram de fora. Base PCA: \"N/D\" no processo também fica fora e \"N/D\" em qualquer coluna nunca é gravado como valor." },
   { version: "10.5.26", date: "2026-12-09", notes: "Base PCA - TST - Distribuições: cria busca DJEN por processo no TST para os números da planilha que ainda não têm busca." },
