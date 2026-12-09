@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Copy, FileDown, History, Link2, Loader2, Sparkles, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import ReactMarkdown from "react-markdown";
 import { supabase } from "@/integrations/supabase/client";
 import { DecisaoTst, dataBr, tituloCaso } from "@/lib/jurisprudenciaTst";
 import { ParecerIaTst, gerarWordParecerIa, parecerIaTexto } from "@/lib/exportarJurisprudenciaTst";
@@ -21,6 +22,7 @@ const ETAPAS = ["Planejando a busca", "Consultando o TST", "Lendo os acórdãos"
 export function ConsultaIaTst({ orgaos, onAbrir, onVincular }: { orgaos: Orgao[]; onAbrir: (d: DecisaoTst) => void; onVincular: (d: DecisaoTst) => void }) {
   const qc = useQueryClient();
   const [pergunta, setPergunta] = useState("");
+  const [clientePolo, setClientePolo] = useState("");
   const [orgaosSel, setOrgaosSel] = useState<Orgao[]>([{ codigo: 53, descricao: "Subseção I Especializada em Dissídios Individuais" } as Orgao]);
   const [ini, setIni] = useState(""); const [fim, setFim] = useState("");
   const [carregando, setCarregando] = useState(false);
@@ -42,7 +44,7 @@ export function ConsultaIaTst({ orgaos, onAbrir, onVincular }: { orgaos: Orgao[]
     const ultima = aprofundar ? conversa[conversa.length - 1] : null;
     try {
       const { data, error } = await supabase.functions.invoke("jurisprudencia-tst", { body: {
-        acao: "consulta_ia", pergunta: pergunta.trim(), orgaosJudicantes: orgaosSel,
+        acao: "consulta_ia", pergunta: pergunta.trim(), cliente_polo: clientePolo.trim() || undefined, orgaosJudicantes: orgaosSel,
         julgamentoInicial: ini || null, julgamentoFinal: fim || null,
         anterior: ultima?.resposta ? parecerIaTexto(ultima.pergunta, ultima.resposta).slice(0, 7500) : undefined,
       } });
@@ -65,6 +67,11 @@ export function ConsultaIaTst({ orgaos, onAbrir, onVincular }: { orgaos: Orgao[]
     <div className="grid gap-4 lg:grid-cols-[1fr_280px]">
       <div className="space-y-4">
         <Card><CardContent className="p-4 space-y-3">
+          <div className="space-y-1">
+            <Label htmlFor="ia-cliente" className="text-xs">Cliente e polo (opcional)</Label>
+            <Input id="ia-cliente" value={clientePolo} onChange={(e) => setClientePolo(e.target.value)} maxLength={200} className="h-8"
+              placeholder="ex.: Santander – reclamado" />
+          </div>
           <Label htmlFor="ia-pergunta">Sua pergunta</Label>
           <Textarea id="ia-pergunta" rows={3} value={pergunta} onChange={(e) => setPergunta(e.target.value)}
             placeholder="ex.: Qual o posicionamento da SBDI-1 sobre o direito dos aposentados do Santander (ex-Banespa) à PLR?" />
@@ -118,7 +125,26 @@ function Parecer({ c, onAbrir, onVincular }: { c: Consulta; onAbrir: (d: Decisao
   return (
     <Card><CardContent className="p-4 space-y-2">
       <p className="text-sm text-muted-foreground">Pergunta: <span className="text-foreground font-medium">{c.pergunta}</span></p>
-      {!r ? <p className="text-sm">{c.aviso || "Sem resposta."}</p> : <>
+      {!r ? <p className="text-sm">{c.aviso || "Sem resposta."}</p> : r.markdown ? <>
+        {(r.removidos || 0) > 0 && <p className="text-xs rounded bg-amber-50 border border-amber-200 text-amber-900 p-2">A IA citou {r.removidos} link(s) ou número(s) que não vieram da pesquisa; foram retirados ou marcados como "não conferido".</p>}
+        <div className="prose prose-sm max-w-none dark:prose-invert prose-headings:mt-4 prose-headings:mb-1 prose-h3:text-base">
+          <ReactMarkdown components={{ a: ({ href, children }) => {
+            if (href?.startsWith("#tst-")) {
+              const d = c.precedentes.find((x) => String(x.id) === href.slice(5));
+              return d ? <button type="button" className="text-primary underline" onClick={() => onAbrir(d)}>{children}</button> : <>{children}</>;
+            }
+            return <a href={href} target="_blank" rel="noreferrer" className="text-primary underline">{children}</a>;
+          } }}>{r.markdown}</ReactMarkdown>
+        </div>
+        {c.precedentes.length > 0 && <div className="flex flex-wrap gap-2 text-xs">
+          <span className="text-muted-foreground self-center">Vincular a processo:</span>
+          {c.precedentes.map((d) => <Button key={d.id} size="sm" variant="ghost" className="h-6" onClick={() => onVincular(d)}><Link2 className="h-3 w-3" />{d.numero_formatado || d.id}</Button>)}
+        </div>}
+        <div className="flex gap-2 pt-2">
+          <Button size="sm" variant="outline" onClick={async () => { await navigator.clipboard.writeText(parecerIaTexto(c.pergunta, r)); toast.success("Resposta copiada"); }}><Copy className="h-4 w-4" />Copiar</Button>
+          <Button size="sm" variant="outline" onClick={() => gerarWordParecerIa(c.pergunta, r)}><FileDown className="h-4 w-4" />Word</Button>
+        </div>
+      </> : <>
         <div className="rounded-md border-l-4 border-primary bg-primary/5 p-3"><h3 className="font-semibold mb-1">Resposta</h3><p className="text-sm whitespace-pre-line leading-relaxed">{r.resumo}</p></div>
         <Lista titulo="A tese" itens={r.tese} />
         {r.precedentes.length > 0 && <div><h3 className="font-semibold mt-3 mb-1">Principais acórdãos (mais recentes primeiro)</h3>

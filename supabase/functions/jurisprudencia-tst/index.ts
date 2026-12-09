@@ -2,7 +2,8 @@ import { ordenarMaisRecentes } from "./ia.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@3.23.8";
-import { filtrarCitacoes, SCHEMA_PLANO, SCHEMA_RESPOSTA, RespostaIa } from "./ia.ts";
+import { filtrarMarkdown, SCHEMA_PLANO } from "./ia.ts";
+import { montarPrompt, COMPLEMENTO_TELA } from "./prompt_pesquisa.ts";
 import { baseUrlDaConfig, BASE_URL_RESERVA, montarCorpoPesquisa, limparHtml, limparTexto } from "./tst.ts";
 
 const ORIGEM = "https://jurisprudencia.tst.jus.br";
@@ -69,7 +70,7 @@ const Body = z.discriminatedUnion("acao", [
     tipos: z.array(z.enum(["ACORDAO", "DESPACHO", "SUM", "OJ", "PN"])).max(5).optional(),
     orgaosJudicantes: z.array(z.object({ codigo: z.number().int(), descricao: z.string().max(200) })).max(30).optional(),
     julgamentoInicial: Datas, julgamentoFinal: Datas,
-    anterior: z.string().max(8000).optional(),
+    anterior: z.string().max(8000).optional(), cliente_polo: z.string().max(200).optional(),
   }),
 ]);
 
@@ -153,6 +154,17 @@ async function openai(instrucoes: string, entrada: string, nome: string, schema:
   return JSON.parse(d.choices[0].message.content);
 }
 
+async function openaiTexto(instrucoes: string, entrada: string): Promise<string> {
+  const r = await fetch("https://api.openai.com/v1/chat/completions", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${Deno.env.get("OPENAI_API_KEY")}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ model: "gpt-4o-mini", temperature: 0.2, messages: [{ role: "system", content: instrucoes }, { role: "user", content: entrada }] }),
+  });
+  if (!r.ok) throw new Error("openai " + r.status + " " + (await r.text()).slice(0, 300));
+  const d = await r.json();
+  return String(d.choices[0].message.content || "").trim();
+}
+
 async function pesquisaBruta(filtros: any, tamanho = 10) {
   const r = await chamarTst(`/rest/pesquisa-textual/1/${tamanho}?a=${Math.random()}`, {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(montarCorpoPesquisa(filtros)),
@@ -176,7 +188,7 @@ async function teor(admin: any, id: string): Promise<string> {
 
 async function consultaIa(b: any, userId: string, admin: any) {
   const plano = await openai(
-    "Você planeja pesquisas no buscador de jurisprudência do TST. Gere de 2 a 4 buscas curtas e diferentes (sinônimos, nomes de bancos, súmulas, siglas). 'todas' = palavras obrigatórias (2 a 4 palavras), 'qualquer' = alternativas, 'exata' = expressão exata ou vazio.",
+    "Você planeja pesquisas no buscador de jurisprudência do TST. Identifique órgão, tema, parcela/instituto, partes ou categoria e período. Gere de 2 a 4 buscas curtas e diferentes, com variações e o vocabulário do tribunal (sinônimos, nomes de bancos, súmulas, OJs, IRR, siglas como PLR). 'todas' = palavras obrigatórias (2 a 4 palavras), 'qualquer' = alternativas, 'exata' = expressão exata ou vazio.",
     (b.anterior ? "Contexto anterior:\n" + b.anterior + "\n\n" : "") + "Pergunta: " + b.pergunta, "plano", SCHEMA_PLANO);
   const buscas = (plano.buscas || []).slice(0, 4);
   const base = { tipos: b.tipos?.length ? b.tipos : ["ACORDAO"], orgaosJudicantes: b.orgaosJudicantes || [], julgamentoInicial: b.julgamentoInicial || null, julgamentoFinal: b.julgamentoFinal || null, ordenacao: "relevancia" };
@@ -191,24 +203,27 @@ async function consultaIa(b: any, userId: string, admin: any) {
   if (!achados.length) return { resposta: null, precedentes: [], buscas, aviso: "Nenhuma decisão encontrada no TST para essa pergunta. Tente outras palavras ou tire os filtros." };
 
   const textos = await Promise.all(achados.slice(0, 8).map((g) => teor(admin, g.id).catch(() => "")));
-  const fichas = achados.map((g, i) => {
+  const fichasLista = achados.map((g, i) => {
     const corpo = textos[i] ? "TRECHO DO INTEIRO TEOR: " + textos[i].slice(0, 9000) : "EMENTA: " + (limparTexto(g.ementa) || "").slice(0, 2500);
-    return `### ID=${g.id}\nNúmero: ${g.numFormatado || ""}\nÓrgão: ${g.orgaoJudicante?.descricao || g.orgaoJudicante || ""}\nRelator: ${g.nomRelatorSemTratamento || g.nomRelator || ""}\nJulgamento: ${g.dtaJulgamento || ""}\nPublicação: ${g.dtaPublicacao || ""}\nDispositivo: ${(limparTexto(g.dispositivo) || "").slice(0, 600)}\n${corpo}`;
-  }).join("\n\n");
+    return `### ID=${g.id}\nNúmero: ${g.numFormatado || ""}\nÓrgão: ${g.orgaoJudicante?.descricao || g.orgaoJudicante || ""}\nRelator: ${g.nomRelatorSemTratamento || g.nomRelator || ""}\nJulgamento: ${g.dtaJulgamento || ""}\nPublicação: ${g.dtaPublicacao || ""}\nDispositivo: ${(limparTexto(g.dispositivo) || "").slice(0, 600)}\nLINK: #tst-${g.id}\n${corpo}`;
+  });
 
-  const bruta: RespostaIa = await openai(
-    `Você é pesquisador de jurisprudência trabalhista do TST, escrevendo para advogados em português do Brasil, em tom direto.
-Use SOMENTE as decisões fornecidas. Nunca invente número, relator, data ou tese. Em 'precedentes', use o ID exatamente como fornecido e liste de 3 a 8 PRINCIPAIS decisões pertinentes à pergunta, dando preferência às mais recentes; 'julgamento' = data DD/MM/AAAA; 'resultado' = conhecido/provido etc., curto; 'tese' = 1 a 2 frases objetivas do que foi decidido.\n'resumo' = 3 a 5 linhas: resposta direta à pergunta, indicando o órgão e a posição atual.
-'tese' = pontos da posição predominante (cite súmulas/OJs mencionadas nos textos). 'citados_nos_votos' = precedentes antigos citados dentro dos votos (com referência como aparece no texto).
-'pendencias' = incidentes de recursos repetitivos, IRR, repercussão geral ou afetações em aberto mencionados. 'divergencias' = diferenças entre Turmas/órgãos. 'ressalvas' = limites da pesquisa (amostra, não exaustiva; o que conferir).
-Se as decisões não respondem à pergunta, diga isso no resumo e deixe precedentes vazio.`,
-    (b.anterior ? "Conversa anterior:\n" + b.anterior + "\n\n" : "") + "PERGUNTA: " + b.pergunta + "\n\nDECISÕES ENCONTRADAS NO TST:\n" + fichas,
-    "parecer", SCHEMA_RESPOSTA);
-  const resposta = filtrarCitacoes(bruta, new Set(achados.map((g) => g.id)));
-  resposta.precedentes = ordenarMaisRecentes(resposta.precedentes, (p) => mapa.get(p.id)?.dtaJulgamento);
-  resposta.ressalvas = [...(resposta.ressalvas || []), `Pesquisa automática em ${achados.length} decisões do TST (${textos.filter(Boolean).length} lidas na íntegra). É uma amostra, não um levantamento de tudo o que existe.`];
-  const precedentes = resposta.precedentes.map((p) => {
-    const g = mapa.get(p.id);
+  const lidas = textos.filter(Boolean).length;
+  const registroBuscas = buscas.map((q: any, i: number) => {
+    const rel = listas[i * 2]?.length || 0, dat = listas[i * 2 + 1]?.length || 0;
+    return `- Busca ${i + 1} (todas: "${q.todas}"; qualquer: "${q.qualquer}"; exata: "${q.exata}"): ${rel} por relevância, ${dat} por data${rel + dat === 0 ? " (vazia ou falhou)" : ""}`;
+  }).join("\n") + `\nFiltros: órgãos ${(base.orgaosJudicantes || []).map((o: any) => o.descricao).join(", ") || "todos"}; período ${base.julgamentoInicial || "sem início"} a ${base.julgamentoFinal || "sem fim"}.\nTotal: ${mapa.size} decisões distintas; ${achados.length} enviadas; ${lidas} lidas na íntegra; ${Math.min(8, achados.length) - lidas} íntegras que não abriram.`;
+  const hoje = new Date().toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
+  const { data: perfil } = await admin.from("profiles").select("nome").eq("id", userId).maybeSingle();
+  const instrucoes = montarPrompt({ dataAtual: hoje, dataCorte: `consulta direta ao TST em ${hoje}`, advogado: perfil?.nome || "", clientePolo: String(b.cliente_polo || "").slice(0, 200) }) + COMPLEMENTO_TELA;
+  const fichasComLink = fichasLista.join("\n\n");
+  const bruto = await openaiTexto(instrucoes,
+    (b.anterior ? "Conversa anterior:\n" + b.anterior + "\n\n" : "") + "PERGUNTA: " + b.pergunta + "\n\nREGISTRO DAS BUSCAS:\n" + registroBuscas + "\n\nDECISÕES ENCONTRADAS NO TST:\n" + fichasComLink);
+  const material = (fichasComLink + " " + (b.anterior || "")).replace(/\D/g, "");
+  const { markdown, removidos } = filtrarMarkdown(bruto, new Set(achados.map((g) => g.id)), material);
+  const citados = new Set([...markdown.matchAll(/#tst-([^)\s]+)/g)].map((m) => m[1]));
+  const resposta = { markdown, removidos, resumo: "", tese: [], precedentes: [], citados_nos_votos: [], pendencias: [], divergencias: [], ressalvas: [] };
+  const precedentes = ordenarMaisRecentes(achados.filter((g) => citados.has(String(g.id))), (g) => g.dtaJulgamento).map((g) => {
     return { id: g.id, tipo: g.tipo?.nome || null, numero_formatado: g.numFormatado || null, numero: g.numero || null,
       orgao_judicante: g.orgaoJudicante?.descricao || null, relator: g.nomRelatorSemTratamento || g.nomRelator || null,
       dta_julgamento: g.dtaJulgamento || null, dta_publicacao: g.dtaPublicacao || null,

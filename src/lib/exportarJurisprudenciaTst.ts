@@ -63,13 +63,21 @@ export function gerarPlanilhaDecisoes(decisoes: DecisaoTst[]) {
 }
 
 export interface ParecerIaTst {
+  markdown?: string; removidos?: number;
   resumo: string; tese: string[];
   precedentes: { id: string; numero: string; orgao: string; relator: string; julgamento: string; resultado: string; tese: string }[];
   citados_nos_votos: { referencia: string; observacao: string }[];
   pendencias: string[]; divergencias: string[]; ressalvas: string[];
 }
 
+/** Markdown da resposta em texto simples (sem links internos #tst-). */
+export function markdownParaTexto(md: string): string {
+  return md.replace(/\[([^\]]*)\]\(#tst-[^)]*\)/g, "$1").replace(/\[([^\]]*)\]\(([^)]*)\)/g, "$1 ($2)")
+    .replace(/^#{1,6}\s*/gm, "").replace(/\*\*([^*]+)\*\*/g, "$1").replace(/(^|\s)\*([^*]+)\*/g, "$1$2");
+}
+
 export function parecerIaTexto(pergunta: string, r: ParecerIaTst): string {
+  if (r.markdown) return `Pergunta: ${pergunta}\n\n${markdownParaTexto(r.markdown)}`;
   const sec = (t: string, l: string[]) => (l.length ? `\n${t}\n${l.map((x) => "• " + x).join("\n")}\n` : "");
   return [`Pergunta: ${pergunta}`, "", r.resumo,
     sec("Tese", r.tese),
@@ -83,8 +91,21 @@ export async function gerarWordParecerIa(pergunta: string, r: ParecerIaTst) {
   const lista = (l: string[]) => l.map((x) => new Paragraph({ bullet: { level: 0 }, spacing: { after: 80 }, children: [new TextRun(x)] }));
   const children: Paragraph[] = [
     new Paragraph({ heading: HeadingLevel.TITLE, children: [new TextRun({ text: "Pesquisa de jurisprudência do TST (IA)", bold: true })] }),
-    rotulo("Pergunta", pergunta), ...paragrafosTexto(r.resumo),
+    rotulo("Pergunta", pergunta), ...(r.markdown ? [] : paragrafosTexto(r.resumo)),
   ];
+  if (r.markdown) {
+    const runs = (t: string) => t.replace(/\[([^\]]*)\]\(#tst-[^)]*\)/g, "$1").split(/(\*\*[^*]+\*\*)/).filter(Boolean)
+      .map((x) => x.startsWith("**") ? new TextRun({ text: x.slice(2, -2), bold: true }) : new TextRun(x));
+    for (const linha of r.markdown.split("\n")) {
+      const l = linha.trim();
+      if (!l) continue;
+      const tit = l.match(/^#{1,6}\s+(.*)/);
+      const item = l.match(/^(?:[-*]|\d+\.)\s+(.*)/);
+      if (tit) children.push(h(tit[1].replace(/\*\*/g, "")));
+      else if (item) children.push(new Paragraph({ bullet: { level: 0 }, spacing: { after: 80 }, children: runs(item[1]) }));
+      else children.push(new Paragraph({ spacing: { after: 120 }, children: runs(l) }));
+    }
+  }
   if (r.tese.length) children.push(h("Tese"), ...lista(r.tese));
   if (r.precedentes.length) children.push(h("Precedentes"), ...lista(r.precedentes.map((p) => `${p.numero}, ${p.orgao}, Rel. ${tituloCaso(p.relator)}, julgado em ${p.julgamento}. ${p.resultado}. ${p.tese}`)));
   if (r.citados_nos_votos.length) children.push(h("Citados nos votos"), ...lista(r.citados_nos_votos.map((c) => `${c.referencia}: ${c.observacao}`)));

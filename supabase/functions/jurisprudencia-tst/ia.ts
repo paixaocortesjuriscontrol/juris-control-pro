@@ -41,3 +41,23 @@ export function ordenarMaisRecentes<T>(lista: T[], data: (x: T) => unknown): T[]
   const t = (x: T) => { const v = data(x); const n = v ? new Date(String(v)).getTime() : NaN; return isNaN(n) ? -Infinity : n; };
   return [...lista].sort((a, b) => t(b) - t(a));
 }
+
+/**
+ * Limpa a resposta em Markdown: retira links que não apontam para uma decisão da pesquisa
+ * e marca números CNJ que não aparecem no material entregue à IA (nada inventado).
+ */
+export function filtrarMarkdown(md: string, idsValidos: Set<string>, materialDigitos: string): { markdown: string; removidos: number } {
+  let removidos = 0;
+  let out = md.replace(/\[([^\]]*)\]\(([^)\s]*)\)/g, (_m, txt: string, url: string) => {
+    const id = url.startsWith("#tst-") ? url.slice(5) : null;
+    if (id && idsValidos.has(id)) return `[${txt}](#tst-${id})`;
+    removidos++; return txt;
+  });
+  out = out.replace(/\b\d{1,7}-?\d{2}\.\d{4}\.\d\.\d{2}\.\d{4}\b/g, (n) => {
+    const d = n.replace(/\D/g, "");
+    const chave = d.slice(-13); // ano + justiça + tribunal + origem + parte do sequencial
+    if (materialDigitos.includes(d) || materialDigitos.includes(chave)) return n;
+    removidos++; return `${n} [número não conferido no acervo]`;
+  });
+  return { markdown: out, removidos };
+}
