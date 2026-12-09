@@ -34,7 +34,7 @@ function folha(pautas: PautaTst[], aba: AbaPlanilha) {
     }
     if (l.tipo === "separador") {
       put(0, { t: "s", v: "", s: { fill: { patternType: "solid", fgColor: { rgb: COR_SEPARADOR } } } });
-      r++; continue;
+      rows[r] = { hpt: 9 }; r++; continue;
     }
     cols.forEach((c, i) => {
       const v = (l.pauta as any)[c.campo];

@@ -117,11 +117,11 @@ export function abaDaPauta(p: Pick<PautaTst, "aba_planilha">): AbaPlanilha {
   return v === "audiencias" || v === "dispensas" ? v : "agenda";
 }
 
-/** Data que agrupa a linha: na Agenda o FATAL (ou o julgamento), nas Audiências a data. */
+/** Data que agrupa a linha: na Agenda o FATAL (ou a PUB, ou o julgamento), nas Audiências a data. */
 export function dataDoGrupo(p: PautaTst, aba: AbaPlanilha): string {
   if (aba === "audiencias") return p.data_julgamento || "";
   if (aba === "dispensas") return p.data_fatal || "";
-  return p.data_fatal || p.data_julgamento || "";
+  return p.data_fatal || (p as any).data_publicacao || p.data_julgamento || "";
 }
 
 export type LinhaGrade =
