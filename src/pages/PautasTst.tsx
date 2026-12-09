@@ -86,6 +86,7 @@ export default function PautasTstPage() {
   const [meses, setMeses] = useState<string[]>([]);
   const [mes, setMes] = useState<string>(hojeIso().slice(0, 7));
   const [importandoPriscila, setImportandoPriscila] = useState(false);
+  const [confirmPriscila, setConfirmPriscila] = useState<{ linhas: Awaited<ReturnType<typeof lerPlanilhaPriscila>>; porAba: Record<string, number>; atual: number } | null>(null);
   const arquivoPriscila = useRef<HTMLInputElement>(null);
   const [semanas, setSemanas] = useState<{ ini: string; aba: string | null }[]>([]);
   const [semana, setSemana] = useState<string>(segundaDaSemana(hojeIso()));
@@ -253,8 +254,20 @@ export default function PautasTstPage() {
       if (!linhas.length) { toast.error("Não encontrei as abas PRAZOS, Memoriais, Dados ou Controle nesta planilha"); return; }
       const porAba = linhas.reduce<Record<string, number>>((m, l) => ({ ...m, [l.aba_planilha]: (m[l.aba_planilha] || 0) + 1 }), {});
       const { count } = await supabase.from("pautas_tst" as any).select("id", { count: "exact", head: true }).eq("planilha_equipe", "priscila");
-      const resumo = Object.entries(porAba).map(([a, n]) => `${a}: ${n}`).join(", ");
-      if (!window.confirm(`A planilha tem ${linhas.length} linha(s) (${resumo}).\n\nElas vão substituir as ${count || 0} linha(s) que a equipe da Dra. Priscila tem hoje no sistema. Continuar?`)) return;
+      setConfirmPriscila({ linhas, porAba, atual: count || 0 });
+    } catch (e: any) {
+      toast.error("Erro ao ler a planilha: " + e.message);
+    } finally {
+      setImportandoPriscila(false);
+      if (arquivoPriscila.current) arquivoPriscila.current.value = "";
+    }
+  };
+
+  const gravarPriscila = async () => {
+    if (!confirmPriscila) return;
+    const { linhas } = confirmPriscila;
+    setImportandoPriscila(true);
+    try {
       const { error: errDel } = await supabase.from("pautas_tst" as any).delete().eq("planilha_equipe", "priscila");
       if (errDel) throw errDel;
       for (let i = 0; i < linhas.length; i += 500) {
@@ -265,6 +278,7 @@ export default function PautasTstPage() {
         const { error } = await supabase.from("pautas_tst" as any).insert(lote);
         if (error) throw new Error(`${error.message} (gravadas ${i} de ${linhas.length})`);
       }
+      setConfirmPriscila(null);
       toast.success(`${linhas.length} linha(s) da planilha da equipe da Dra. Priscila gravadas`);
       await carregarMeses();
       await carregarSemana();
@@ -588,6 +602,33 @@ export default function PautasTstPage() {
             </Button>
           </div>
         </div>
+        <Sheet open={!!confirmPriscila} onOpenChange={(v) => { if (!v && !importandoPriscila) setConfirmPriscila(null); }}>
+          <SheetContent side="right" className="w-full sm:max-w-md flex flex-col">
+            <SheetHeader><SheetTitle>Atualizar planilha da equipe da Dra. Priscila</SheetTitle></SheetHeader>
+            {confirmPriscila && (
+              <div className="flex-1 overflow-y-auto space-y-4 py-4 text-sm">
+                <p>Linhas encontradas na planilha:</p>
+                <div className="rounded-md border divide-y">
+                  {[["prazos", "PRAZOS 2026"], ["memoriais", "Memoriais"], ["dados", "Dados"], ["controle", "Controle"]].map(([id, t]) => (
+                    <div key={id} className="flex justify-between px-3 py-2"><span>{t}</span><strong>{confirmPriscila.porAba[id] || 0}</strong></div>
+                  ))}
+                  <div className="flex justify-between px-3 py-2 bg-muted/50"><span>Total</span><strong>{confirmPriscila.linhas.length}</strong></div>
+                </div>
+                <p className="text-muted-foreground">
+                  {confirmPriscila.atual > 0
+                    ? <>Elas vão substituir as <strong>{confirmPriscila.atual}</strong> linha(s) que a equipe tem hoje no sistema.</>
+                    : <>A equipe ainda não tem linhas no sistema; todas serão incluídas.</>}
+                </p>
+              </div>
+            )}
+            <div className="flex justify-end gap-2 border-t pt-4">
+              <Button variant="outline" disabled={importandoPriscila} onClick={() => setConfirmPriscila(null)}>Cancelar</Button>
+              <Button disabled={importandoPriscila} onClick={gravarPriscila}>
+                {importandoPriscila && <Loader2 className="w-4 h-4 mr-2 animate-spin" />} Gravar planilha
+              </Button>
+            </div>
+          </SheetContent>
+        </Sheet>
         <Sheet open={painelOpcoes} onOpenChange={setPainelOpcoes}>
           <SheetContent side="top" className="max-h-[90vh] overflow-y-auto">
             <SheetHeader className="mb-4"><SheetTitle>Filtros e Opções</SheetTitle></SheetHeader>
