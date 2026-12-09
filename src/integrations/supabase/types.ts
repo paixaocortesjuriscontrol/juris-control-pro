@@ -2060,6 +2060,34 @@ export type Database = {
         }
         Relationships: []
       }
+      backup_migracao_janaina_gol_20261209: {
+        Row: {
+          coluna: string | null
+          criado_em: string | null
+          dados: Json | null
+          registro_id: string | null
+          tabela: string | null
+          valor_antigo: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          coluna?: string | null
+          criado_em?: string | null
+          dados?: Json | null
+          registro_id?: string | null
+          tabela?: string | null
+          valor_antigo?: string | null
+        }
+        Update: {
+          coluna?: string | null
+          criado_em?: string | null
+          dados?: Json | null
+          registro_id?: string | null
+          tabela?: string | null
+          valor_antigo?: string | null
+        }
+        Relationships: []
+      }
       backup_migracoes_projuris_anexos_20261125: {
         Row: {
           chave_externa: string | null
