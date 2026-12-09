@@ -2,7 +2,7 @@
 // Usado pela tela e pela exportação, para as duas nunca divergirem.
 import type { PautaTst } from "@/hooks/usePautasTst";
 
-export type AbaPlanilha = "agenda" | "audiencias" | "dispensas";
+export type AbaPlanilha = "agenda" | "audiencias" | "dispensas" | "prazos" | "memoriais" | "dados" | "controle";
 export type TipoColuna = "data" | "texto";
 
 export interface ColunaPlanilha {
@@ -24,13 +24,21 @@ export const ABAS: { id: AbaPlanilha; titulo: string; cabecalho: string; alturaL
   { id: "dispensas", titulo: "Dispensas", cabecalho: "002060", alturaLinha: 50 },
 ];
 
+/** Abas da planilha da equipe da Dra. Priscila ("SANTANDER prazos planilha 2026"). */
+export const ABAS_PRISCILA: typeof ABAS = [
+  { id: "prazos", titulo: "PRAZOS 2026", cabecalho: "17375E", alturaLinha: 32 },
+  { id: "memoriais", titulo: "Memoriais", cabecalho: "17375E", alturaLinha: 32 },
+  { id: "dados", titulo: "Dados", cabecalho: "FFFFFF", alturaLinha: 15 },
+  { id: "controle", titulo: "Controle", cabecalho: "FFCCFF", alturaLinha: 15 },
+];
+
 export const COR_SEPARADOR = "E06666";
 export const PALETA = ["FFFFFF", "D9D9D9", "FF0000", "E06666", "FFFF00", "FFE599", "00B04F", "9FC5E8", "B4A7D6", "002060"];
 
 const m = (campo: ColunaPlanilha["campo"], titulo: string, largura: number, extra: Partial<ColunaPlanilha> = {}): ColunaPlanilha =>
   ({ campo, titulo, largura, tipo: "texto", tituloNegrito: true, modelo: true, ...extra });
 
-const MODELO: Record<AbaPlanilha, ColunaPlanilha[]> = {
+const MODELO = ({
   agenda: [
     m("data_publicacao", "PUB", 13.66, { tipo: "data", fundo: "D9D9D9" }),
     m("data_fatal", "FATAL", 14.16, { tipo: "data" }),
@@ -70,7 +78,7 @@ const MODELO: Record<AbaPlanilha, ColunaPlanilha[]> = {
     m("situacao_planilha", "SITUAÇÃO", 30.5, { tituloNegrito: false }),
     m("providencias", "PROVIDÊNCIA", 12.66, { tituloNegrito: false, negrito: true }),
   ],
-};
+}) as Record<"agenda" | "audiencias" | "dispensas", ColunaPlanilha[]>;
 
 const a = (campo: ColunaPlanilha["campo"], titulo: string, largura = 20, tipo: TipoColuna = "texto"): ColunaPlanilha =>
   ({ campo, titulo, largura, tipo, tituloNegrito: true, modelo: false });
@@ -113,29 +121,54 @@ export const MODELOS_EQUIPE: { id: ModeloEquipe; titulo: string }[] = [
   { id: "priscila", titulo: "Equipe Dra. Priscila" },
 ];
 
-/** Colunas da aba "PRAZOS 2026" da planilha da equipe da Dra. Priscila (usadas na Agenda). */
-const MODELO_PRISCILA_AGENDA: ColunaPlanilha[] = [
-  m("data_publicacao", "PUBLIC.", 13.29, { tipo: "data" }),
-  m("data_fatal", "FATAL", 13, { tipo: "data" }),
-  m("dossie", "DOSSIÊ", 28),
-  m("processo_numero", "PROCESSO", 35),
-  m("reclamante", "RECLAMANTE", 49.86),
-  m("equipe", "EQUIPE", 17.71),
-  m("decisao", "DECISÃO", 15.71),
-  m("providencias", "PROVIDÊNCIA", 21),
-  m("observacoes", "Observações", 20.29),
-  m("responsavel_planilha", "Responsável pelo prazo", 18.14),
-  m("tema", "Tema", 19.71),
+const p = (campo: ColunaPlanilha["campo"], titulo: string, largura: number, extra: Partial<ColunaPlanilha> = {}): ColunaPlanilha =>
+  ({ campo, titulo, largura, tipo: "texto", tituloNegrito: false, modelo: true, ...extra });
+
+/** Colunas de cada aba da planilha da equipe da Dra. Priscila, na ordem e largura originais. */
+const PRAZOS_PRISCILA: ColunaPlanilha[] = [
+  p("data_publicacao", "PUBLIC.", 13.29, { tipo: "data" }),
+  p("data_fatal", "FATAL", 13, { tipo: "data" }),
+  p("dossie", "DOSSIÊ", 28),
+  p("processo_numero", "PROCESSO", 35),
+  p("reclamante", "RECLAMANTE", 49.86),
+  p("equipe", "EQUIPE", 17.71),
+  p("decisao", "DECISÃO", 15.71),
+  p("providencias", "PROVIDÊNCIA", 21),
+  p("observacoes", "Observações", 20.29),
+  p("responsavel_planilha", "Responsável pelo prazo", 18.14),
+  p("tema", "Tema", 19.71),
+  p("observacoes3", "Observações3", 100.71),
+  p("observacoes4", "Observações4", 13),
 ];
+const MODELO_PRISCILA: Partial<Record<AbaPlanilha, ColunaPlanilha[]>> = {
+  prazos: PRAZOS_PRISCILA,
+  memoriais: PRAZOS_PRISCILA.slice(0, 10),
+  dados: [
+    p("providencias", "PROVIDENCIA", 41.43, { tituloNegrito: true }),
+    p("equipe", "EQUIPE", 25.29, { tituloNegrito: true }),
+    p("decisao", "DECISÃO", 13, { tituloNegrito: true }),
+  ],
+  controle: [
+    p("data_publicacao", "data da publicação", 32.86, { tipo: "data" }),
+    p("situacao_planilha", "lida?", 25.29),
+    p("formulario", "FORMULÁRIOS", 13),
+    p("natureza", "prazos na planilha", 23.29),
+    p("observacoes", "observações", 61.57),
+  ],
+};
+
+export function abasDaEquipe(equipe: ModeloEquipe) { return equipe === "priscila" ? ABAS_PRISCILA : ABAS; }
 
 export function colunasDaAba(aba: AbaPlanilha, equipe: ModeloEquipe = "tatiana"): ColunaPlanilha[] {
-  const modelo = equipe === "priscila" && aba === "agenda" ? MODELO_PRISCILA_AGENDA : MODELO[aba];
+  if (equipe === "priscila") return MODELO_PRISCILA[aba] || PRAZOS_PRISCILA;
+  const modelo = MODELO[aba] || MODELO.agenda;
   const usados = new Set(modelo.map((c) => c.campo));
   return [...modelo, ...ATUAIS.filter((c) => !usados.has(c.campo))];
 }
 
-export function abaDaPauta(p: Pick<PautaTst, "aba_planilha">): AbaPlanilha {
+export function abaDaPauta(p: Pick<PautaTst, "aba_planilha"> & { planilha_equipe?: string | null }): AbaPlanilha {
   const v = p.aba_planilha;
+  if (p.planilha_equipe === "priscila") return (["prazos", "memoriais", "dados", "controle"].includes(v || "") ? v : "prazos") as AbaPlanilha;
   return v === "audiencias" || v === "dispensas" ? v : "agenda";
 }
 
@@ -143,6 +176,8 @@ export function abaDaPauta(p: Pick<PautaTst, "aba_planilha">): AbaPlanilha {
 export function dataDoGrupo(p: PautaTst, aba: AbaPlanilha): string {
   if (aba === "audiencias") return p.data_julgamento || "";
   if (aba === "dispensas") return p.data_fatal || "";
+  if (aba === "dados") return "";
+  if (aba === "prazos" || aba === "memoriais" || aba === "controle") return (p as any).data_publicacao || "";
   return p.data_fatal || (p as any).data_publicacao || p.data_julgamento || "";
 }
 

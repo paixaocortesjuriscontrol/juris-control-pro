@@ -9512,9 +9512,12 @@ export type Database = {
           modalidade: string | null
           natureza: string | null
           observacoes: string | null
+          observacoes3: string | null
+          observacoes4: string | null
           orgao: string | null
           origem: string
           parte_recorrente: string | null
+          planilha_equipe: string
           processo_digits: string | null
           processo_id: string | null
           processo_numero: string | null
@@ -9572,9 +9575,12 @@ export type Database = {
           modalidade?: string | null
           natureza?: string | null
           observacoes?: string | null
+          observacoes3?: string | null
+          observacoes4?: string | null
           orgao?: string | null
           origem?: string
           parte_recorrente?: string | null
+          planilha_equipe?: string
           processo_digits?: never
           processo_id?: string | null
           processo_numero?: string | null
@@ -9631,9 +9637,12 @@ export type Database = {
           modalidade?: string | null
           natureza?: string | null
           observacoes?: string | null
+          observacoes3?: string | null
+          observacoes4?: string | null
           orgao?: string | null
           origem?: string
           parte_recorrente?: string | null
+          planilha_equipe?: string
           processo_digits?: never
           processo_id?: string | null
           processo_numero?: string | null

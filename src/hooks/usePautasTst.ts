@@ -55,6 +55,9 @@ export interface PautaTst {
   natureza?: string | null;
   situacao_planilha?: string | null;
   cores_celulas?: Record<string, string> | null;
+  planilha_equipe?: "tatiana" | "priscila" | string | null;
+  observacoes3?: string | null;
+  observacoes4?: string | null;
   created_at: string;
   updated_at: string;
 }

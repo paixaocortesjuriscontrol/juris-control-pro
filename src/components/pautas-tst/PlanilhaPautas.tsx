@@ -12,7 +12,7 @@ import { Download, ExternalLink, Loader2, Paintbrush, Redo2, Trash2, Undo2, Arro
 import type { PautaTst } from "@/hooks/usePautasTst";
 import {
   ABAS, COR_SEPARADOR, PALETA, abaDaPauta, colunasDaAba, corDaCelula, corDoTexto, larguraPx, lerTsv,
-  montarLinhas, paraTsv, valorExibido, valorParaGravar, type AbaPlanilha, type ColunaPlanilha, MODELOS_EQUIPE, type ModeloEquipe,
+  montarLinhas, paraTsv, valorExibido, valorParaGravar, type AbaPlanilha, type ColunaPlanilha, MODELOS_EQUIPE, abasDaEquipe, type ModeloEquipe,
 } from "@/lib/planilhaPautas";
 import { exportarPlanilhaPautas } from "@/lib/exportarPlanilhaPautas";
 
@@ -38,11 +38,12 @@ const GUTTER = 92;
 
 export function PlanilhaPautas({ pautas, loading, salvar, sel, setSel, onAbrir, onExcluir, nomeExportacao }: Props) {
   const [params, setParams] = useSearchParams();
-  const aba = (["agenda", "audiencias", "dispensas"].includes(params.get("aba") || "") ? params.get("aba") : "agenda") as AbaPlanilha;
-  const setAba = (a: AbaPlanilha) => { const n = new URLSearchParams(params); n.set("aba", a); setParams(n, { replace: true }); };
-  const info = ABAS.find((x) => x.id === aba)!;
   const equipe: ModeloEquipe = params.get("modelo") === "priscila" ? "priscila" : "tatiana";
-  const setEquipe = (v: ModeloEquipe) => { const n = new URLSearchParams(params); n.set("modelo", v); setParams(n, { replace: true }); };
+  const abas = abasDaEquipe(equipe);
+  const aba = (abas.some((x) => x.id === params.get("aba")) ? params.get("aba") : abas[0].id) as AbaPlanilha;
+  const setAba = (a: AbaPlanilha) => { const n = new URLSearchParams(params); n.set("aba", a); setParams(n, { replace: true }); };
+  const info = abas.find((x) => x.id === aba)!;
+  const setEquipe = (v: ModeloEquipe) => { const n = new URLSearchParams(params); n.set("modelo", v); n.delete("aba"); setParams(n, { replace: true }); };
   const cols = useMemo(() => colunasDaAba(aba, equipe), [aba, equipe]);
 
   const [telaCheia, setTelaCheia] = useState(false);
@@ -284,7 +285,7 @@ export function PlanilhaPautas({ pautas, loading, salvar, sel, setSel, onAbrir, 
     const ids = new Set<string>(sel);
     for (let r = ret.r0; r <= ret.r1; r++) if (dados[r]) ids.add(dados[r].id);
     const mud = dados.filter((p) => ids.has(p.id)).map((p) => ({ id: p.id, campo: "aba_planilha", antes: p.aba_planilha ?? "agenda", depois: destino }));
-    gravar(mud).then(() => toast.success(`${mud.length} linha(s) movida(s) para ${ABAS.find((x) => x.id === destino)!.titulo}`));
+    gravar(mud).then(() => toast.success(`${mud.length} linha(s) movida(s) para ${abas.find((x) => x.id === destino)!.titulo}`));
   };
 
   // Nenhuma coluna fica fixa à esquerda: a planilha inteira rola para a direita.
@@ -306,7 +307,7 @@ export function PlanilhaPautas({ pautas, loading, salvar, sel, setSel, onAbrir, 
   const largTotal = GUTTER + cols.reduce((s, c) => s + larguraPx(c.largura), 0);
 
   const thBase = (i: number): React.CSSProperties => ({
-    background: corCab, color: "#FFFFFF", fontFamily: FONTE, fontSize: "16px",
+    background: corCab, color: `#${corDoTexto(info.cabecalho)}`, fontFamily: FONTE, fontSize: "16px",
     border: "1px solid #000", width: larguraPx(cols[i].largura), minWidth: larguraPx(cols[i].largura),
     position: "sticky", zIndex: 3,
   });
@@ -317,7 +318,7 @@ export function PlanilhaPautas({ pautas, loading, salvar, sel, setSel, onAbrir, 
     <div className={telaCheia ? "fixed inset-0 z-[60] bg-background p-3 flex flex-col gap-2" : "space-y-2"}>
       <div className="flex flex-wrap items-center gap-2">
         <div className="flex rounded-md border border-border overflow-hidden" role="tablist" aria-label="Abas da planilha">
-          {ABAS.map((a) => (
+          {abas.map((a) => (
             <button key={a.id} role="tab" aria-selected={aba === a.id} onClick={() => setAba(a.id)}
               className={`px-3 py-1.5 text-sm font-medium transition-colors ${aba === a.id ? "bg-primary text-primary-foreground" : "bg-card hover:bg-muted"}`}>
               {a.titulo} <span className="opacity-70">({contagem[a.id]})</span>
@@ -343,7 +344,7 @@ export function PlanilhaPautas({ pautas, loading, salvar, sel, setSel, onAbrir, 
         </Select>
         <Select value="" onValueChange={(v) => moverParaAba(v as AbaPlanilha)}>
           <SelectTrigger className="w-48 h-9"><SelectValue placeholder="Mover linhas para…" /></SelectTrigger>
-          <SelectContent>{ABAS.filter((a) => a.id !== aba).map((a) => <SelectItem key={a.id} value={a.id}>{a.titulo}</SelectItem>)}</SelectContent>
+          <SelectContent>{abas.filter((a) => a.id !== aba).map((a) => <SelectItem key={a.id} value={a.id}>{a.titulo}</SelectItem>)}</SelectContent>
         </Select>
         <Button size="sm" variant="outline" onClick={() => exportarPlanilhaPautas(pautas, nomeExportacao, equipe)}>
           <Download className="w-4 h-4 mr-1" /> Baixar planilha

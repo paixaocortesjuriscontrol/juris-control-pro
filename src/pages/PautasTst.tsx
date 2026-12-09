@@ -1,6 +1,8 @@
 import { GrupoPautaBadge } from "@/components/pautas-tst/GrupoPautaBadge";
 import { grupoDaPauta } from "@/lib/pautasGrupo";
-import { useEffect, useMemo, useState, useCallback } from "react";
+import { useEffect, useMemo, useState, useCallback, useRef } from "react";
+import { useSearchParams } from "react-router-dom";
+import { lerPlanilhaPriscila } from "@/lib/importarPlanilhaPriscila";
 import { MainLayout } from "@/components/layout/MainLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,7 +14,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { SlidersHorizontal } from "lucide-react";
+import { SlidersHorizontal, Upload } from "lucide-react";
 import { Plus, Loader2, Trash2, Download, Gavel, Monitor, Users, AlertCircle, ChevronLeft, ChevronRight, Lightbulb, Search } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -75,7 +77,16 @@ function corDecisao(d?: string | null) {
   return "bg-secondary text-secondary-foreground";
 }
 
+const MESES_NOME = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+const fimDoMes = (m: string) => { const [y, mm] = m.split("-").map(Number); return new Date(Date.UTC(y, mm, 0)).toISOString().slice(0, 10); };
+
 export default function PautasTstPage() {
+  const [params] = useSearchParams();
+  const equipe: "tatiana" | "priscila" = params.get("modelo") === "priscila" ? "priscila" : "tatiana";
+  const [meses, setMeses] = useState<string[]>([]);
+  const [mes, setMes] = useState<string>(hojeIso().slice(0, 7));
+  const [importandoPriscila, setImportandoPriscila] = useState(false);
+  const arquivoPriscila = useRef<HTMLInputElement>(null);
   const [semanas, setSemanas] = useState<{ ini: string; aba: string | null }[]>([]);
   const [semana, setSemana] = useState<string>(segundaDaSemana(hojeIso()));
   const [dados, setDados] = useState<PautaTst[]>([]);
@@ -134,7 +145,7 @@ export default function PautasTstPage() {
 
   const carregarSemanas = useCallback(async () => {
     const rows = await fetchAll<{ semana_inicio: string | null; aba_origem: string | null }>((a, b) =>
-      supabase.from("pautas_tst" as any).select("semana_inicio, aba_origem").not("semana_inicio", "is", null).range(a, b),
+      supabase.from("pautas_tst" as any).select("semana_inicio, aba_origem").eq("planilha_equipe", "tatiana").not("semana_inicio", "is", null).range(a, b),
     );
     const map = new Map<string, string | null>();
     rows.forEach((r) => r.semana_inicio && !map.has(r.semana_inicio) && map.set(r.semana_inicio, r.aba_origem));
@@ -146,16 +157,39 @@ export default function PautasTstPage() {
     })).sort((x, y) => y.ini.localeCompare(x.ini)));
   }, []);
 
+  const carregarMeses = useCallback(async () => {
+    const rows = await fetchAll<{ data_publicacao: string | null }>((a, b) =>
+      supabase.from("pautas_tst" as any).select("data_publicacao").eq("planilha_equipe", "priscila").eq("aba_planilha", "prazos").not("data_publicacao", "is", null).range(a, b),
+    );
+    const lista = [...new Set(rows.map((r) => (r.data_publicacao as string).slice(0, 7)))].sort((x, y) => y.localeCompare(x));
+    setMeses(lista);
+    if (lista.length) setMes((m) => (lista.includes(m) ? m : lista[0]));
+  }, []);
+
   const carregarSemana = useCallback(async () => {
     setLoading(true);
+    if (equipe === "priscila") {
+      try {
+        const ini = `${mes}-01`, fim = fimDoMes(mes);
+        const rows = await fetchAll<PautaTst>((a, b) =>
+          supabase.from("pautas_tst" as any).select("*").eq("planilha_equipe", "priscila")
+            .or(`aba_planilha.neq.prazos,and(data_publicacao.gte.${ini},data_publicacao.lte.${fim})`)
+            .order("data_publicacao", { ascending: true, nullsFirst: false }).order("created_at").order("id").range(a, b),
+        );
+        setDados(rows); setSel(new Set()); setForaIntervalo([]); setSugestoes([]);
+      } catch (e: any) { toast.error("Erro ao carregar a planilha da equipe: " + e.message); }
+      setLoading(false);
+      return;
+    }
     try {
       const fim = addDias(semana, 6);
       const rows = await fetchAll<PautaTst>((a, b) => soNovas
-        ? supabase.from("pautas_tst" as any).select("*").eq("origem", "djen_auto").eq("status_avaliacao", "a_avaliar")
+        ? supabase.from("pautas_tst" as any).select("*").eq("planilha_equipe", "tatiana").eq("origem", "djen_auto").eq("status_avaliacao", "a_avaliar")
           .order("data_julgamento", { ascending: true, nullsFirst: false }).range(a, b)
         : supabase
           .from("pautas_tst" as any)
           .select("*")
+          .eq("planilha_equipe", "tatiana")
           .or(`semana_inicio.eq.${semana},and(semana_inicio.is.null,data_julgamento.gte.${semana},data_julgamento.lte.${fim})`)
           .order("data_julgamento", { ascending: true, nullsFirst: false })
           .order("horario", { ascending: true })
@@ -209,7 +243,38 @@ export default function PautasTstPage() {
     }
     setLoading(false);
     carregarAutoInfo();
-  }, [semana, soNovas, carregarAutoInfo]);
+  }, [semana, soNovas, carregarAutoInfo, equipe, mes]);
+  useEffect(() => { if (equipe === "priscila") carregarMeses(); }, [equipe, carregarMeses]);
+
+  const importarPriscila = async (file: File) => {
+    setImportandoPriscila(true);
+    try {
+      const linhas = await lerPlanilhaPriscila(await file.arrayBuffer());
+      if (!linhas.length) { toast.error("Não encontrei as abas PRAZOS, Memoriais, Dados ou Controle nesta planilha"); return; }
+      const porAba = linhas.reduce<Record<string, number>>((m, l) => ({ ...m, [l.aba_planilha]: (m[l.aba_planilha] || 0) + 1 }), {});
+      const { count } = await supabase.from("pautas_tst" as any).select("id", { count: "exact", head: true }).eq("planilha_equipe", "priscila");
+      const resumo = Object.entries(porAba).map(([a, n]) => `${a}: ${n}`).join(", ");
+      if (!window.confirm(`A planilha tem ${linhas.length} linha(s) (${resumo}).\n\nElas vão substituir as ${count || 0} linha(s) que a equipe da Dra. Priscila tem hoje no sistema. Continuar?`)) return;
+      const { error: errDel } = await supabase.from("pautas_tst" as any).delete().eq("planilha_equipe", "priscila");
+      if (errDel) throw errDel;
+      for (let i = 0; i < linhas.length; i += 500) {
+        const lote = linhas.slice(i, i + 500).map((l) => ({
+          ...l.campos, aba_planilha: l.aba_planilha, planilha_equipe: "priscila", origem: "planilha",
+          coordenacao_id: COORD_RENATA, cores_celulas: Object.keys(l.cores).length ? l.cores : null,
+        }));
+        const { error } = await supabase.from("pautas_tst" as any).insert(lote);
+        if (error) throw new Error(`${error.message} (gravadas ${i} de ${linhas.length})`);
+      }
+      toast.success(`${linhas.length} linha(s) da planilha da equipe da Dra. Priscila gravadas`);
+      await carregarMeses();
+      await carregarSemana();
+    } catch (e: any) {
+      toast.error("Erro ao importar: " + e.message);
+    } finally {
+      setImportandoPriscila(false);
+      if (arquivoPriscila.current) arquivoPriscila.current.value = "";
+    }
+  };
 
   useEffect(() => { carregarSemanas(); }, [carregarSemanas]);
   useEffect(() => { carregarSemana(); }, [carregarSemana]);
@@ -363,6 +428,7 @@ export default function PautasTstPage() {
       payload.semana_inicio = payload.semana_inicio || (payload.data_julgamento ? segundaDaSemana(payload.data_julgamento) : semana);
       payload.aba_origem = payload.aba_origem || abaAtual;
       payload.coordenacao_id = payload.coordenacao_id || COORD_RENATA;
+      payload.planilha_equipe = payload.planilha_equipe || equipe;
     }
     const q = id
       ? supabase.from("pautas_tst" as any).update(payload).eq("id", id).select("id")
@@ -421,7 +487,7 @@ export default function PautasTstPage() {
     try {
       const ini = segundaDaSemana(expIni), fim = segundaDaSemana(expFim);
       const rows = await fetchAll<PautaTst>((a, b) =>
-        supabase.from("pautas_tst" as any).select("*").gte("semana_inicio", ini).lte("semana_inicio", fim).order("semana_inicio").range(a, b),
+        supabase.from("pautas_tst" as any).select("*").eq("planilha_equipe", "tatiana").gte("semana_inicio", ini).lte("semana_inicio", fim).order("semana_inicio").range(a, b),
       );
       const grupos = new Map<string, PautaTst[]>();
       rows.forEach((r) => {
@@ -481,6 +547,24 @@ export default function PautasTstPage() {
       <div className="space-y-5">
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-xl font-bold text-foreground flex items-center gap-2"><Gavel className="w-5 h-5 text-primary" /> Pautas de Julgamento TST</h1>
+          {equipe === "priscila" ? (
+          <div className="flex items-center gap-2">
+            <Button variant="outline" size="icon" disabled={meses.indexOf(mes) < 0 || meses.indexOf(mes) >= meses.length - 1} onClick={() => setMes(meses[meses.indexOf(mes) + 1])}><ChevronLeft className="w-4 h-4" /></Button>
+            <Select value={mes} onValueChange={setMes}>
+              <SelectTrigger className="w-56" title="Mês da publicação (aba PRAZOS 2026)"><SelectValue placeholder="Mês" /></SelectTrigger>
+              <SelectContent className="max-h-80">
+                {(meses.includes(mes) ? meses : [mes, ...meses]).map((m) => (
+                  <SelectItem key={m} value={m}>{`${MESES_NOME[Number(m.slice(5)) - 1]}/${m.slice(0, 4)}`}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Button variant="outline" size="icon" disabled={meses.indexOf(mes) <= 0} onClick={() => setMes(meses[meses.indexOf(mes) - 1])}><ChevronRight className="w-4 h-4" /></Button>
+            <input ref={arquivoPriscila} type="file" accept=".xlsx,.xlsm" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) importarPriscila(f); }} />
+            <Button variant="outline" disabled={importandoPriscila} onClick={() => arquivoPriscila.current?.click()}>
+              {importandoPriscila ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Upload className="w-4 h-4 mr-2" />} Atualizar com a planilha da equipe
+            </Button>
+          </div>
+          ) : (
           <div className="flex items-center gap-2">
             <Button variant="outline" size="icon" disabled={idx < 0 || idx >= semanas.length - 1} onClick={() => setSemana(semanas[idx + 1].ini)}><ChevronLeft className="w-4 h-4" /></Button>
             <Select value={semana} onValueChange={setSemana}>
@@ -493,6 +577,7 @@ export default function PautasTstPage() {
             </Select>
             <Button variant="outline" size="icon" disabled={idx <= 0} onClick={() => setSemana(semanas[idx - 1].ini)}><ChevronRight className="w-4 h-4" /></Button>
           </div>
+          )}
           <div className="ml-auto flex items-center gap-3">
             <span className="text-sm text-muted-foreground">{filtrados.length} de {dados.length}</span>
             <Button onClick={() => setPainelOpcoes(true)}>

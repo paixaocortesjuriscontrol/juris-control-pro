@@ -2,7 +2,7 @@ import { test as it } from "node:test";
 import assert from "node:assert/strict";
 const describe = (_n: string, f: () => void) => f();
 const expect = (v: any) => ({ toEqual: (x: any) => assert.deepEqual(v, x), toBe: (x: any) => assert.equal(v, x), toBeUndefined: () => assert.equal(v, undefined), toBeNull: () => assert.equal(v, null), toContain: (x: any) => assert.ok(v.includes(x)) });
-import { montarLinhas, lerData, lerTsv, colunasDaAba, valorParaGravar } from "./planilhaPautas";
+import { montarLinhas, lerData, lerTsv, colunasDaAba, valorParaGravar, abasDaEquipe } from "./planilhaPautas";
 
 const p = (id: string, extra: any) => ({ id, ...extra }) as any;
 
@@ -40,8 +40,12 @@ describe("planilha de pautas", () => {
 });
 
 describe("modelo da equipe", () => {
-  it("Dra. Priscila usa as colunas da aba PRAZOS 2026 na Agenda", () => {
-    const t = colunasDaAba("agenda", "priscila").slice(0, 11).map((c) => c.titulo);
-    expect(t).toEqual(["PUBLIC.", "FATAL", "DOSSIÊ", "PROCESSO", "RECLAMANTE", "EQUIPE", "DECISÃO", "PROVIDÊNCIA", "Observações", "Responsável pelo prazo", "Tema"]);
+  it("Dra. Priscila usa as colunas da aba PRAZOS 2026", () => {
+    const t = colunasDaAba("prazos", "priscila").map((c) => c.titulo);
+    expect(t).toEqual(["PUBLIC.", "FATAL", "DOSSIÊ", "PROCESSO", "RECLAMANTE", "EQUIPE", "DECISÃO", "PROVIDÊNCIA", "Observações", "Responsável pelo prazo", "Tema", "Observações3", "Observações4"]);
+  });
+  it("Dra. Priscila tem as abas da planilha dela", () => {
+    expect(abasDaEquipe("priscila").map((a) => a.titulo)).toEqual(["PRAZOS 2026", "Memoriais", "Dados", "Controle"]);
+    expect(abasDaEquipe("tatiana").map((a) => a.id)).toEqual(["agenda", "audiencias", "dispensas"]);
   });
 });

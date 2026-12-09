@@ -1,6 +1,6 @@
 import * as XLSX from "xlsx-js-style";
 import type { PautaTst } from "@/hooks/usePautasTst";
-import { ABAS, COR_SEPARADOR, colunasDaAba, abaDaPauta, montarLinhas, corDaCelula, corDoTexto, type AbaPlanilha, type ModeloEquipe } from "./planilhaPautas";
+import { abasDaEquipe, COR_SEPARADOR, colunasDaAba, abaDaPauta, montarLinhas, corDaCelula, corDoTexto, type AbaPlanilha, type ModeloEquipe } from "./planilhaPautas";
 
 const borda = { style: "thin", color: { rgb: "000000" } };
 const BORDAS = { top: borda, bottom: borda, left: borda, right: borda };
@@ -10,7 +10,7 @@ const serial = (iso: string) => {
 };
 
 function folha(pautas: PautaTst[], aba: AbaPlanilha, equipe: ModeloEquipe) {
-  const info = ABAS.find((x) => x.id === aba)!;
+  const info = abasDaEquipe(equipe).find((x) => x.id === aba)!;
   const cols = colunasDaAba(aba, equipe);
   const ws: any = {};
   const rows: any[] = [];
@@ -20,7 +20,7 @@ function folha(pautas: PautaTst[], aba: AbaPlanilha, equipe: ModeloEquipe) {
   const cabecalho = () => {
     cols.forEach((c, i) => put(i, {
       t: "s", v: c.titulo,
-      s: { font: { name: "Calibri", sz: 12, bold: !!c.tituloNegrito, color: { rgb: "FFFFFF" } }, fill: { patternType: "solid", fgColor: { rgb: info.cabecalho } }, alignment: { horizontal: "center", vertical: "center", wrapText: true }, border: BORDAS },
+      s: { font: { name: "Calibri", sz: 12, bold: !!c.tituloNegrito, color: { rgb: corDoTexto(info.cabecalho) } }, fill: { patternType: "solid", fgColor: { rgb: info.cabecalho } }, alignment: { horizontal: "center", vertical: "center", wrapText: true }, border: BORDAS },
     }));
     rows[r] = { hpt: info.alturaLinha }; r++;
   };
@@ -52,6 +52,6 @@ function folha(pautas: PautaTst[], aba: AbaPlanilha, equipe: ModeloEquipe) {
 
 export function exportarPlanilhaPautas(pautas: PautaTst[], nomeArquivo: string, equipe: ModeloEquipe = "tatiana") {
   const wb = XLSX.utils.book_new();
-  for (const a of ABAS) XLSX.utils.book_append_sheet(wb, folha(pautas.filter((p) => abaDaPauta(p) === a.id), a.id, equipe), a.titulo);
+  for (const a of abasDaEquipe(equipe)) XLSX.utils.book_append_sheet(wb, folha(pautas.filter((p) => abaDaPauta(p) === a.id), a.id, equipe), a.titulo);
   XLSX.writeFile(wb, nomeArquivo);
 }
