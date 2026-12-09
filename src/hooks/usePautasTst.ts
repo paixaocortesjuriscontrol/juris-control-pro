@@ -42,6 +42,19 @@ export interface PautaTst {
   dados_benner_id?: string | null;
   coordenacao_id?: string | null;
   processo_digits?: string;
+  aba_planilha?: "agenda" | "audiencias" | "dispensas" | string | null;
+  data_publicacao?: string | null;
+  data_fatal?: string | null;
+  formulario?: string | null;
+  providencias?: string | null;
+  tema?: string | null;
+  observacoes?: string | null;
+  recolhimentos?: string | null;
+  responsavel_planilha?: string | null;
+  credenciado?: string | null;
+  natureza?: string | null;
+  situacao_planilha?: string | null;
+  cores_celulas?: Record<string, string> | null;
   created_at: string;
   updated_at: string;
 }

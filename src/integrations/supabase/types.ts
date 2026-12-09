@@ -9464,6 +9464,7 @@ export type Database = {
       pautas_tst: {
         Row: {
           aba_origem: string | null
+          aba_planilha: string
           advogado_interno: string | null
           aparelhamento_banco: string | null
           aparelhamento_reclamante: string | null
@@ -9472,14 +9473,19 @@ export type Database = {
           comentarios_advogado: string | null
           comentarios_advogado_banco: string | null
           coordenacao_id: string | null
+          cores_celulas: NonNullable<Json>
           created_at: string
+          credenciado: string | null
           dados_benner_id: string | null
+          data_fatal: string | null
           data_julgamento: string | null
+          data_publicacao: string | null
           decisao: string | null
           desistencia_recurso: string | null
           dossie: string | null
           entrega_memoriais: string | null
           equipe: string | null
+          formulario: string | null
           honra: string | null
           horario: string | null
           id: string
@@ -9488,29 +9494,37 @@ export type Database = {
           materia_recurso_reclamante: string | null
           midia_negativa: string | null
           modalidade: string | null
+          natureza: string | null
+          observacoes: string | null
           orgao: string | null
           origem: string
           parte_recorrente: string | null
           processo_digits: string | null
           processo_id: string | null
           processo_numero: string | null
+          providencias: string | null
           publicacao_djen_id: string | null
           reclamada: string | null
           reclamante: string | null
+          recolhimentos: string | null
           relator: string | null
+          responsavel_planilha: string | null
           resultado_proxima_sessao: string | null
           retorno_esclarecimentos: string | null
           semana_inicio: string | null
+          situacao_planilha: string | null
           solicitacao_providencias_banco: string | null
           solicitacao_rosa_oliveira: string | null
           status_avaliacao: string
           sustentacao_oral: string | null
+          tema: string | null
           tipo_recurso: string | null
           updated_at: string
         }
         ComputedFields: never
         Insert: {
           aba_origem?: string | null
+          aba_planilha?: string
           advogado_interno?: string | null
           aparelhamento_banco?: string | null
           aparelhamento_reclamante?: string | null
@@ -9519,14 +9533,19 @@ export type Database = {
           comentarios_advogado?: string | null
           comentarios_advogado_banco?: string | null
           coordenacao_id?: string | null
+          cores_celulas?: NonNullable<Json>
           created_at?: string
+          credenciado?: string | null
           dados_benner_id?: string | null
+          data_fatal?: string | null
           data_julgamento?: string | null
+          data_publicacao?: string | null
           decisao?: string | null
           desistencia_recurso?: string | null
           dossie?: string | null
           entrega_memoriais?: string | null
           equipe?: string | null
+          formulario?: string | null
           honra?: string | null
           horario?: string | null
           id?: string
@@ -9535,28 +9554,36 @@ export type Database = {
           materia_recurso_reclamante?: string | null
           midia_negativa?: string | null
           modalidade?: string | null
+          natureza?: string | null
+          observacoes?: string | null
           orgao?: string | null
           origem?: string
           parte_recorrente?: string | null
           processo_digits?: never
           processo_id?: string | null
           processo_numero?: string | null
+          providencias?: string | null
           publicacao_djen_id?: string | null
           reclamada?: string | null
           reclamante?: string | null
+          recolhimentos?: string | null
           relator?: string | null
+          responsavel_planilha?: string | null
           resultado_proxima_sessao?: string | null
           retorno_esclarecimentos?: string | null
           semana_inicio?: string | null
+          situacao_planilha?: string | null
           solicitacao_providencias_banco?: string | null
           solicitacao_rosa_oliveira?: string | null
           status_avaliacao?: string
           sustentacao_oral?: string | null
+          tema?: string | null
           tipo_recurso?: string | null
           updated_at?: string
         }
         Update: {
           aba_origem?: string | null
+          aba_planilha?: string
           advogado_interno?: string | null
           aparelhamento_banco?: string | null
           aparelhamento_reclamante?: string | null
@@ -9565,14 +9592,19 @@ export type Database = {
           comentarios_advogado?: string | null
           comentarios_advogado_banco?: string | null
           coordenacao_id?: string | null
+          cores_celulas?: NonNullable<Json>
           created_at?: string
+          credenciado?: string | null
           dados_benner_id?: string | null
+          data_fatal?: string | null
           data_julgamento?: string | null
+          data_publicacao?: string | null
           decisao?: string | null
           desistencia_recurso?: string | null
           dossie?: string | null
           entrega_memoriais?: string | null
           equipe?: string | null
+          formulario?: string | null
           honra?: string | null
           horario?: string | null
           id?: string
@@ -9581,23 +9613,30 @@ export type Database = {
           materia_recurso_reclamante?: string | null
           midia_negativa?: string | null
           modalidade?: string | null
+          natureza?: string | null
+          observacoes?: string | null
           orgao?: string | null
           origem?: string
           parte_recorrente?: string | null
           processo_digits?: never
           processo_id?: string | null
           processo_numero?: string | null
+          providencias?: string | null
           publicacao_djen_id?: string | null
           reclamada?: string | null
           reclamante?: string | null
+          recolhimentos?: string | null
           relator?: string | null
+          responsavel_planilha?: string | null
           resultado_proxima_sessao?: string | null
           retorno_esclarecimentos?: string | null
           semana_inicio?: string | null
+          situacao_planilha?: string | null
           solicitacao_providencias_banco?: string | null
           solicitacao_rosa_oliveira?: string | null
           status_avaliacao?: string
           sustentacao_oral?: string | null
+          tema?: string | null
           tipo_recurso?: string | null
           updated_at?: string
         }

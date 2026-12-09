@@ -18,6 +18,7 @@ import { PautaTst, PautaTstInsert } from "@/hooks/usePautasTst";
 import { PautasTstForm } from "@/components/pautas-tst/PautasTstForm";
 import { PautasFaltantesDialog } from "@/components/pautas-tst/PautasFaltantesDialog";
 import { PautasTstImport } from "@/components/pautas-tst/PautasTstImport";
+import { PlanilhaPautas, type AtualizacaoPauta } from "@/components/pautas-tst/PlanilhaPautas";
 import { exportarPautasFaltantes, exportarPautas, nomeAbaSemana, segundaDaSemana } from "@/lib/pautasSemanaExport";
 import { cn } from "@/lib/utils";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -243,6 +244,22 @@ export default function PautasTstPage() {
     if (error || !data?.length) { toast.error("Erro ao salvar: " + (error?.message || "sem permissão")); return false; }
     setDados((prev) => prev.map((p) => (p.id === id ? ({ ...p, [campo]: valor } as any) : p)));
     return true;
+  };
+
+  const salvarLote = async (atualizacoes: AtualizacaoPauta[]) => {
+    let falhas = 0;
+    const ok: AtualizacaoPauta[] = [];
+    for (let i = 0; i < atualizacoes.length; i += 20) {
+      const lote = atualizacoes.slice(i, i + 20);
+      const res = await Promise.all(lote.map((u) => supabase.from("pautas_tst" as any).update(u.campos).eq("id", u.id).select("id")));
+      res.forEach((r, j) => { if (r.error || !r.data?.length) falhas++; else ok.push(lote[j]); });
+    }
+    if (ok.length) {
+      const mapa = new Map(ok.map((u) => [u.id, u.campos]));
+      setDados((prev) => prev.map((p) => (mapa.has(p.id) ? ({ ...p, ...mapa.get(p.id) } as PautaTst) : p)));
+    }
+    if (falhas) toast.error(`${falhas} linha(s) não foram salvas. Confira sua permissão e tente de novo.`);
+    return falhas === 0;
   };
 
   const buscarAgora = async () => {
@@ -650,125 +667,16 @@ export default function PautasTstPage() {
           </div>
         )}
 
-        <div className="border border-border rounded-lg overflow-auto max-h-[calc(100vh-22rem)] bg-card">
-          <Table className="table-fixed w-full">
-            <TableHeader className="sticky top-0 z-10 bg-muted">
-              <TableRow>
-                <TableHead className="w-8">
-                  <Checkbox checked={filtrados.length > 0 && filtrados.every((d) => sel.has(d.id))}
-                    onCheckedChange={(v) => setSel(v ? new Set(filtrados.map((d) => d.id)) : new Set())} />
-                </TableHead>
-                <TableHead className="w-[110px]">Data / Hora</TableHead>
-                <TableHead className="w-[26%]">Processo / Dossiê</TableHead>
-                <TableHead>Reclamante / Advogado</TableHead>
-                <TableHead>Órgão / Relator</TableHead>
-                <TableHead className="w-[150px]">Modalidade / Decisão</TableHead>
-                <TableHead className="w-[120px]">Responsáveis</TableHead>
-                <TableHead className="w-24" />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {loading ? (
-                <TableRow><TableCell colSpan={8} className="text-center py-10"><Loader2 className="w-6 h-6 animate-spin mx-auto" /></TableCell></TableRow>
-              ) : filtrados.length === 0 ? (
-                <TableRow><TableCell colSpan={8} className="text-center py-10 text-muted-foreground">Nenhuma pauta nesta semana</TableCell></TableRow>
-              ) : filtrados.map((d) => (
-                <TableRow key={d.id} title={foraIntervalo.includes(d.id) ? "Data de julgamento fora do intervalo desta semana" : undefined} className={cn("cursor-pointer align-top hover:bg-muted/50", foraIntervalo.includes(d.id) ? "bg-amber-500/15 hover:bg-amber-500/25 border-l-2 border-l-amber-500" : (d as any).status_avaliacao === "a_avaliar" && "bg-primary/5")} onClick={() => setEditando(d)}>
-                  <TableCell className="py-2" onClick={(e) => e.stopPropagation()}>
-                    <Checkbox checked={sel.has(d.id)} onCheckedChange={(v) => { const n = new Set(sel); v ? n.add(d.id) : n.delete(d.id); setSel(n); }} />
-                  </TableCell>
-                  <TableCell className="text-sm py-2">
-                    <div className="whitespace-nowrap">{br(d.data_julgamento)}</div>
-                    <div className="text-xs text-muted-foreground">{d.horario || ""}
-                      {foraIntervalo.includes(d.id) && <Badge className="ml-1 text-[10px] px-1 bg-amber-500/25 text-amber-700 dark:text-amber-300">Fora</Badge>}
-                      {(d as any).status_avaliacao === "a_avaliar" && <Badge variant="destructive" className="ml-1 text-[10px] px-1">Nova</Badge>}
-                      {(d as any).origem === "djen_auto" && <Badge variant="secondary" title="Identificada automaticamente pela rotina após o DJEN Termos Servidor" className="ml-1 text-[10px] px-1">Auto DJEN</Badge>}</div>
-                  </TableCell>
-                  <TableCell className="py-2 min-w-0">
-                    <div className="font-mono text-xs flex flex-wrap items-center gap-1 break-all">
-                      {d.processo_id ? <FolderCheck className="w-3.5 h-3.5 text-primary shrink-0" aria-label="Cadastrado em Processos e Casos" /> : <FolderInput className="w-3.5 h-3.5 text-muted-foreground shrink-0" aria-label="Não cadastrado" />}
-                      {(d as any).dados_benner_id && (() => {
-                        const st = distMap[(d as any).dados_benner_id] || "";
-                        const rot = ({ rascunho: "Rascunho", planilhado: "Planilhado", pronto_envio: "Pronto para envio" } as Record<string, string>)[st] || st || "Sem situação";
-                        const pronto = st === "pronto_envio";
-                        return (
-                          <span title={`Já está na Distribuição TST — situação: ${rot}`} className={cn(
-                            "inline-flex items-center gap-0.5 rounded px-1 text-[10px] font-sans",
-                            pronto ? "bg-emerald-500/20 text-emerald-700 dark:text-emerald-300" : "bg-accent text-accent-foreground",
-                          )}>
-                            <ShieldAlert className="w-3 h-3" />TST · {rot}
-                          </span>
-                        );
-                      })()}
-                      <span>{d.processo_numero || "—"}</span>
-                    </div>
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      <GrupoPautaBadge equipe={d.equipe} processo={d.processo_numero} />
-                      <span className="text-xs text-muted-foreground truncate">{d.dossie || "—"}</span>
-                    </div>
-                  </TableCell>
-                  <TableCell className="py-2 min-w-0">
-                    <div className="text-sm truncate" title={d.reclamante || ""}>{d.reclamante || "—"}</div>
-                    <div className="text-xs text-muted-foreground truncate" title={d.advogado_interno || ""}>{d.advogado_interno || "—"}</div>
-                  </TableCell>
-                  <TableCell className="py-2 min-w-0">
-                    <div className="text-sm truncate">{d.orgao || "—"}</div>
-                    <div className="text-xs text-muted-foreground truncate" title={d.relator || ""}>{d.relator || "—"}</div>
-                  </TableCell>
-                  <TableCell className="py-2 min-w-0">
-                    <div>{d.modalidade ? <Badge variant="outline" className="text-xs">{d.modalidade}</Badge> : "—"}</div>
-                    <span title={d.decisao || ""} className={cn("mt-1 text-xs px-2 py-0.5 rounded-md inline-block max-w-full truncate", corDecisao(d.decisao))}>{d.decisao || "Sem decisão"}</span>
-                  </TableCell>
-                  <TableCell className="text-xs py-2" onClick={(e) => e.stopPropagation()}>
-                    <Popover>
-                      <PopoverTrigger asChild>
-                        <button
-                          type="button"
-                          title="Clique para colocar ou retirar responsáveis"
-                          className="inline-flex max-w-full items-center gap-1 rounded border border-dashed border-border px-1.5 py-0.5 text-left hover:bg-muted"
-                        >
-                          <UserPlus className="w-3 h-3 shrink-0 text-muted-foreground" />
-                          <span className="truncate">
-                            {(respMap[d.id] || []).map((u) => membros.find((m) => m.id === u)?.nome?.split(" ")[0]).filter(Boolean).join(", ") || "Definir"}
-                          </span>
-                        </button>
-                      </PopoverTrigger>
-                      <PopoverContent className="w-56 p-2" align="start">
-                        <div className="px-1 pb-1 text-xs font-medium text-muted-foreground">Responsáveis</div>
-                        <div className="max-h-64 space-y-0.5 overflow-auto">
-                          {membros.map((m) => {
-                            const on = (respMap[d.id] || []).includes(m.id);
-                            return (
-                              <label key={m.id} className="flex cursor-pointer items-center gap-2 rounded px-2 py-1 text-sm hover:bg-muted">
-                                <Checkbox checked={on} onCheckedChange={() => alternarResponsavel(d.id, m.id, on)} />
-                                <span className="truncate">{m.nome}</span>
-                              </label>
-                            );
-                          })}
-                        </div>
-                      </PopoverContent>
-                    </Popover>
-                  </TableCell>
-                  <TableCell className="py-2" onClick={(e) => e.stopPropagation()}>
-                    <div className="flex flex-wrap gap-0.5">
-                      {(d as any).dados_benner_id && (
-                        <Button variant="ghost" size="icon" className="h-7 w-7" title="Abrir na Distribuição TST" asChild>
-                          <a href={`/distribuicao-tst?editId=${(d as any).dados_benner_id}`} target="_blank" rel="noreferrer"><Gavel className="w-4 h-4" /></a>
-                        </Button>
-                      )}
-                      {d.processo_id && (
-                        <Button variant="ghost" size="icon" className="h-7 w-7" title="Ver processo completo (Processos e Casos)" asChild>
-                          <a href={`/processos/${d.processo_id}`} target="_blank" rel="noreferrer"><FolderCheck className="w-4 h-4" /></a>
-                        </Button>
-                      )}
-                      <Button variant="ghost" size="icon" className="h-7 w-7" title="Excluir" onClick={() => setPautaParaExcluir(d)}><Trash2 className="w-4 h-4 text-destructive" /></Button>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+        <PlanilhaPautas
+          pautas={filtrados}
+          loading={loading}
+          salvar={salvarLote}
+          sel={sel}
+          setSel={setSel}
+          onAbrir={(p) => setEditando(p)}
+          onExcluir={(p) => setPautaParaExcluir(p)}
+          nomeExportacao={`Pautas de Julgamento ${semana}.xlsx`}
+        />
       </div>
       )}
 

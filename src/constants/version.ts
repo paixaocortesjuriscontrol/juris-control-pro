@@ -1,8 +1,9 @@
 // Versão do sistema - atualizar a cada release
-export const APP_VERSION = "10.5.17";
+export const APP_VERSION = "10.5.18";
 
 // Changelog resumido (opcional, para referência interna)
 export const VERSION_HISTORY = [
+  { version: "10.5.18", date: "2026-12-09", notes: "Pautas de Julgamento em formato de planilha igual ao modelo Agenda 2027: abas Agenda, Audiências e Dispensas, mesmas cores e fontes, linha separando dias na Agenda, edição de várias células de uma vez, colar do Excel, desfazer e baixar a planilha no mesmo formato." },
   { version: "10.5.17", date: "2026-12-09", notes: "Responsáveis e envolvidos aparecem em todas as listas de atividades: Painel de Controle (lista, kanban, lista Projuris, janela do dia), Minhas Responsabilidades e Processos e Casos." },
   { version: "10.5.16", date: "2026-12-09", notes: "Análise DJEN: todos os documentos (PDFs com e sem resumo, Word, Docs TST, planilhas e clipping) mostram o dossiê e a Equipe do processo quando estão cadastrados na Distribuição TST ou nas Pautas TST." },
   { version: "10.5.15", date: "2026-12-09", notes: "Prazos: o sistema deixa de pular automaticamente o recesso de 20/12 a 20/01 no prazo fatal dos modelos e nas datas dos workflows; só fins de semana e feriados cadastrados pela coordenação são pulados. Quem quiser considerar o recesso cadastra o período nos feriados da coordenação." },
