@@ -1,5 +1,12 @@
 # Roadmap — pedidos da Isabela (Santander Cível)
 
+## "N/D" fora do banco de dados (09/12/2026)
+- [x] Retificar Distribuição: linha com "N/D" no Centralizador não entra no banco de dados
+- [x] Mostrar na tela quantas linhas ficaram de fora por causa do "N/D"
+- [x] "N/D" em qualquer coluna nunca é gravado como valor (dossiê, equipe, advogado, centralizador, pedidos)
+- [x] Base PCA: "N/D" no processo fica fora da leitura; "N/D" no dossiê deixa a linha sem dossiê
+- [x] Oito testes aprovados; gravação real não conferida com conta da equipe
+
 ## Cores dos modelos na agenda (03/12/2026)
 - [x] Mostrar a cor definida pela equipe também em itens antigos sem vínculo, usando modelo único de mesmo título, tipo e coordenação
 - [x] Manter sem faixa colorida quando não houver modelo, houver ambiguidade ou o modelo não tiver cor

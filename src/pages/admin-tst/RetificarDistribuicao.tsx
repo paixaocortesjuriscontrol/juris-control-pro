@@ -10,7 +10,7 @@ import { Loader2, Download, Save } from "lucide-react";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { lerPlanilhaRetificacao, type LinhaRetificacao } from "@/lib/retificarDistribuicaoTst";
+import { lerPlanilhaRetificacaoComResumo, type LinhaRetificacao } from "@/lib/retificarDistribuicaoTst";
 import { iniciarAuditoriaLote, finalizarAuditoriaLote } from "@/lib/auditoriaLoteAdminTst";
 import { normalizeMateriaNome } from "@/utils/outraMateria";
 import { resetPedidosPorDossie } from "@/utils/pedidosPorDossieCache";
@@ -30,13 +30,20 @@ export default function RetificarDistribuicao() {
   const [mudancas, setMudancas] = useState<Mudanca[] | null>(null);
   const [naoEncontrados, setNaoEncontrados] = useState<LinhaRetificacao[]>([]);
   const [totalLinhas, setTotalLinhas] = useState(0);
+  const [ndCentralizador, setNdCentralizador] = useState(0);
   const [feito, setFeito] = useState<{ ok: number; erros: string[] } | null>(null);
 
   const ler = async (f: File) => {
     setArquivo(f); setLendo(true); setMudancas(null); setFeito(null);
     try {
       const wb = XLSX.read(new Uint8Array(await f.arrayBuffer()), { type: "array" });
-      const linhas = wb.SheetNames.flatMap((n) => lerPlanilhaRetificacao(XLSX.utils.sheet_to_json<any[]>(wb.Sheets[n], { header: 1, raw: false, defval: "" })));
+      let nd = 0;
+      const linhas = wb.SheetNames.flatMap((n) => {
+        const r = lerPlanilhaRetificacaoComResumo(XLSX.utils.sheet_to_json<any[]>(wb.Sheets[n], { header: 1, raw: false, defval: "" }));
+        nd += r.ndCentralizador;
+        return r.linhas;
+      });
+      setNdCentralizador(nd);
       setTotalLinhas(linhas.length);
       const cnjs = [...new Set(linhas.map((l) => fmtCnj(l.digitos)))];
       const base: Base[] = [];
@@ -73,7 +80,7 @@ export default function RetificarDistribuicao() {
     setGravando(true); setProgresso(0);
     const erros: string[] = [];
     let ok = 0;
-    const auditId = await iniciarAuditoriaLote({ tipo: "retificar_distribuicao", ferramenta: "Retificar dossiê, equipe, advogado, centralizador e pedidos", arquivoNome: arquivo?.name, totalLinhas });
+    const auditId = await iniciarAuditoriaLote({ tipo: "retificar_distribuicao", ferramenta: "Retificar dossiê, equipe, advogado, centralizador e pedidos", arquivoNome: arquivo?.name, totalLinhas, detalhes: { linhas_nd_centralizador: ndCentralizador } });
     try {
       // Lista oficial de matérias recebe pedidos que ainda não existem
       const todos = new Map<string, string>();
@@ -136,7 +143,7 @@ export default function RetificarDistribuicao() {
             <CardTitle>Retificar dossiê, equipe, advogado, centralizador e pedidos</CardTitle>
             <CardDescription>
               Lê a planilha (todas as abas) pela coluna Processo e corrige na Distribuição TST os campos Dossiê, Equipe, Advogado interno, Centralizador e Pedidos.
-              Células vazias, "#N/A" ou dossiê inválido (ex.: "BANCO NÃO É PARTE") não mudam nada. Quando a linha traz pedidos, eles substituem os pedidos do dossiê.
+              Células vazias, "#N/A" ou "N/D" e dossiê inválido (ex.: "BANCO NÃO É PARTE") não mudam nada. Linha com "N/D" no Centralizador não entra no banco de dados. Quando a linha traz pedidos, eles substituem os pedidos do dossiê.
               Mostra a conferência antes de gravar e registra os valores antigos na auditoria de lotes.
             </CardDescription>
           </CardHeader>
@@ -146,6 +153,9 @@ export default function RetificarDistribuicao() {
             {mudancas && (
               <div className="space-y-3 text-sm">
                 <p><b>{totalLinhas}</b> linhas com dados para corrigir · <b>{mudancas.length}</b> processos a alterar · <b>{naoEncontrados.length}</b> não encontrados na Distribuição TST</p>
+                {ndCentralizador > 0 && (
+                  <p className="text-amber-700">{ndCentralizador} linha(s) com "N/D" no Centralizador não entram no banco de dados.</p>
+                )}
                 <ul className="list-disc pl-5">
                   <li>Dossiê: {conta("dossie")}</li>
                   <li>Equipe: {conta("equipe")}</li>

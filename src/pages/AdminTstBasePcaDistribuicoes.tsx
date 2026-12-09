@@ -16,6 +16,7 @@ import {
   TAG_COLOR_PALETTE,
 } from "@/hooks/useProcessoTags";
 import { ColorPalettePicker } from "@/components/distribuicao-tst/ColorPalettePicker";
+import { ehMarcadorNaoDefinido, ehValorNuloPlanilha } from "@/lib/planilhaTstValores";
 
 type MatchMode = "exact" | "broad";
 
@@ -46,6 +47,8 @@ const normHeader = (v: unknown) =>
     .toLowerCase();
 
 const txt = (v: unknown) => {
+  // "N/D", "#N/A" e células vazias nunca viram valor de campo.
+  if (ehValorNuloPlanilha(v)) return null;
   const s = stripAspa(v).replace(/\s+/g, " ").trim();
   return s ? s : null;
 };
@@ -303,6 +306,7 @@ export default function AdminTstBasePcaDistribuicoes() {
   const [cadastrando, setCadastrando] = useState(false);
   const [tagCadastroId, setTagCadastroId] = useState<string | null>(null);
   const [ultimoCadastro, setUltimoCadastro] = useState<number>(0);
+  const [linhasNd, setLinhasNd] = useState<number>(0);
 
   const { data: catalogo = [], isLoading: loadingTags } = useProcessoTagsCatalogo();
   const criar = useCriarTag();
@@ -312,6 +316,7 @@ export default function AdminTstBasePcaDistribuicoes() {
     setFoundIds([]);
     setNotFound([]);
     setLinhas([]);
+    setLinhasNd(0);
     setFileName(file.name);
     setProgress(0);
     setProgressLabel("Lendo planilha...");
@@ -331,12 +336,20 @@ export default function AdminTstBasePcaDistribuicoes() {
 
       const items: LinhaPlanilha[] = [];
       const seen = new Set<string>();
+      let comNd = 0;
       for (let i = header.idx + 1; i < rows.length; i++) {
         const r = rows[i] || [];
         const dossie = stripAspa(r[header.colDossie]);
         const processo = stripAspa(r[header.colProcesso]);
         if (!dossie && !processo) continue;
-        const key = `${dossie}||${processo}`;
+        // "N/D" (não definido) no processo: a linha não entra no banco.
+        if (ehMarcadorNaoDefinido(processo)) {
+          comNd++;
+          continue;
+        }
+        // "N/D" no dossiê: não há dossiê para essa linha, mas o processo segue.
+        const dossieLinha = ehMarcadorNaoDefinido(dossie) ? "" : dossie;
+        const key = `${dossieLinha}||${processo}`;
         if (seen.has(key)) continue;
         seen.add(key);
         const get = (h: string) => {
@@ -344,7 +357,7 @@ export default function AdminTstBasePcaDistribuicoes() {
           return col === undefined ? "" : r[col];
         };
         items.push({
-          dossie,
+          dossie: dossieLinha,
           processo,
           processoDigitos: soDigitos(processo),
           campos: mapearCamposPlanilha(get),
@@ -352,6 +365,11 @@ export default function AdminTstBasePcaDistribuicoes() {
       }
 
       setLinhas(items);
+      setLinhasNd(comNd);
+
+      if (comNd > 0) {
+        toast.warning(`${comNd} linha(s) com "N/D" não entram no banco de dados.`);
+      }
 
       if (items.length === 0) {
         toast.warning("Nenhuma linha válida encontrada na planilha.");
@@ -605,6 +623,7 @@ export default function AdminTstBasePcaDistribuicoes() {
         substituir_existentes: replaceExisting,
         modo_correspondencia: matchMode,
         linhas_planilha: linhas.length,
+        linhas_com_nd: linhasNd,
         nao_encontrados: notFound.length,
       },
     });
@@ -769,6 +788,7 @@ export default function AdminTstBasePcaDistribuicoes() {
         tag_nome: tagNome,
         modo_correspondencia: matchMode,
         linhas_planilha: linhas.length,
+        linhas_com_nd: linhasNd,
         a_cadastrar: alvo.length,
       },
     });
@@ -1157,7 +1177,8 @@ export default function AdminTstBasePcaDistribuicoes() {
             <p className="text-xs text-muted-foreground">
               Cria na Distribuição TST os processos da planilha que não existem na base
               (Processo + Dossiê, aba de origem "Base PCA", tribunal TST e coordenação do usuário
-              logado) e já aplica a TAG escolhida. Linhas sem número de processo são ignoradas.
+              logado) e já aplica a TAG escolhida. Linhas sem número de processo são ignoradas e
+              linhas com "N/D" no processo não entram no banco de dados.
             </p>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
