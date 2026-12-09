@@ -1,8 +1,9 @@
 // Versão do sistema - atualizar a cada release
-export const APP_VERSION = "10.5.31";
+export const APP_VERSION = "10.5.32";
 
 // Changelog resumido (opcional, para referência interna)
 export const VERSION_HISTORY = [
+  { version: "10.5.32", date: "2026-12-09", notes: "Pautas de Julgamento: títulos longos das colunas aparecem inteiros, sem ficar atrás da linha de filtro." },
   { version: "10.5.31", date: "2026-12-09", notes: "Pautas de Julgamento: a planilha volta a ocupar a tela toda, com folga acima da barra inferior." },
   { version: "10.5.30", date: "2026-12-09", notes: "Pautas de Julgamento: o nome da semana aparece só uma vez no topo da tela, dentro do próprio seletor de semanas." },
   { version: "10.5.29", date: "2026-12-09", notes: "Pautas de Julgamento: a troca de semana (setas e lista de semanas) fica também na tela principal, ao lado do título." },

@@ -288,6 +288,19 @@ export function PlanilhaPautas({ pautas, loading, salvar, sel, setSel, onAbrir, 
   // Nenhuma coluna fica fixa à esquerda: a planilha inteira rola para a direita.
   const alturaPx = Math.round(info.alturaLinha * 1.333);
   const corCab = `#${info.cabecalho}`;
+  // Títulos longos quebram em várias linhas: a linha de filtro fica logo abaixo da altura real.
+  const linhaTitulos = useRef<HTMLTableRowElement>(null);
+  const [alturaTitulos, setAlturaTitulos] = useState(0);
+  useEffect(() => {
+    const el = linhaTitulos.current;
+    if (!el) return;
+    const medir = () => setAlturaTitulos(Math.ceil(el.getBoundingClientRect().height));
+    medir();
+    const ro = new ResizeObserver(medir);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const topoFiltro = Math.max(alturaPx, alturaTitulos);
   const largTotal = GUTTER + cols.reduce((s, c) => s + larguraPx(c.largura), 0);
 
   const thBase = (i: number): React.CSSProperties => ({
@@ -346,7 +359,7 @@ export function PlanilhaPautas({ pautas, loading, salvar, sel, setSel, onAbrir, 
         style={{ background: "#FFFFFF", fontFamily: FONTE, height: telaCheia ? undefined : alturaGrade ?? undefined }} aria-label={`Planilha ${info.titulo}`} role="grid">
         <table style={{ borderCollapse: "collapse", tableLayout: "fixed", width: largTotal }}>
           <thead>
-            <tr style={{ height: alturaPx }}>
+            <tr ref={linhaTitulos} style={{ height: alturaPx }}>
               <th style={{ position: "sticky", top: 0, left: 0, zIndex: 5, width: GUTTER, minWidth: GUTTER, background: "#F2F2F2", border: `1px solid ${GRADE}` }}>
                 <Checkbox aria-label="Selecionar todas" checked={dados.length > 0 && dados.every((d) => sel.has(d.id))}
                   onCheckedChange={(v) => setSel(v ? new Set(dados.map((d) => d.id)) : new Set())} />
@@ -361,9 +374,9 @@ export function PlanilhaPautas({ pautas, loading, salvar, sel, setSel, onAbrir, 
               ))}
             </tr>
             <tr>
-              <th style={{ position: "sticky", top: alturaPx, left: 0, zIndex: 5, background: "#F2F2F2", border: `1px solid ${GRADE}` }} className="text-[10px] font-normal text-neutral-500">filtro</th>
+              <th style={{ position: "sticky", top: topoFiltro, left: 0, zIndex: 5, background: "#F2F2F2", border: `1px solid ${GRADE}` }} className="text-[10px] font-normal text-neutral-500">filtro</th>
               {cols.map((c, i) => (
-                <th key={c.campo} style={{ position: "sticky", top: alturaPx, zIndex: 3, background: "#F2F2F2", border: `1px solid ${GRADE}`, padding: 2 }}>
+                <th key={c.campo} style={{ position: "sticky", top: topoFiltro, zIndex: 3, background: "#F2F2F2", border: `1px solid ${GRADE}`, padding: 2 }}>
                   <input value={filtros[c.campo] || ""} onChange={(e) => setFiltros((f) => ({ ...f, [c.campo]: e.target.value }))}
                     data-filtro-planilha aria-label={`Filtrar ${c.titulo}`} onKeyDown={(e) => e.stopPropagation()} onPaste={(e) => e.stopPropagation()} onCopy={(e) => e.stopPropagation()} onMouseDown={(e) => e.stopPropagation()} className="w-full text-xs px-1 py-0.5 border rounded bg-white text-black" style={{ borderColor: GRADE }} />
                 </th>
