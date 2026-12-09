@@ -51,19 +51,12 @@ function ehFimDeSemana(d: Date) {
   return dow === 0 || dow === 6;
 }
 
-/** Art. 775-A da CLT: prazos suspensos entre 20/12 e 20/01 (inclusive). */
-function emSuspensaoClt(d: Date) {
-  const mes = d.getMonth() + 1;
-  const dia = d.getDate();
-  return (mes === 12 && dia >= 20) || (mes === 1 && dia <= 20);
-}
-
 function addDiasUteis(base: Date, n: number) {
   const d = new Date(base);
   let restantes = n;
   while (restantes > 0) {
     d.setDate(d.getDate() + 1);
-    if (!ehFimDeSemana(d) && !emSuspensaoClt(d)) restantes--;
+    if (!ehFimDeSemana(d)) restantes--;
   }
   return d;
 }

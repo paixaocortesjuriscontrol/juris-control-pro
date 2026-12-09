@@ -68,3 +68,4 @@
 
 - Active (or blank-situation) Distribuição TST rows link to `processos` by CNJ via trigger `trg_vincular_dados_benner_processo`; missing ones created in a fixed coordination, existing ones only fill empty fields; trigger-managed tag DISTRIBUICAO_TST (UI never edits).
 - Tasks without processo_id are linked by trigger `trg_vincular_tarefa_processo_texto` when observations/description hold a 20-digit CNJ matching exactly one process (teams type it there when the process is missing); number search also matches item text via `itemCasaNumeroBusca`.
+- Business-day counts never skip the 20/12–20/01 recess automatically (teams rejected it); recess counts only when a coordination registers it as holidays, so limit and fatal dates agree.

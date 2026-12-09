@@ -43,19 +43,9 @@ function addDiasUteis(base: Date, n: number, coord?: string | null) {
   while (restantes > 0) {
     d.setDate(d.getDate() + 1);
     const dow = d.getDay();
-    if (dow !== 0 && dow !== 6 && !emSuspensaoClt(d) && !ehFeriado(d, coord)) restantes--;
+    if (dow !== 0 && dow !== 6 && !ehFeriado(d, coord)) restantes--;
   }
   return d;
-}
-
-/**
- * Art. 775-A da CLT: os prazos ficam suspensos entre 20 de dezembro e
- * 20 de janeiro (inclusive). Dias nesse intervalo não contam como úteis.
- */
-function emSuspensaoClt(d: Date): boolean {
-  const mes = d.getMonth() + 1;
-  const dia = d.getDate();
-  return (mes === 12 && dia >= 20) || (mes === 1 && dia <= 20);
 }
 
 /**
@@ -92,7 +82,7 @@ function subDiasUteis(base: Date, n: number, coord?: string | null) {
   while (restantes > 0) {
     d.setDate(d.getDate() - 1);
     const dow = d.getDay();
-    if (dow !== 0 && dow !== 6 && !emSuspensaoClt(d) && !ehFeriado(d, coord)) restantes--;
+    if (dow !== 0 && dow !== 6 && !ehFeriado(d, coord)) restantes--;
   }
   return d;
 }
