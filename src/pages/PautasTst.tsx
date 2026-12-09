@@ -253,7 +253,7 @@ export default function PautasTstPage() {
       const linhas = await lerPlanilhaPriscila(await file.arrayBuffer());
       if (!linhas.length) { toast.error("Não encontrei as abas PRAZOS, Memoriais, Dados ou Controle nesta planilha"); return; }
       const porAba = linhas.reduce<Record<string, number>>((m, l) => ({ ...m, [l.aba_planilha]: (m[l.aba_planilha] || 0) + 1 }), {});
-      const { count } = await supabase.from("pautas_tst" as any).select("id", { count: "exact", head: true }).eq("planilha_equipe", "priscila");
+      const { count } = await supabase.from("pautas_tst" as any).select("id", { count: "exact", head: true }).eq("planilha_equipe", "priscila").eq("origem", "planilha");
       setConfirmPriscila({ linhas, porAba, atual: count || 0 });
     } catch (e: any) {
       toast.error("Erro ao ler a planilha: " + e.message);
@@ -268,7 +268,7 @@ export default function PautasTstPage() {
     const { linhas } = confirmPriscila;
     setImportandoPriscila(true);
     try {
-      const { error: errDel } = await supabase.from("pautas_tst" as any).delete().eq("planilha_equipe", "priscila");
+      const { error: errDel } = await supabase.from("pautas_tst" as any).delete().eq("planilha_equipe", "priscila").eq("origem", "planilha");
       if (errDel) throw errDel;
       for (let i = 0; i < linhas.length; i += 500) {
         const lote = linhas.slice(i, i + 500).map((l) => ({

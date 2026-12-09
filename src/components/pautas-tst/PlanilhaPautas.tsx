@@ -8,13 +8,15 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Download, ExternalLink, Loader2, Paintbrush, Redo2, Trash2, Undo2, ArrowUpDown, Check, Maximize2, Minimize2 } from "lucide-react";
+import { Download, ExternalLink, Loader2, Paintbrush, Redo2, Trash2, Undo2, ArrowUpDown, Check, Maximize2, Minimize2, Info } from "lucide-react";
 import type { PautaTst } from "@/hooks/usePautasTst";
 import {
   ABAS, COR_SEPARADOR, PALETA, abaDaPauta, colunasDaAba, corDaCelula, corDoTexto, larguraPx, lerTsv,
   montarLinhas, paraTsv, valorExibido, valorParaGravar, type AbaPlanilha, type ColunaPlanilha, MODELOS_EQUIPE, abasDaEquipe, type ModeloEquipe,
 } from "@/lib/planilhaPautas";
 import { exportarPlanilhaPautas } from "@/lib/exportarPlanilhaPautas";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { ASSUNTOS_EQUIPE, PESSOAS_EQUIPE, TRTS_SUDESTE } from "@/lib/divisaoEquipesPautas";
 
 export interface AtualizacaoPauta { id: string; campos: Record<string, any> }
 interface Mudanca { id: string; campo: string; antes: any; depois: any }
@@ -288,6 +290,16 @@ export function PlanilhaPautas({ pautas, loading, salvar, sel, setSel, onAbrir, 
     gravar(mud).then(() => toast.success(`${mud.length} linha(s) movida(s) para ${abas.find((x) => x.id === destino)!.titulo}`));
   };
 
+  const [verDivisao, setVerDivisao] = useState(false);
+  const moverParaEquipe = async (destino: ModeloEquipe) => {
+    const ids = new Set<string>(sel);
+    for (let r = ret.r0; r <= ret.r1; r++) if (dados[r]) ids.add(dados[r].id);
+    if (!ids.size) { toast.error("Selecione as linhas que vão para a outra equipe"); return; }
+    const abaDestino = destino === "priscila" ? "prazos" : "agenda";
+    const ok = await salvar([...ids].map((id) => ({ id, campos: { planilha_equipe: destino, aba_planilha: abaDestino } })));
+    if (ok) toast.success(`${ids.size} linha(s) enviada(s) para a planilha da ${MODELOS_EQUIPE.find((m) => m.id === destino)!.titulo}. Recarregue para atualizar a lista.`);
+  };
+
   // Nenhuma coluna fica fixa à esquerda: a planilha inteira rola para a direita.
   const alturaPx = Math.round(info.alturaLinha * 1.333);
   const corCab = `#${info.cabecalho}`;
@@ -342,6 +354,39 @@ export function PlanilhaPautas({ pautas, loading, salvar, sel, setSel, onAbrir, 
           <SelectTrigger className="w-52 h-9" title="Modelo de planilha"><SelectValue /></SelectTrigger>
           <SelectContent>{MODELOS_EQUIPE.map((m) => <SelectItem key={m.id} value={m.id}>{m.titulo}</SelectItem>)}</SelectContent>
         </Select>
+        <Button size="sm" variant="outline" onClick={() => setVerDivisao(true)}><Info className="w-4 h-4 mr-1" /> Como as pautas são separadas</Button>
+        <Select value="" onValueChange={(v) => moverParaEquipe(v as ModeloEquipe)}>
+          <SelectTrigger className="w-52 h-9"><SelectValue placeholder="Mudar de equipe…" /></SelectTrigger>
+          <SelectContent>{MODELOS_EQUIPE.filter((m) => m.id !== equipe).map((m) => <SelectItem key={m.id} value={m.id}>{m.titulo}</SelectItem>)}</SelectContent>
+        </Select>
+        <Sheet open={verDivisao} onOpenChange={setVerDivisao}>
+          <SheetContent side="right" className="w-full sm:max-w-lg overflow-y-auto">
+            <SheetHeader>
+              <SheetTitle>Como as pautas são separadas</SheetTitle>
+              <SheetDescription>Regra usada para mandar cada pauta nova do DJEN para a planilha certa.</SheetDescription>
+            </SheetHeader>
+            <div className="space-y-4 mt-4 text-sm">
+              {MODELOS_EQUIPE.map((m) => {
+                const a = ASSUNTOS_EQUIPE.find((x) => x.equipe === m.id)!;
+                return (
+                  <div key={m.id} className="rounded-md border p-3 space-y-1">
+                    <p className="font-semibold">{m.titulo}</p>
+                    <p className="text-muted-foreground">{PESSOAS_EQUIPE[m.id]}</p>
+                    <p>Assuntos: {a.rotulos.join(", ")}</p>
+                    <p>Região: {m.id === "tatiana" ? `Sudeste (TRT ${TRTS_SUDESTE.join(", ")})` : "Outros Estados (demais TRTs)"}</p>
+                  </div>
+                );
+              })}
+              <div className="rounded-md bg-muted p-3 space-y-1">
+                <p className="font-semibold">Ordem de decisão</p>
+                <p>1. Se a equipe da pauta for um dos assuntos acima, ela vai para a planilha desse assunto.</p>
+                <p>2. Se não for (ex.: Sudeste, Noroeste Sul, Execução, Especiais ou vazia), vale o TRT do número do processo.</p>
+                <p>3. Na planilha da Dra. Priscila, a pauta entra na aba PRAZOS 2026.</p>
+                <p>Se a regra errar, selecione as linhas e use "Mudar de equipe…". A atualização pela planilha da equipe não apaga as pautas vindas do DJEN.</p>
+              </div>
+            </div>
+          </SheetContent>
+        </Sheet>
         <Select value="" onValueChange={(v) => moverParaAba(v as AbaPlanilha)}>
           <SelectTrigger className="w-48 h-9"><SelectValue placeholder="Mover linhas para…" /></SelectTrigger>
           <SelectContent>{abas.filter((a) => a.id !== aba).map((a) => <SelectItem key={a.id} value={a.id}>{a.titulo}</SelectItem>)}</SelectContent>

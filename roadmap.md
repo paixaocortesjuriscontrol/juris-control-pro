@@ -140,3 +140,6 @@
 - [x] Identificar somente as leituras inseridas na operação anterior com disponibilização a partir de 26/11 ou publicação a partir de 27/11
 - [x] Reverter 82 baixas da operação em lote, com cópia de segurança, preservando quatro baixas individuais anteriores e sem alterar outras pessoas/coordenações
 - [x] Conferir os pendentes por data de disponibilização e publicação após a reversão: zero antes do limite, 82 com disponibilização/publicação em 26/11 e 46 com publicação em 27/11
+
+## Separar pautas entre equipes
+- [x] Regra automática, redistribuição, botão de explicação e mudar de equipe
