@@ -26,7 +26,6 @@
 - GOL publication distribution uses one shared right-side Sheet for individual and bulk actions; destination labels are loaded from coordination records by their stable IDs so renaming stays consistent.
 - Activity changes, participant additions and charges use one database notification queue for all item types; the channel worker applies each recipient's preferences, includes the actor, and skips sessionless maintenance instead of creating direct in-app alerts.
 - Special monitoring (judit-acompanhamento-especial) requests a fresh Judit crawl first and uses the Judit cache only as fallback (stale cache hid movements).
-- Special-monitoring email party names: process fields, then fetched parties (no lawyers), no paid requests.
 - DJEN Servidor schedule slots carry a mode in configuracoes_monitoramento_servidor.metadata.modos_horarios (normal|repescagem); repescagem re-runs the last prior day with a normal scheduled run, once per day, because DJEN sometimes indexes publications after the day's last run.
 - The "assistente_juridico_geral" role reads all coordinations via dedicated SELECT policies, while edits to tasks, events and hearings are enforced by a DB trigger allowing only items where the user is responsible/involved; the UI uses `podeVerTodasCoordenacoes` only for viewing scope, so security never depends on the screen.
 
@@ -58,7 +57,7 @@
 - New-item tags: picker pre-checks locked process tags; trigger copies them to the new row only (speed).
 - Status badges: `SituacaoBadge` + `coordenacoes.cores_situacoes` (palette keys, RPC `salvar_cores_situacoes`).
 - Substituído: `processos.substituido_nome`; list/search RPCs append it to polo_ativo and search it (no extra queries).
-- Painel never syncs workflows; items advance on save, Workflows screen syncs in 200-ID batches.
+- Painel never syncs workflows; Workflows screen syncs in 200-ID batches.
 - Agenda never builds items from `processos.data_fatal` (user rejected).
 - Processos search ignores the coordination filter (`coordenacaoDaBusca`); see src/components/processos/AGENTS.md.
 - Item dates: DB triggers `validar_datas_item`/`validar_fim_evento`; UI parses via `dataSegura` (one bad row must not empty a list).
@@ -68,4 +67,4 @@
 
 - Active (or blank-situation) Distribuição TST rows link to `processos` by CNJ via trigger `trg_vincular_dados_benner_processo`; missing ones created in a fixed coordination, existing ones only fill empty fields; trigger-managed tag DISTRIBUICAO_TST (UI never edits).
 - Tasks without processo_id are linked by trigger `trg_vincular_tarefa_processo_texto` when observations/description hold a 20-digit CNJ matching exactly one process (teams type it there when the process is missing); number search also matches item text via `itemCasaNumeroBusca`.
-- Business-day counts never skip the 20/12–20/01 recess automatically (teams rejected it); recess counts only when a coordination registers it as holidays, so limit and fatal dates agree.
+- No automatic 20/12–20/01 recess skip; only coordination holidays (user rejected).
