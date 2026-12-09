@@ -61,13 +61,10 @@ export function PlanilhaPautas({ pautas, loading, salvar, sel, setSel, onAbrir, 
     if (!el || telaCheia) return;
     const cont = el.closest("[data-page-scroll-container]") as HTMLElement | null;
     let nova: number;
-    if (cont) {
-      const padBaixo = parseFloat(getComputedStyle(cont).paddingBottom) || 0;
-      const topo = el.getBoundingClientRect().top - cont.getBoundingClientRect().top + cont.scrollTop;
-      nova = Math.floor(cont.clientHeight - padBaixo - topo);
-    } else {
-      nova = Math.floor(window.innerHeight - el.getBoundingClientRect().top - 24);
-    }
+    // A área da página encolhe até o conteúdo, então medir pela janela evita
+    // um ciclo em que a grade fica do tamanho de uma linha.
+    const padBaixo = cont ? parseFloat(getComputedStyle(cont).paddingBottom) || 0 : 0;
+    nova = Math.floor(window.innerHeight - el.getBoundingClientRect().top - Math.max(24, padBaixo));
     nova = Math.max(240, nova);
     setAlturaGrade((a) => (a !== null && Math.abs(a - nova) <= 1 ? a : nova));
   }, [telaCheia]);
