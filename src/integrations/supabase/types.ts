@@ -1991,6 +1991,40 @@ export type Database = {
         }
         Relationships: []
       }
+      backup_isabela_santander_civel_20261209: {
+        Row: {
+          ativo: boolean | null
+          coordenacao_id: string | null
+          created_at: string | null
+          id: string | null
+          papel: string | null
+          processo_id: string | null
+          updated_at: string | null
+          usuario_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          ativo?: boolean | null
+          coordenacao_id?: string | null
+          created_at?: string | null
+          id?: string | null
+          papel?: string | null
+          processo_id?: string | null
+          updated_at?: string | null
+          usuario_id?: string | null
+        }
+        Update: {
+          ativo?: boolean | null
+          coordenacao_id?: string | null
+          created_at?: string | null
+          id?: string | null
+          papel?: string | null
+          processo_id?: string | null
+          updated_at?: string | null
+          usuario_id?: string | null
+        }
+        Relationships: []
+      }
       backup_juntei_procuracao_renata_20261202: {
         Row: {
           backup_em: string | null
