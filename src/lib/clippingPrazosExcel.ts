@@ -1,3 +1,4 @@
+import { equipeDeProcesso } from "./agruparDossies";
 /** Exportação do Clipping — Controle de Prazos no modelo da Paixão Côrtes. */
 import ExcelJS from "exceljs";
 
@@ -132,6 +133,7 @@ export async function gerarClippingPrazosExcel(
     const lista = chave ? dossiesPorProcesso?.get(chave) : undefined;
     return lista && lista.length > 0 ? lista.join(" / ") : "";
   };
+  const equipeTexto = (pub: ClippingPub): string => equipeDeProcesso(dossiesPorProcesso, pub.processo_numero) || "";
 
   const wb = new ExcelJS.Workbook();
   wb.creator = "Juris Control — Paixão Côrtes Advogados";
@@ -234,7 +236,7 @@ export async function gerarClippingPrazosExcel(
 
   const dados = wb.addWorksheet("DADOS", { views: [{ state: "frozen", ySplit: 1 }] });
   const dadosHeaders = [
-    "#", "Data publicação", "Data disponibilização", "Nº do processo", "Dossiê", "Tribunal", "UF",
+    "#", "Data publicação", "Data disponibilização", "Nº do processo", "Dossiê", "Equipe", "Tribunal", "UF",
     "Órgão / Vara", "Tipo de comunicação", "Meio", "Polo ativo", "Polo passivo", "Advogados",
     "Monitoramento", "Tipo do monitoramento", "Coordenação", "Lida", "Comentários", "Conteúdo integral",
   ];
@@ -246,7 +248,7 @@ export async function gerarClippingPrazosExcel(
     cell.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
     cell.border = thinBorder;
   });
-  [5, 14, 18, 26, 22, 12, 5, 30, 24, 12, 34, 34, 34, 28, 16, 22, 8, 40, 120]
+  [5, 14, 18, 26, 22, 22, 12, 5, 30, 24, 12, 34, 34, 34, 28, 16, 22, 8, 40, 120]
     .forEach((width, i) => { dados.getColumn(i + 1).width = width; });
 
   pubs.forEach((pub, index) => {
@@ -261,6 +263,7 @@ export async function gerarClippingPrazosExcel(
       toDate(pub.data_disponibilizacao),
       cap(pub.processo_numero || ""),
       cap(dossieTexto(pub)),
+      cap(equipeTexto(pub)),
       cap(pub.tribunal || ""),
       ufDaPub(pub),
       cap(pub.orgao || ""),
@@ -285,7 +288,7 @@ export async function gerarClippingPrazosExcel(
     row.getCell(2).numFmt = "dd/mm/yyyy";
     row.getCell(3).numFmt = "dd/mm/yyyy";
   });
-  dados.autoFilter = { from: "A1", to: `S${Math.max(1, pubs.length + 1)}` };
+  dados.autoFilter = { from: "A1", to: `T${Math.max(1, pubs.length + 1)}` };
 
   await baixar(wb, filename);
 }

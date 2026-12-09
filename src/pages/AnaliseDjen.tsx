@@ -1,5 +1,5 @@
 import { separarLinks } from "@/lib/separarLinks";
-import { buscarDossiesPorProcesso, digitosProcesso, dossieDeProcesso } from "@/lib/dossiesPorProcesso";
+import { buscarDossiesPorProcesso, digitosProcesso, dossieDeProcesso, equipeDeProcesso } from "@/lib/dossiesPorProcesso";
 import { OPCOES_ORDEM_DJEN, normalizarOrdemDjen, type OrdemPublicacoesDjen } from "@/lib/ordemPublicacoesDjen";
 import { useState, useEffect, useMemo } from "react";
 import { aliasesTribunalDjen, correspondeTribunalDjen } from "@/lib/filtroTribunalDjen";
@@ -1641,6 +1641,8 @@ const AnaliseDjen = () => {
 
         const dossiePdf = dossieDeProcesso(dossiesMap, pub.processo_numero);
         if (dossiePdf) printMeta("Dossiê", dossiePdf);
+        const equipePdf = equipeDeProcesso(dossiesMap, pub.processo_numero);
+        if (equipePdf) printMeta("Equipe", equipePdf);
         if (pub.tribunal) printMeta("Órgão", pub.tribunal);
         if (pub.orgao && pub.orgao !== pub.tribunal) printMeta("Turma", shortenTurma(pub.orgao));
         if (pub.data_disponibilizacao) printMeta("Data de disponibilização", formatDateOnlyFull(pub.data_disponibilizacao));
@@ -2396,6 +2398,16 @@ const AnaliseDjen = () => {
         ],
       }));
     }
+    const equipe = equipeDeProcesso(dossiesMap, pub.processo_numero);
+    if (equipe) {
+      paragraphs.push(new Paragraph({
+        spacing: { after: 60 },
+        children: [
+          new TextRun({ text: "Equipe: ", bold: true, size: docFontSize, font: docFont, color: "333333" }),
+          new TextRun({ text: sanitizeForXml(equipe), size: docFontSize, font: docFont, color: "555555" }),
+        ],
+      }));
+    }
 
     const metaItems: TextRun[] = [];
     const turmaRaw = orgaoExtra || (pub.orgao && pub.orgao !== pub.tribunal ? pub.orgao : null);
@@ -2664,6 +2676,8 @@ const AnaliseDjen = () => {
         addRow("Processo", formatProcessoNumero(pub.processo_numero) || "—");
         const dossiePdf = dossieDeProcesso(dossiesMap, pub.processo_numero);
         if (dossiePdf) addRow("Dossiê", dossiePdf);
+        const equipePdf = equipeDeProcesso(dossiesMap, pub.processo_numero);
+        if (equipePdf) addRow("Equipe", equipePdf);
         addRow("Órgão", pub.tribunal || pub.orgao || "—");
         if (pub.orgao && pub.orgao !== pub.tribunal) addRow("Turma", shortenTurma(pub.orgao));
         addRow("Data de disponibilização", pub.data_disponibilizacao ? formatDateOnlyFull(pub.data_disponibilizacao) : "—");
@@ -2871,6 +2885,8 @@ const AnaliseDjen = () => {
         addRow("Processo", formatProcessoNumero(pub.processo_numero) || "—");
         const dossiePdf = dossieDeProcesso(dossiesMap, pub.processo_numero);
         if (dossiePdf) addRow("Dossiê", dossiePdf);
+        const equipePdf = equipeDeProcesso(dossiesMap, pub.processo_numero);
+        if (equipePdf) addRow("Equipe", equipePdf);
         addRow("Órgão", pub.tribunal || pub.orgao || "—");
         if (pub.orgao && pub.orgao !== pub.tribunal) addRow("Turma", shortenTurma(pub.orgao));
         addRow("Data de disponibilização", pub.data_disponibilizacao ? formatDateOnlyFull(pub.data_disponibilizacao) : "—");
@@ -3456,6 +3472,7 @@ const AnaliseDjen = () => {
           "Data disponibilização": fmtData(pub.data_disponibilizacao),
           "Nº do processo": cap(pub.processo_numero || ""),
           "Dossiê": cap(dossieDeProcesso(dossiesMap, pub.processo_numero) || ""),
+          "Equipe": cap(equipeDeProcesso(dossiesMap, pub.processo_numero) || ""),
           Tribunal: cap(pub.tribunal || ""),
           "Órgão / Vara": cap(pub.orgao || ""),
           "Tipo de comunicação": cap(pub.tipo_comunicacao || ""),
@@ -3640,6 +3657,8 @@ const AnaliseDjen = () => {
           const ml = [["Processo", sanitizeForXml(procNumMasked)], ["Órgão", sanitizeForXml(pub.orgao || pub.tribunal || "N/A")], ["Data de disponibilização", pub.data_disponibilizacao ? formatDateOnlyFull(pub.data_disponibilizacao) : "N/A"], ["Tipo de Comunicação", sanitizeForXml(pub.tipo_comunicacao || "Intimação")], ["Meio", "Diário de Justiça Eletrônico Nacional"]];
           const dossies = dossiesMap.get(digitosProcesso(pub.processo_numero));
           if (dossies?.length) ml.splice(1, 0, ["Dossiê", sanitizeForXml(dossies.join(" / "))]);
+          const equipeTst = equipeDeProcesso(dossiesMap, pub.processo_numero);
+          if (equipeTst) ml.splice(dossies?.length ? 2 : 1, 0, ["Equipe", sanitizeForXml(equipeTst)]);
           ml.forEach(([l, v]) => { ch.push(new Paragraph({ spacing: { after: 40 }, children: [new TextRun({ text: `${l}: `, bold: true, size: docFontSize, font: docFont, color: "333333" }), new TextRun({ text: v as string, size: docFontSize, font: docFont, color: "555555" })] })); });
           if (pub.processo_numero) {
             const procNum = pub.processo_numero.replace(/\D/g, '');

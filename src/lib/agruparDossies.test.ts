@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { agruparDossies, dossieDeProcesso } from "./agruparDossies";
+import { agruparDossies, anexarEquipes, dossieDeProcesso, equipeDeProcesso } from "./agruparDossies";
 
 test("agrupa dossiês por dígitos, sem repetir e ignorando vazios", () => {
   const m = agruparDossies([
@@ -27,4 +27,15 @@ test("dossieDeProcesso devolve null sem mapa, sem processo ou sem dossiê", () =
   assert.equal(dossieDeProcesso(undefined, "0011536-25.2023.5.18.0018"), null);
   assert.equal(dossieDeProcesso(m, null), null);
   assert.equal(dossieDeProcesso(m, "0000000-00.0000.0.00.0000"), null);
+});
+
+test("equipes anexadas ao mapa, sem repetir e juntas por ' / '", () => {
+  const m = agruparDossies([{ processo: "00115362520235180018", dossie: "123" }]);
+  anexarEquipes(m, [
+    { processo: "0011536-25.2023.5.18.0018", equipe: "EQUIPE 1" },
+    { processo: "00115362520235180018", equipe: "EQUIPE 1" },
+    { processo: "00115362520235180018", equipe: "EQUIPE 2" },
+  ]);
+  assert.equal(equipeDeProcesso(m, "0011536-25.2023.5.18.0018"), "EQUIPE 1 / EQUIPE 2");
+  assert.equal(equipeDeProcesso(m, "99999999999999999999"), null);
 });
