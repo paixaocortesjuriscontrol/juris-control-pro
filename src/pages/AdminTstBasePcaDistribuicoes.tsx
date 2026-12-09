@@ -203,6 +203,45 @@ function mapearCamposPlanilha(get: (header: string) => unknown): Record<string, 
   };
 }
 
+
+const COORD_TST_PADRAO = "b0f690ad-68da-43d7-af5f-9adafeab3fd5";
+const mascararCnj = (d: string) =>
+  `${d.slice(0, 7)}-${d.slice(7, 9)}.${d.slice(9, 13)}.${d.slice(13, 14)}.${d.slice(14, 16)}.${d.slice(16, 20)}`;
+
+/** Cria busca DJEN por processo (TST) para cada número que ainda não tem busca. */
+async function criarBuscasDjenTst(digitosLista: string[]): Promise<{ criadas: number; jaExistiam: number }> {
+  const digitos = Array.from(new Set(digitosLista.filter((d) => d.length === 20)));
+  if (digitos.length === 0) return { criadas: 0, jaExistiam: 0 };
+  const existentes = new Set<string>();
+  let from = 0;
+  for (;;) {
+    const { data, error } = await supabase
+      .from("monitoramentos_djen")
+      .select("termo_busca")
+      .eq("tipo", "processo")
+      .range(from, from + 999);
+    if (error) throw error;
+    for (const r of (data ?? []) as any[]) existentes.add(soDigitos(r.termo_busca));
+    if (!data || data.length < 1000) break;
+    from += 1000;
+  }
+  const novos = digitos.filter((d) => !existentes.has(d));
+  const { data: u } = await supabase.auth.getUser();
+  for (let i = 0; i < novos.length; i += 200) {
+    const rows = novos.slice(i, i + 200).map((d) => ({
+      tipo: "processo",
+      termo_busca: mascararCnj(d),
+      tribunais: ["TST"],
+      coordenacao_id: COORD_TST_PADRAO,
+      criado_por: u.user?.id ?? null,
+      ativo: true,
+    }));
+    const { error } = await (supabase.from("monitoramentos_djen") as any).insert(rows);
+    if (error) throw error;
+  }
+  return { criadas: novos.length, jaExistiam: digitos.length - novos.length };
+}
+
 const SEARCH_CHUNK = 400;
 const APPLY_CHUNK = 200;
 
@@ -237,8 +276,8 @@ function findHeaderRow(
       const cell = String(r[j] ?? "").trim().toLowerCase();
       const key = normHeader(r[j]);
       if (key && mapa[key] === undefined) mapa[key] = j;
-      if (cd === -1 && /^dossi[eê]$/.test(cell)) cd = j;
-      if (cp === -1 && cell === "processo") cp = j;
+      if (cd === -1 && key === "dossie") cd = j;
+      if (cp === -1 && (key === "processo" || key === "numero do processo")) cp = j;
     }
     if (cd !== -1 && cp !== -1) return { idx: i, colDossie: cd, colProcesso: cp, mapa };
   }
@@ -690,6 +729,19 @@ export default function AdminTstBasePcaDistribuicoes() {
     return porDigitos;
   };
 
+  const gerarBuscasDaPlanilha = async () => {
+    try {
+      const r = await criarBuscasDjenTst(linhas.map((l) => l.processoDigitos));
+      toast.success(`Buscas DJEN no TST: ${r.criadas} criada(s), ${r.jaExistiam} já existiam`);
+      return r;
+    } catch (err: any) {
+      toast.error("Erro ao criar buscas DJEN: " + (err?.message || String(err)));
+      return { criadas: 0, jaExistiam: 0 };
+    }
+  };
+
+  const [criandoBuscas, setCriandoBuscas] = useState(false);
+
   const cadastrarNaoEncontrados = async () => {
     const alvo = notFound.filter((n) => n.processo.trim().length > 0);
     if (alvo.length === 0) {
@@ -783,6 +835,7 @@ export default function AdminTstBasePcaDistribuicoes() {
         setProgressLabel(`Nada a cadastrar: ${duplicados.length} processo(s) já existem na base`);
         toast.info(`Nenhum cadastro feito — ${duplicados.length} processo(s) já existem na base.`);
         setNotFound((prev) => prev.filter((n) => !n.processo.trim()));
+        await gerarBuscasDaPlanilha();
         await finalizarAuditoriaLote(auditId, {
           status: "concluida",
           totalLinhas: linhas.length,
@@ -864,6 +917,9 @@ export default function AdminTstBasePcaDistribuicoes() {
         if (error) throw error;
       }
 
+      setProgressLabel("Criando buscas DJEN por processo no TST...");
+      const buscas = await gerarBuscasDaPlanilha();
+      itensAudit.push({ acao: "buscas_djen", detalhe: `${buscas.criadas} busca(s) DJEN por processo criadas no TST; ${buscas.jaExistiam} já existiam` });
       setFoundIds((prev) => Array.from(new Set([...prev, ...novosIds])));
       setNotFound((prev) => prev.filter((n) => !n.processo.trim()));
       setUltimoCadastro(novosIds.length);
@@ -1155,6 +1211,23 @@ export default function AdminTstBasePcaDistribuicoes() {
               )}
               Cadastrar não encontrados e aplicar TAG
             </Button>
+            <Button
+              variant="outline"
+              className="ml-2"
+              disabled={busy || criandoBuscas || linhas.length === 0}
+              onClick={async () => {
+                setCriandoBuscas(true);
+                await gerarBuscasDaPlanilha();
+                setCriandoBuscas(false);
+              }}
+            >
+              {criandoBuscas && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+              Criar buscas DJEN no TST (processos da planilha sem busca)
+            </Button>
+            <p className="text-xs text-muted-foreground mt-2">
+              Os processos cadastrados também entram em Processos e Casos, e cada número da planilha que ainda não tem
+              busca DJEN por processo ganha uma busca no TST.
+            </p>
           </CardContent>
         </Card>
       </div>
