@@ -117,6 +117,7 @@ import RespostaSantander from "./pages/admin-tst/RespostaSantander";
 import BennerSim from "./pages/admin-tst/BennerSim";
 import AtualizarGeral from "./pages/admin-tst/AtualizarGeral";
 import PedidosPorDossie from "./pages/admin-tst/PedidosPorDossie";
+import RetificarDistribuicao from "./pages/admin-tst/RetificarDistribuicao";
 import AuditoriaDistribuicaoTst from "./pages/admin-tst/AuditoriaDistribuicaoTst";
 import AuditoriaLotesAdminTst from "./pages/admin-tst/AuditoriaLotesAdminTst";
 import AjustarChanceTurmaRelator from "./pages/admin-tst/AjustarChanceTurmaRelator";
@@ -266,6 +267,7 @@ function App() {
               <Route path="/admin-tst/resposta-santander" element={<AdminOrCoordRoute><RespostaSantander /></AdminOrCoordRoute>} />
               <Route path="/admin-tst/benner-sim" element={<ProtectedRoute><BennerSim /></ProtectedRoute>} />
               <Route path="/admin-tst/atualizar-geral" element={<ProtectedRoute><AtualizarGeral /></ProtectedRoute>} />
+              <Route path="/admin-tst/retificar-distribuicao" element={<AdminOrCoordRoute><RetificarDistribuicao /></AdminOrCoordRoute>} />
               <Route path="/admin-tst/pedidos-por-dossie" element={<ProtectedRoute><PedidosPorDossie /></ProtectedRoute>} />
               <Route path="/admin-tst/outro-escritorio" element={<AdminOrCoordRoute><AdminTstOutroEscritorio /></AdminOrCoordRoute>} />
               <Route path="/admin-tst/busca-publicacao" element={<AdminOrCoordRoute><BuscaPublicacao /></AdminOrCoordRoute>} />

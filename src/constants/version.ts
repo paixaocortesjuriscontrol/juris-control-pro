@@ -1,5 +1,5 @@
 // Versão do sistema - atualizar a cada release
-export const APP_VERSION = "10.5.24";
+export const APP_VERSION = "10.5.25";
 
 // Changelog resumido (opcional, para referência interna)
 export const VERSION_HISTORY = [

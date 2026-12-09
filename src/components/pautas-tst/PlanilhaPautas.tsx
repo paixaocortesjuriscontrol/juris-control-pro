@@ -352,7 +352,7 @@ export function PlanilhaPautas({ pautas, loading, salvar, sel, setSel, onAbrir, 
               if (l.tipo === "separador") return (
                 <tr key={l.chave} style={{ height: 12 }} aria-hidden>
                   <td style={{ position: "sticky", left: 0, zIndex: 2, background: "#F2F2F2", border: `1px solid ${GRADE}` }} />
-                  {cols.map((c, i) => <td key={c.campo} style={{ background: i === 0 ? `#${COR_SEPARADOR}` : "#FFFFFF", border: `1px solid ${GRADE}` }} />)}
+                  {cols.map((c, i) => <td key={c.campo} style={{ background: `#${COR_SEPARADOR}`, border: `1px solid ${GRADE}` }} />)}
                 </tr>
               );
               if (l.tipo === "mes") return (

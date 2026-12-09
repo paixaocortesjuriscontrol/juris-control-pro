@@ -33,7 +33,7 @@ function folha(pautas: PautaTst[], aba: AbaPlanilha) {
       r++; cabecalho(); primeiroMes = false; continue;
     }
     if (l.tipo === "separador") {
-      put(0, { t: "s", v: "", s: { fill: { patternType: "solid", fgColor: { rgb: COR_SEPARADOR } } } });
+      cols.forEach((_, i) => put(i, { t: "s", v: "", s: { fill: { patternType: "solid", fgColor: { rgb: COR_SEPARADOR } } } }));
       rows[r] = { hpt: 9 }; r++; continue;
     }
     cols.forEach((c, i) => {

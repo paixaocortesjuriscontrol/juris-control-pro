@@ -43,6 +43,7 @@ const groups: { title: string; description: string; tools: Tool[] }[] = [
       { label: "Atualizar Situação de Envio", path: "/admin-tst/atualizar-situacao-envio", icon: Truck, description: "Atualiza Carga I a VII; cadastra processos novos como BENNER=SIM.", adminOnly: true },
       { label: "Resposta Santander", path: "/admin-tst/resposta-santander", icon: Building, description: "Atualiza dados retornados pelo Santander (distribuição, partes, dossiê).", adminOnly: true },
       { label: "Benner SIM (conferência)", path: "/admin-tst/benner-sim", icon: CheckSquare, description: "Marca processos como Benner=SIM em massa a partir de planilha de conferência." },
+      { label: "Retificar Distribuição", path: "/admin-tst/retificar-distribuicao", icon: ClipboardList, description: "Corrige dossiê, equipe, advogado interno, centralizador e pedidos a partir de uma planilha com a coluna Processo. Mostra a conferência antes de gravar." },
       { label: "Pedidos por Dossiê", path: "/admin-tst/pedidos-por-dossie", icon: ClipboardList, description: "Importa a planilha de pedidos (matérias) por dossiê, usada para destacar em verde as matérias previstas na ficha do processo." },
     ],
   },

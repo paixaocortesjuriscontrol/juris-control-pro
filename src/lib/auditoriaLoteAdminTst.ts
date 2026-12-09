@@ -26,6 +26,7 @@ export const TIPOS_LOTE_ADMIN_TST = [
   { value: "pautas_tst_import", label: "Importar Pautas TST" },
   { value: "classificacao_tst_import", label: "Importar Classificação TST" },
   { value: "carga_benner", label: "Carga Benner" },
+  { value: "retificar_distribuicao", label: "Retificar Distribuição" },
   { value: "outro", label: "Outra operação em lote" },
 ] as const;
 
