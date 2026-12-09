@@ -1,4 +1,5 @@
-import { lerAjusteDiaUtil, montarRrule, type AjusteDiaUtil } from "@/lib/recorrenciaDiaUtil";
+import { toast as toastSonner } from "sonner";
+import { lerAjusteDiaUtil, montarRrule, salvarAjusteDiaUtilItem, type AjusteDiaUtil } from "@/lib/recorrenciaDiaUtil";
 import { limparCamposAutomaticosPrazo } from "@/lib/camposEdicaoPrazo";
 import { WorkflowEtapasDoItem } from "@/components/workflows/WorkflowEtapasDoItem";
 import { sincronizarParticipantesTarefa } from "@/lib/sincronizarParticipantesTarefa";
@@ -313,6 +314,20 @@ export function PrazoDialog({
   const [ajusteDiaUtil, setAjusteDiaUtil] = useState<AjusteDiaUtil>("nenhum");
 
   // Ao abrir com publicação sem processo_id resolvido, garantir criação/vínculo do processo.
+
+  const qcAjuste = useQueryClient();
+  const mudarAjusteDiaUtil = async (v: AjusteDiaUtil) => {
+    setAjusteDiaUtil(v);
+    const id = prazo?.id;
+    if (!id || recorrenciaTipo !== "monthly") return;
+    try {
+      await salvarAjusteDiaUtilItem(id, recorrenciaTipo, recorrenciaIntervalo, recorrenciaFim, v);
+      await qcAjuste.invalidateQueries();
+      toastSonner.success(v === "nenhum" ? "Repetição volta a cair sempre no mesmo dia." : "Repetição ajustada para dias úteis em toda a série.");
+    } catch (e: any) {
+      toastSonner.error(e?.message ?? "Erro ao salvar a opção de dias úteis.");
+    }
+  };
   useEffect(() => {
     if (!open) { setResolvedProcessoId(""); return; }
     if (prazo) return;
@@ -1406,11 +1421,11 @@ export function PrazoDialog({
             {recorrenciaTipo === "monthly" && (
             <div className="rounded-md border border-dashed p-2 space-y-2">
               <label className="flex items-center gap-2 text-sm">
-                <input type="checkbox" checked={ajusteDiaUtil !== "nenhum"} onChange={(e) => setAjusteDiaUtil(e.target.checked ? "antes" : "nenhum")} />
+                <input type="checkbox" checked={ajusteDiaUtil !== "nenhum"} onChange={(e) => mudarAjusteDiaUtil(e.target.checked ? "antes" : "nenhum")} />
                 Somente em dias úteis
               </label>
               {ajusteDiaUtil !== "nenhum" && (
-                <Select value={ajusteDiaUtil} onValueChange={(v) => setAjusteDiaUtil(v as AjusteDiaUtil)}>
+                <Select value={ajusteDiaUtil} onValueChange={(v) => mudarAjusteDiaUtil(v as AjusteDiaUtil)}>
                   <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="antes">Fim de semana/feriado: antecipar para o dia útil anterior</SelectItem>

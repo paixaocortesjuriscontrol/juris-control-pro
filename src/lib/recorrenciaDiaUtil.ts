@@ -31,3 +31,19 @@ export function ajustarParaDiaUtil(data: Date, ajuste: AjusteDiaUtil, coordenaca
   }
   return data;
 }
+
+/** Item já salvo: grava a escolha na hora (a barra "Toda a série" só muda a situação). */
+export async function salvarAjusteDiaUtilItem(
+  tarefaId: string,
+  tipo: string,
+  intervalo: number,
+  fim: string,
+  ajuste: AjusteDiaUtil,
+): Promise<void> {
+  const { supabase } = await import("@/integrations/supabase/client");
+  const { error } = await supabase
+    .from("tarefas")
+    .update({ recorrencia_rrule: montarRrule(tipo, intervalo, fim, ajuste) } as any)
+    .eq("id", tarefaId);
+  if (error) throw error;
+}

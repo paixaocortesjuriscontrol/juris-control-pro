@@ -1,4 +1,4 @@
-import { lerAjusteDiaUtil, montarRrule, type AjusteDiaUtil } from "@/lib/recorrenciaDiaUtil";
+import { lerAjusteDiaUtil, montarRrule, salvarAjusteDiaUtilItem, type AjusteDiaUtil } from "@/lib/recorrenciaDiaUtil";
 import { limparCamposAutomaticosPrazo } from "@/lib/camposEdicaoPrazo";
 import { sincronizarParticipantesTarefa } from "@/lib/sincronizarParticipantesTarefa";
 import { somenteCamposAlterados } from "@/lib/somenteCamposAlterados";
@@ -328,6 +328,20 @@ export function NovaTarefaDialog({
     staleTime: 5 * 60 * 1000,
   });
   // Item novo: se a coordenação ficou vazia (listas carregaram depois), preenche com a do usuário.
+
+  const qcAjuste = useQueryClient();
+  const mudarAjusteDiaUtil = async (v: AjusteDiaUtil) => {
+    setAjusteDiaUtil(v);
+    const id = tarefaParaEditar?.id;
+    if (!id || recorrenciaTipo !== "monthly") return;
+    try {
+      await salvarAjusteDiaUtilItem(id, recorrenciaTipo, recorrenciaIntervalo, recorrenciaFim, v);
+      await qcAjuste.invalidateQueries();
+      toastSonner.success(v === "nenhum" ? "Repetição volta a cair sempre no mesmo dia." : "Repetição ajustada para dias úteis em toda a série.");
+    } catch (e: any) {
+      toastSonner.error(e?.message ?? "Erro ao salvar a opção de dias úteis.");
+    }
+  };
   useEffect(() => {
     const coordPub = ((publicacao as any)?.coordenacao_id as string | undefined) || "";
     const escolhida = coordPub || unicaCoordenacaoId;
@@ -1907,11 +1921,11 @@ export function NovaTarefaDialog({
                   {recorrenciaTipo === "monthly" && (
             <div className="rounded-md border border-dashed p-2 space-y-2">
               <label className="flex items-center gap-2 text-sm">
-                <input type="checkbox" checked={ajusteDiaUtil !== "nenhum"} onChange={(e) => setAjusteDiaUtil(e.target.checked ? "antes" : "nenhum")} />
+                <input type="checkbox" checked={ajusteDiaUtil !== "nenhum"} onChange={(e) => mudarAjusteDiaUtil(e.target.checked ? "antes" : "nenhum")} />
                 Somente em dias úteis
               </label>
               {ajusteDiaUtil !== "nenhum" && (
-                <Select value={ajusteDiaUtil} onValueChange={(v) => setAjusteDiaUtil(v as AjusteDiaUtil)}>
+                <Select value={ajusteDiaUtil} onValueChange={(v) => mudarAjusteDiaUtil(v as AjusteDiaUtil)}>
                   <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="antes">Fim de semana/feriado: antecipar para o dia útil anterior</SelectItem>
