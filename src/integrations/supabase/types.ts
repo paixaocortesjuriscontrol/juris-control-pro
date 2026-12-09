@@ -2224,6 +2224,25 @@ export type Database = {
         }
         Relationships: []
       }
+      backup_planilha_equipe_djen_20261209: {
+        Row: {
+          aba_planilha: string | null
+          id: string | null
+          planilha_equipe: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          aba_planilha?: string | null
+          id?: string | null
+          planilha_equipe?: string | null
+        }
+        Update: {
+          aba_planilha?: string | null
+          id?: string | null
+          planilha_equipe?: string | null
+        }
+        Relationships: []
+      }
       backup_projuris_civel_0111_1311_com: {
         Row: {
           autor_id: string | null
