@@ -315,7 +315,7 @@ export function PlanilhaPautas({ pautas, loading, salvar, sel, setSel, onAbrir, 
       </p>
 
       <div ref={raiz} tabIndex={0} onKeyDown={onKeyDown} onCopy={onCopy} onPaste={onPaste}
-        className={`border border-border rounded-lg overflow-auto outline-none select-none ${telaCheia ? "flex-1 min-h-0" : "max-h-[calc(100vh-20rem)]"}`}
+        className={`border border-border rounded-lg overflow-auto outline-none select-none ${telaCheia ? "flex-1 min-h-0" : "max-h-[calc(100vh-13rem)]"}`}
         style={{ background: "#FFFFFF", fontFamily: FONTE }} aria-label={`Planilha ${info.titulo}`} role="grid">
         <table style={{ borderCollapse: "collapse", tableLayout: "fixed", width: largTotal }}>
           <thead>
