@@ -12,7 +12,7 @@ Datas em DD/MM/AAAA, horário de Brasília. Nada é alterado nesta etapa; você 
 - Backup de tudo que vai mudar.
 - 132 processos com a Dra. Janaina como principal passam para a Coordenação GOL.
 - A coordenação dela sai das coordenações responsáveis dos 256 processos.
-- Atividades: conforme a sua resposta (mover para a GOL ou manter).
+- Atividades: você decide depois de ver o relatório se vão para a GOL ou ficam na coordenação dela.
 - Responsáveis e envolvidos das atividades não mudam; nada é apagado; outros processos dela ficam intactos.
 - Conferência final com contagens antes/depois.
 
