@@ -258,12 +258,7 @@ export function PlanilhaPautas({ pautas, loading, salvar, sel, setSel, onAbrir, 
     gravar(mud).then(() => toast.success(`${mud.length} linha(s) movida(s) para ${ABAS.find((x) => x.id === destino)!.titulo}`));
   };
 
-  // Colunas fixas à esquerda: as quatro primeiras do modelo.
-  const esquerda = useMemo(() => {
-    const out: number[] = []; let acc = GUTTER;
-    cols.forEach((c, i) => { out.push(i < 4 ? acc : -1); acc += larguraPx(c.largura); });
-    return out;
-  }, [cols]);
+  // Nenhuma coluna fica fixa à esquerda: a planilha inteira rola para a direita.
   const alturaPx = Math.round(info.alturaLinha * 1.333);
   const corCab = `#${info.cabecalho}`;
   const largTotal = GUTTER + cols.reduce((s, c) => s + larguraPx(c.largura), 0);
@@ -271,7 +266,7 @@ export function PlanilhaPautas({ pautas, loading, salvar, sel, setSel, onAbrir, 
   const thBase = (i: number): React.CSSProperties => ({
     background: corCab, color: "#FFFFFF", fontFamily: FONTE, fontSize: "16px",
     border: "1px solid #000", width: larguraPx(cols[i].largura), minWidth: larguraPx(cols[i].largura),
-    position: "sticky", zIndex: esquerda[i] >= 0 ? 4 : 3, ...(esquerda[i] >= 0 ? { left: esquerda[i] } : {}),
+    position: "sticky", zIndex: 3,
   });
 
   let rDado = -1;
@@ -341,7 +336,7 @@ export function PlanilhaPautas({ pautas, loading, salvar, sel, setSel, onAbrir, 
             <tr>
               <th style={{ position: "sticky", top: alturaPx, left: 0, zIndex: 5, background: "#F2F2F2", border: `1px solid ${GRADE}` }} className="text-[10px] font-normal text-neutral-500">filtro</th>
               {cols.map((c, i) => (
-                <th key={c.campo} style={{ position: "sticky", top: alturaPx, zIndex: esquerda[i] >= 0 ? 4 : 3, ...(esquerda[i] >= 0 ? { left: esquerda[i] } : {}), background: "#F2F2F2", border: `1px solid ${GRADE}`, padding: 2 }}>
+                <th key={c.campo} style={{ position: "sticky", top: alturaPx, zIndex: 3, background: "#F2F2F2", border: `1px solid ${GRADE}`, padding: 2 }}>
                   <input value={filtros[c.campo] || ""} onChange={(e) => setFiltros((f) => ({ ...f, [c.campo]: e.target.value }))}
                     aria-label={`Filtrar ${c.titulo}`} className="w-full text-xs px-1 py-0.5 border rounded bg-white text-black" style={{ borderColor: GRADE }} />
                 </th>
@@ -357,13 +352,13 @@ export function PlanilhaPautas({ pautas, loading, salvar, sel, setSel, onAbrir, 
               if (l.tipo === "separador") return (
                 <tr key={l.chave} style={{ height: alturaPx }} aria-hidden>
                   <td style={{ position: "sticky", left: 0, zIndex: 2, background: "#F2F2F2", border: `1px solid ${GRADE}` }} />
-                  {cols.map((c, i) => <td key={c.campo} style={{ background: i === 0 ? `#${COR_SEPARADOR}` : "#FFFFFF", border: `1px solid ${GRADE}`, ...(esquerda[i] >= 0 ? { position: "sticky", left: esquerda[i], zIndex: 1 } : {}) }} />)}
+                  {cols.map((c, i) => <td key={c.campo} style={{ background: i === 0 ? `#${COR_SEPARADOR}` : "#FFFFFF", border: `1px solid ${GRADE}` }} />)}
                 </tr>
               );
               if (l.tipo === "mes") return (
                 <tr key={l.chave} style={{ height: alturaPx }}>
                   <td style={{ position: "sticky", left: 0, zIndex: 2, background: "#F2F2F2", border: `1px solid ${GRADE}` }} />
-                  <td style={{ background: "#FF0000", color: "#FFFFFF", fontWeight: 700, fontSize: 16, textAlign: "left", padding: "0 6px", position: "sticky", left: esquerda[0], zIndex: 1, whiteSpace: "nowrap" }}>{l.rotulo}</td>
+                  <td style={{ background: "#FF0000", color: "#FFFFFF", fontWeight: 700, fontSize: 16, textAlign: "left", padding: "0 6px", whiteSpace: "nowrap" }}>{l.rotulo}</td>
                   <td colSpan={cols.length - 1} style={{ background: "#FFFFFF" }} />
                 </tr>
               );
@@ -380,7 +375,7 @@ export function PlanilhaPautas({ pautas, loading, salvar, sel, setSel, onAbrir, 
                     </div>
                   </td>
                   {cols.map((c, i) => (
-                    <Celula key={c.campo} p={p} col={c} r={r} i={i} left={esquerda[i]}
+                    <Celula key={c.campo} p={p} col={c} r={r} i={i}
                       selecionada={r >= ret.r0 && r <= ret.r1 && i >= ret.c0 && i <= ret.c1}
                       focada={foco.r === r && foco.c === i}
                       preenchimento={preenchendo != null && r > ret.r1 && r <= preenchendo && i >= ret.c0 && i <= ret.c1}
@@ -415,7 +410,7 @@ export function PlanilhaPautas({ pautas, loading, salvar, sel, setSel, onAbrir, 
 }
 
 interface CelulaProps {
-  p: PautaTst; col: ColunaPlanilha; r: number; i: number; left: number;
+  p: PautaTst; col: ColunaPlanilha; r: number; i: number;
   selecionada: boolean; focada: boolean; preenchimento: boolean; alca: boolean; editando: string | null;
   onTexto: (t: string) => void;
   onConfirmar: (mover: Pos | null, emTodas?: boolean) => void;
@@ -426,7 +421,7 @@ interface CelulaProps {
   onAlca: () => void;
 }
 
-function Celula({ p, col, left, selecionada, focada, preenchimento, alca, editando, onTexto, onConfirmar, onCancelar, onMouseDown, onMouseEnter, onDoubleClick, onAlca }: CelulaProps) {
+function Celula({ p, col, selecionada, focada, preenchimento, alca, editando, onTexto, onConfirmar, onCancelar, onMouseDown, onMouseEnter, onDoubleClick, onAlca }: CelulaProps) {
   const fundo = corDaCelula(p, col);
   const estilo: React.CSSProperties = {
     background: `#${fundo}`,
@@ -439,13 +434,11 @@ function Celula({ p, col, left, selecionada, focada, preenchimento, alca, editan
     padding: "1px 4px",
     whiteSpace: "pre-wrap",
     wordBreak: "break-word",
-    position: left >= 0 || focada ? "sticky" : "relative",
-    ...(left >= 0 ? { left, zIndex: 1 } : {}),
+    position: "relative",
     boxShadow: focada ? `inset 0 0 0 2px ${VERDE}` : undefined,
     backgroundImage: (selecionada && !focada) || preenchimento ? "linear-gradient(rgba(33,115,70,.18), rgba(33,115,70,.18))" : undefined,
     cursor: "cell",
   };
-  if (!(left >= 0) && !focada) estilo.position = "relative";
   return (
     <td style={estilo} onMouseDown={onMouseDown} onMouseEnter={onMouseEnter} onDoubleClick={onDoubleClick} role="gridcell" aria-selected={selecionada}>
       {editando != null ? (
