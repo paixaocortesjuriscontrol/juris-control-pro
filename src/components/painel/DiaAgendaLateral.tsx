@@ -1,3 +1,5 @@
+import { usePessoasItens, type PessoasItem } from "@/hooks/usePessoasItens";
+import { PessoasDoItem } from "@/components/comum/PessoasDoItem";
 import { useMemo, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { format, parseISO } from "date-fns";
@@ -180,6 +182,7 @@ export function AgendaItemRow({
   corFaixa,
   partes,
   emAcompanhamento,
+  pessoas,
 }: {
   item: ItemAgendaUnificado;
   userId?: string;
@@ -197,7 +200,7 @@ export function AgendaItemRow({
   partes?: PartesProcesso | null;
   /** Processo em Acompanhamento Especial: mostra a bolinha vermelha "A". */
   emAcompanhamento?: boolean;
-
+  pessoas?: PessoasItem;
 }) {
 
   const concluido = isItemTratado(item);
@@ -266,19 +269,7 @@ export function AgendaItemRow({
             {partes.passivo && <p className="break-words"><strong>Reclamada:</strong> {partes.passivo}</p>}
           </div>
         )}
-        {item.responsavel?.nome && (
-          <p className="text-[11px] text-muted-foreground mt-0.5">
-            Responsável: {item.responsavel.nome}
-          </p>
-        )}
-        {(() => {
-          const outros = (item.participantes || [])
-            .map((p) => p.usuario?.nome)
-            .filter((n): n is string => !!n && n !== item.responsavel?.nome);
-          return outros.length > 0 ? (
-            <p className="text-[11px] text-muted-foreground mt-0.5">Pessoas: {Array.from(new Set(outros)).join(", ")}</p>
-          ) : null;
-        })()}
+        <PessoasDoItem pessoas={pessoas} fallbackResp={item.responsavel?.nome} className="mt-0.5" />
         {item.status && (
           <p className="text-[11px] text-muted-foreground mt-0.5">Situação: {String(item.status).replace(/_/g, " ")}</p>
         )}
@@ -357,6 +348,7 @@ export function DiaAgendaLateral({
   const [busca, setBusca] = useState("");
   const [filtroTipo, setFiltroTipo] = useState<string>("todos");
   const termo = busca.trim().toLowerCase();
+  const pessoasDe = usePessoasItens(itens as any[]);
   const itensFiltrados = useMemo(() => itens.filter((i) => {
     if (filtroTipo !== "todos" && filtroTipo !== "atividade") {
       const k = String(i.tipo_tarefa ?? "").toUpperCase() === "ATA" ? "ata" : i.tipo;
@@ -475,6 +467,7 @@ export function DiaAgendaLateral({
             <AgendaItemRow
               key={item.id}
               item={item}
+              pessoas={pessoasDe(item)}
               userId={userId}
               onSelect={onSelectItem}
               onBaixar={onBaixarItem}

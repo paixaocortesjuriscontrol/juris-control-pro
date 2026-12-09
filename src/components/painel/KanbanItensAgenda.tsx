@@ -1,3 +1,5 @@
+import { usePessoasItens } from "@/hooks/usePessoasItens";
+import { PessoasDoItem } from "@/components/comum/PessoasDoItem";
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -113,6 +115,7 @@ function usePartesDosProcessos(itens: ItemAgendaUnificado[]) {
 }
 
 export function KanbanItensAgenda({ itens, onItemClick, emptyLabel = "Nenhum item", processosAcompanhados }: KanbanItensAgendaProps) {
+  const pessoasDe = usePessoasItens(itens as any[]);
   const { data: itensComAtividades = new Set<string>() } = useItensComAtividades(itens);
   const { data: itensDeWorkflow = new Set<string>() } = useItensDeWorkflow(itens);
   const { data: itensComComentarios = new Set<string>() } = useItensComComentarios(itens);
@@ -210,11 +213,7 @@ export function KanbanItensAgenda({ itens, onItemClick, emptyLabel = "Nenhum ite
                         <strong>Publicação:</strong> {formatDataPublicacao((item as any).data_publicacao_origem)}
                       </p>
                     )}
-                    {item.responsavel?.nome && (
-                      <p className="text-[10px] text-muted-foreground mt-1 truncate text-right">
-                        {item.responsavel.nome}
-                      </p>
-                    )}
+                    <PessoasDoItem pessoas={pessoasDe(item)} fallbackResp={item.responsavel?.nome} className="mt-1 text-[10px]" />
                   </Card>
                 );
               })}

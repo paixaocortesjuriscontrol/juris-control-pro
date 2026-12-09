@@ -58,7 +58,6 @@
 - Status badges: `SituacaoBadge` + `coordenacoes.cores_situacoes` (palette keys, RPC `salvar_cores_situacoes`).
 - Substituído: `processos.substituido_nome`; list/search RPCs append it to polo_ativo and search it (no extra queries).
 - Painel never syncs workflows; Workflows screen syncs in 200-ID batches.
-- Agenda never builds items from `processos.data_fatal` (user rejected).
 - Processos search ignores the coordination filter (`coordenacaoDaBusca`); see src/components/processos/AGENTS.md.
 - Item dates: DB triggers `validar_datas_item`/`validar_fim_evento`; UI parses via `dataSegura` (one bad row must not empty a list).
 - `get_monitoramento_counts` checks scope per unread row via EXISTS.
@@ -68,3 +67,4 @@
 - Active (or blank-situation) Distribuição TST rows link to `processos` by CNJ via trigger `trg_vincular_dados_benner_processo`; missing ones created in a fixed coordination, existing ones only fill empty fields; trigger-managed tag DISTRIBUICAO_TST (UI never edits).
 - Tasks without processo_id are linked by trigger `trg_vincular_tarefa_processo_texto` when observations/description hold a 20-digit CNJ matching exactly one process (teams type it there when the process is missing); number search also matches item text via `itemCasaNumeroBusca`.
 - No automatic 20/12–20/01 recess skip; only coordination holidays (user rejected).
+- Activity lists show responsible/involved people via `usePessoasItens` + `PessoasDoItem` (one source).

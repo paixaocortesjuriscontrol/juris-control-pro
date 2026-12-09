@@ -1,3 +1,5 @@
+import { usePessoasItens } from "@/hooks/usePessoasItens";
+import { PessoasDoItem } from "@/components/comum/PessoasDoItem";
 import { formatInTimeZone } from "date-fns-tz";
 import { SituacaoBadge } from "@/components/situacao/SituacaoBadge";
 import { useSessionState } from "@/hooks/useSessionState";
@@ -513,6 +515,7 @@ export default function ListaAtividadesView({
   }, [externalItems, page, usingExternalItems, etiquetaIdsSet, sortData]);
 
   const rows: ListaRow[] = usingExternalItems ? externalRows : (result?.rows || []);
+  const pessoasDe = usePessoasItens(rows as any[]);
   const processoIdsPartes = useMemo(
     () => Array.from(new Set(rows.map((r: any) => r.processo?.id || r.processo_id).filter(Boolean))) as string[],
     [rows],
@@ -710,6 +713,10 @@ export default function ListaAtividadesView({
   }
 
   function renderResponsavel(row: any) {
+    const pessoasRow = pessoasDe(row);
+    if (pessoasRow && (pessoasRow.resp.length || pessoasRow.env.length)) {
+      return <PessoasDoItem pessoas={pessoasRow} className="whitespace-normal" />;
+    }
     // Audiências: sempre priorizar os advogados vinculados (não o criador)
     const rid = String(row.id ?? "");
     if (rid.startsWith("audiencia-det-")) {
@@ -1128,7 +1135,7 @@ export default function ListaAtividadesView({
                       />
                     </TableHead>
                     <TableHead className="h-9 font-semibold text-left">Processo / Atividade</TableHead>
-                    <TableHead className="h-9 font-semibold text-left whitespace-nowrap">Responsável</TableHead>
+                    <TableHead className="h-9 font-semibold text-left whitespace-nowrap">Responsáveis e envolvidos</TableHead>
                     <TableHead className="h-9 font-semibold text-left whitespace-nowrap">
                       <button
                         onClick={() => {

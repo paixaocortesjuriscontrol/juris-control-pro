@@ -1,3 +1,5 @@
+import { usePessoasItens } from "@/hooks/usePessoasItens";
+import { PessoasDoItem } from "@/components/comum/PessoasDoItem";
 import { useMemo, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -76,6 +78,7 @@ export function ListaAtividadesProjuris({ itens, onItemClick, processosAcompanha
     },
   });
 
+  const pessoasDe = usePessoasItens(itens as any[]);
   const lista = useMemo(() => {
     const t = busca.trim().toLowerCase();
     const base = [...itens].sort((a, b) => {
@@ -130,6 +133,7 @@ export function ListaAtividadesProjuris({ itens, onItemClick, processosAcompanha
               <div className="space-y-1">
                 <Campo rotulo={temTipo ? "Tipo de tarefa" : "Título"} valor={temTipo ? item.tipo_tarefa : item.titulo} />
                 <Campo rotulo="Descrição" valor={temTipo ? item.titulo || item.descricao : item.descricao} />
+                <PessoasDoItem pessoas={pessoasDe(item)} fallbackResp={resp} />
                 <WorkflowEtapasDoItem itemId={item.id} compact />
               </div>
               <Badge variant={sucesso ? "default" : "secondary"} className={cn("whitespace-nowrap", sucesso && "bg-emerald-700 text-primary-foreground hover:bg-emerald-700")}>

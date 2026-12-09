@@ -1,3 +1,5 @@
+import { usePessoasItens } from "@/hooks/usePessoasItens";
+import { PessoasDoItem } from "@/components/comum/PessoasDoItem";
 import { itemCasaNumeroBusca } from "@/lib/numerosBuscaItem";
 import { SituacaoBadge } from "@/components/situacao/SituacaoBadge";
 import { useEffect, useMemo, useState } from "react";
@@ -713,6 +715,7 @@ export default function MinhasResponsabilidades() {
   const carregando = (q: { isLoading: boolean }) =>
     q.isLoading ? <div className="flex items-center gap-2 p-6 text-muted-foreground"><Loader2 className="w-4 h-4 animate-spin" /> Carregando...</div> : null;
 
+  const pessoasDe = usePessoasItens(filtrados as any[]);
   const renderLinhaItem = (i: any) => {
     const st = classificarStatus(i);
     const riscado = ["cancelado", "protocolado", "baixado"].includes(String(i.status ?? ""));
@@ -730,6 +733,7 @@ export default function MinhasResponsabilidades() {
         <SituacaoBadge status={st} coordenacaoId={i.coordenacao_id ?? i.processo?.coordenacao_id} rotulo={st === "pendente" ? "Pendente" : st === "atrasada" ? "Atrasada" : st === "cumprida" ? "Cumprida" : "Cancelada"} />
         <Badge variant={i._papel === "responsavel" ? "default" : "outline"}>{i._papel === "responsavel" ? "Responsável" : "Envolvido"}</Badge>
         {itensDeWorkflow.has(getItemRawId(i.id)) && <WorkflowEtapasDoItem itemId={i.id} compact />}
+        <PessoasDoItem pessoas={pessoasDe(i)} className="basis-full" />
       </button>
     );
   };

@@ -1,3 +1,4 @@
+import { usePessoasItens } from "@/hooks/usePessoasItens";
 import { EtiquetaPicker } from "@/components/etiquetas/EtiquetaPicker";
 import { FichaTarefaProcesso } from "./FichaTarefaProcesso";
 import { invalidarItensAgenda } from "@/lib/invalidarItensAgenda";
@@ -483,10 +484,12 @@ export function ProcessoDetalhesCompletos({
     : null;
   // Sem agrupamento por conteúdo: cada registro do banco aparece uma vez.
   // A advogada precisa ver todos os itens que criou, mesmo que iguais (título/data/responsável).
+  const pessoasTarefaDe = usePessoasItens(tarefas as any[], "tarefas");
   const anexarResponsaveis = (lista: any[]) =>
     lista.map((item) => ({
       ...item,
       _responsaveisNomes: nomesResponsaveisDeLinha(item),
+      _envolvidosNomes: (pessoasTarefaDe(item)?.env ?? []).filter((n) => !nomesResponsaveisDeLinha(item).includes(n)),
     }));
   const tarefasSemPrazo = anexarResponsaveis(tarefas.filter((t: any) => !isPrazoTarefa(t.tipo_tarefa)));
   const prazosDoProcesso = anexarResponsaveis(tarefas.filter((t: any) => isPrazoTarefa(t.tipo_tarefa)));
@@ -1631,6 +1634,12 @@ export function ProcessoDetalhesCompletos({
                                           {tarefa._responsaveisNomes.join(", ")}
                                         </span>
                                       )}
+                                      {(tarefa._envolvidosNomes?.length ?? 0) > 0 && (
+                                        <span className="flex items-center gap-1">
+                                          <User className="h-3 w-3 opacity-60" />
+                                          Envolvidos: {tarefa._envolvidosNomes.join(", ")}
+                                        </span>
+                                      )}
                                       {qtdAtividades(tarefa._registro_pai?.id || tarefa.id) > 0 && (
                                         <span className="flex items-center gap-1 text-emerald-600">
                                           <ListChecks className="h-3 w-3" />
@@ -1883,6 +1892,12 @@ export function ProcessoDetalhesCompletos({
                                         <span className="flex items-center gap-1">
                                           <User className="h-3 w-3" />
                                           {tarefa._responsaveisNomes.join(", ")}
+                                        </span>
+                                      )}
+                                      {(tarefa._envolvidosNomes?.length ?? 0) > 0 && (
+                                        <span className="flex items-center gap-1">
+                                          <User className="h-3 w-3 opacity-60" />
+                                          Envolvidos: {tarefa._envolvidosNomes.join(", ")}
                                         </span>
                                       )}
                                       {tarefa.data_cumprimento && (
