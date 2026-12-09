@@ -273,7 +273,7 @@ export default function PautasTstPage() {
       for (let i = 0; i < linhas.length; i += 500) {
         const lote = linhas.slice(i, i + 500).map((l) => ({
           ...l.campos, aba_planilha: l.aba_planilha, planilha_equipe: "priscila", origem: "planilha",
-          coordenacao_id: COORD_RENATA, cores_celulas: Object.keys(l.cores).length ? l.cores : null,
+          coordenacao_id: COORD_RENATA, cores_celulas: l.cores,
         }));
         const { error } = await supabase.from("pautas_tst" as any).insert(lote);
         if (error) throw new Error(`${error.message} (gravadas ${i} de ${linhas.length})`);
