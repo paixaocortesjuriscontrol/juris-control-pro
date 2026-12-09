@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
-import { nomesResponsaveisTarefas } from "./nomesResponsaveisTarefa";
+import { nomesResponsaveisTarefas, nomesResponsaveisDeLinha } from "./nomesResponsaveisTarefa";
 
 test("mostra todos os responsáveis, inclusive os existentes só nos vínculos", () => {
   const resultado = nomesResponsaveisTarefas([{ id: "t1", responsavel_id: "a" }], [
@@ -18,4 +18,16 @@ test("preserva responsável legado e não inventa responsáveis para tarefa sem 
   ], [], []);
   assert.equal(resultado[0].responsaveis_nomes, "Ana");
   assert.equal(resultado[1].responsaveis_nomes, "");
+});
+
+test("linha da ficha usa a lista consolidada e não só o responsável legado", () => {
+  assert.deepEqual(
+    nomesResponsaveisDeLinha({ responsaveis_nomes: "Ana, Bruna", responsavel: { nome: "Carla" } }),
+    ["Ana", "Bruna"]
+  );
+});
+
+test("linha sem lista consolidada mantém o responsável legado", () => {
+  assert.deepEqual(nomesResponsaveisDeLinha({ responsavel: { nome: "Ana" } }), ["Ana"]);
+  assert.deepEqual(nomesResponsaveisDeLinha({ responsaveis_nomes: "  " }), []);
 });

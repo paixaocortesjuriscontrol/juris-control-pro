@@ -26,3 +26,20 @@ export function nomesResponsaveisTarefas<T extends TarefaComResponsavel>(
     return { ...t, responsaveis_nomes: [...new Set(lista)].join(", ") };
   });
 }
+
+/**
+ * Nomes de responsáveis de uma linha já carregada pela tela.
+ * Prioriza a lista consolidada (responsaveis_nomes) e usa o campo legado
+ * (responsavel.nome) apenas quando a lista consolidada não existe.
+ */
+export function nomesResponsaveisDeLinha(item: {
+  responsaveis_nomes?: string | null;
+  responsavel?: { nome?: string | null } | null;
+}): string[] {
+  const nomes = String(item.responsaveis_nomes || "")
+    .split(",")
+    .map(n => n.trim())
+    .filter(Boolean);
+  if (nomes.length) return [...new Set(nomes)];
+  return item.responsavel?.nome ? [item.responsavel.nome] : [];
+}

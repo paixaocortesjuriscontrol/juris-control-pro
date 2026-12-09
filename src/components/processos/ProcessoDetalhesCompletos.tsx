@@ -88,6 +88,7 @@ import {
   totalOcorrencias,
   type LinhaSerie,
 } from "@/utils/recorrencia";
+import { nomesResponsaveisDeLinha } from "@/lib/nomesResponsaveisTarefa";
 
 import { getSignedUrlOrEmpty, baixarDocumentoArmazenado } from "@/utils/signedUrl";
 import { useToast } from "@/hooks/use-toast";
@@ -485,7 +486,7 @@ export function ProcessoDetalhesCompletos({
   const anexarResponsaveis = (lista: any[]) =>
     lista.map((item) => ({
       ...item,
-      _responsaveisNomes: item.responsavel?.nome ? [item.responsavel.nome] : [],
+      _responsaveisNomes: nomesResponsaveisDeLinha(item),
     }));
   const tarefasSemPrazo = anexarResponsaveis(tarefas.filter((t: any) => !isPrazoTarefa(t.tipo_tarefa)));
   const prazosDoProcesso = anexarResponsaveis(tarefas.filter((t: any) => isPrazoTarefa(t.tipo_tarefa)));
@@ -1878,6 +1879,12 @@ export function ProcessoDetalhesCompletos({
                                           Fatal: {formatDate(tarefa.data_fatal)}
                                         </span>
                                       )}
+                                      {(tarefa._responsaveisNomes?.length ?? 0) > 0 && (
+                                        <span className="flex items-center gap-1">
+                                          <User className="h-3 w-3" />
+                                          {tarefa._responsaveisNomes.join(", ")}
+                                        </span>
+                                      )}
                                       {tarefa.data_cumprimento && (
                                         <span className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
                                           <Calendar className="h-3 w-3" />
@@ -2209,6 +2216,12 @@ export function ProcessoDetalhesCompletos({
                                       <Calendar className="w-3 h-3" />
                                       {formatDateTime(parcelamento.data_inicio)}
                                     </p>
+                                    {(eventosPessoas[String(linha.original.id)]?.responsaveis?.length ?? 0) > 0 && (
+                                      <p className="text-xs text-muted-foreground flex items-center gap-1">
+                                        <User className="w-3 h-3" />
+                                        {eventosPessoas[String(linha.original.id)].responsaveis.join(", ")}
+                                      </p>
+                                    )}
                                     {parcelamento.descricao && (
                                       <p className="text-xs text-muted-foreground line-clamp-2">{parcelamento.descricao}</p>
                                     )}
