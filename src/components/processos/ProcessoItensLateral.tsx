@@ -335,6 +335,8 @@ export function ProcessoItensLateral({
             tipo: t.recorrencia_tipo,
             intervalo: t.recorrencia_intervalo,
             fim: t.recorrencia_fim,
+            rrule: t.recorrencia_rrule,
+            coordenacaoId: t.coordenacao_id,
           },
           windowStart,
           windowEnd

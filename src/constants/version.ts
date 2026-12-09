@@ -1,8 +1,9 @@
 // Versão do sistema - atualizar a cada release
-export const APP_VERSION = "10.5.20";
+export const APP_VERSION = "10.5.21";
 
 // Changelog resumido (opcional, para referência interna)
 export const VERSION_HISTORY = [
+  { version: "10.5.21", date: "2026-12-09", notes: "Prazos e tarefas mensais: nova opção Somente em dias úteis, que antecipa (ou adia) para o dia útil a ocorrência que cair em sábado, domingo ou feriado da coordenação, mantendo uma por mês." },
   { version: "10.5.20", date: "2026-12-09", notes: "Pautas de Julgamento: nenhuma coluna fica travada à esquerda — a planilha inteira rola para a direita, inclusive as colunas do modelo (PUB, FATAL, DOSSIÊ, PROCESSO)." },
   { version: "10.5.19", date: "2026-12-09", notes: "Pautas de Julgamento: botão Tela cheia, que esconde o menu e deixa a planilha ocupando a tela toda (Esc para sair)." },
   { version: "10.5.18", date: "2026-12-09", notes: "Pautas de Julgamento em formato de planilha igual ao modelo Agenda 2027: abas Agenda, Audiências e Dispensas, mesmas cores e fontes, linha separando dias na Agenda, edição de várias células de uma vez, colar do Excel, desfazer e baixar a planilha no mesmo formato." },

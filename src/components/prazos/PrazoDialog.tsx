@@ -1,3 +1,4 @@
+import { lerAjusteDiaUtil, montarRrule, type AjusteDiaUtil } from "@/lib/recorrenciaDiaUtil";
 import { limparCamposAutomaticosPrazo } from "@/lib/camposEdicaoPrazo";
 import { WorkflowEtapasDoItem } from "@/components/workflows/WorkflowEtapasDoItem";
 import { sincronizarParticipantesTarefa } from "@/lib/sincronizarParticipantesTarefa";
@@ -309,6 +310,7 @@ export function PrazoDialog({
   const [recorrenciaIntervalo, setRecorrenciaIntervalo] = useState<number>(1);
   const [recorrenciaOcorrencias, setRecorrenciaOcorrencias] = useState<string>("");
   const [recorrenciaFim, setRecorrenciaFim] = useState<string>("");
+  const [ajusteDiaUtil, setAjusteDiaUtil] = useState<AjusteDiaUtil>("nenhum");
 
   // Ao abrir com publicação sem processo_id resolvido, garantir criação/vínculo do processo.
   useEffect(() => {
@@ -445,7 +447,7 @@ export function PrazoDialog({
     setSituacao("pendente");
     setSituacaoInicial("pendente");
     setComentarioSituacao("");
-    setRecorrenciaTipo("nenhuma");
+    setRecorrenciaTipo("nenhuma"); setAjusteDiaUtil("nenhum");
     setRecorrenciaIntervalo(1);
     setRecorrenciaOcorrencias("");
     setRecorrenciaFim("");
@@ -468,6 +470,7 @@ export function PrazoDialog({
       setSituacaoInicial(((prazo as any).status as any) || "pendente");
       setComentarioSituacao("");
       setRecorrenciaTipo(((prazo as any).recorrencia_tipo as string) || "nenhuma");
+      setAjusteDiaUtil(lerAjusteDiaUtil((prazo as any).recorrencia_rrule));
       setRecorrenciaIntervalo(((prazo as any).recorrencia_intervalo as number) || 1);
       setRecorrenciaFim(((prazo as any).recorrencia_fim ? String((prazo as any).recorrencia_fim).slice(0, 10) : ""));
       setRecorrenciaOcorrencias("");
@@ -692,11 +695,7 @@ export function PrazoDialog({
       recorrencia_intervalo: recorrenciaTipo !== "nenhuma" ? recorrenciaIntervalo : null,
       recorrencia_fim: recorrenciaTipo !== "nenhuma" && recorrenciaFim ? recorrenciaFim : null,
       recorrencia_rrule:
-        recorrenciaTipo !== "nenhuma"
-          ? `FREQ=${recorrenciaTipo.toUpperCase()};INTERVAL=${recorrenciaIntervalo}${
-              recorrenciaFim ? `;UNTIL=${recorrenciaFim.replace(/-/g, "")}T235959Z` : ""
-            }`
-          : null,
+        montarRrule(recorrenciaTipo, recorrenciaIntervalo, recorrenciaFim, ajusteDiaUtil),
     };
 
     try {
@@ -828,7 +827,7 @@ export function PrazoDialog({
         setDataLimiteEditadaManualmente(true);
         setDataFatal(undefined);
         setObservacoes("");
-        setRecorrenciaTipo("nenhuma");
+        setRecorrenciaTipo("nenhuma"); setAjusteDiaUtil("nenhum");
         setRecorrenciaIntervalo(1);
         setRecorrenciaOcorrencias("");
         setRecorrenciaFim("");
@@ -1404,7 +1403,24 @@ export function PrazoDialog({
                 </SelectContent>
               </Select>
             </div>
-            {recorrenciaTipo !== "nenhuma" && (
+            {recorrenciaTipo === "monthly" && (
+            <div className="rounded-md border border-dashed p-2 space-y-2">
+              <label className="flex items-center gap-2 text-sm">
+                <input type="checkbox" checked={ajusteDiaUtil !== "nenhum"} onChange={(e) => setAjusteDiaUtil(e.target.checked ? "antes" : "nenhum")} />
+                Somente em dias úteis
+              </label>
+              {ajusteDiaUtil !== "nenhum" && (
+                <Select value={ajusteDiaUtil} onValueChange={(v) => setAjusteDiaUtil(v as AjusteDiaUtil)}>
+                  <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="antes">Fim de semana/feriado: antecipar para o dia útil anterior</SelectItem>
+                    <SelectItem value="depois">Fim de semana/feriado: adiar para o próximo dia útil</SelectItem>
+                  </SelectContent>
+                </Select>
+              )}
+            </div>
+          )}
+          {recorrenciaTipo !== "nenhuma" && (
               <div>
                 <Label className="text-xs text-muted-foreground">Quantas vezes deve aparecer?</Label>
                 <Input

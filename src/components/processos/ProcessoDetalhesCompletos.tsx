@@ -502,7 +502,7 @@ export function ProcessoDetalhesCompletos({
         dataBase: (t) => t.data_vencimento || t.data_fatal || t.data_prevista || t.created_at,
         regra: (t) =>
           t.recorrencia_tipo
-            ? { tipo: t.recorrencia_tipo, intervalo: t.recorrencia_intervalo, fim: t.recorrencia_fim }
+            ? { tipo: t.recorrencia_tipo, intervalo: t.recorrencia_intervalo, fim: t.recorrencia_fim, rrule: t.recorrencia_rrule, coordenacaoId: t.coordenacao_id }
             : null,
         aplicarData: (t, d) => {
           const dia = d.toISOString().slice(0, 10);

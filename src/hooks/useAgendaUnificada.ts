@@ -5,6 +5,7 @@ import { desserializarAgenda, lerCacheAgenda, salvarCacheAgenda, serializarAgend
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
+import { ajustarParaDiaUtil, lerAjusteDiaUtil } from "@/lib/recorrenciaDiaUtil";
 import { startOfDay, endOfDay, parseISO, differenceInDays, addDays, addMonths, addYears } from "date-fns";
 import { format } from "date-fns";
 import { registrarAuditoriaTarefa } from "@/hooks/useAuditoriaTarefas";
@@ -993,6 +994,7 @@ export async function fetchAgendaPage(
               } else {
                 const tipo = normalizeRecorrenciaTipo((tarefa as any).recorrencia_tipo);
                 const intervalo = Math.max(1, Number((tarefa as any).recorrencia_intervalo || 1));
+                const ajusteT = lerAjusteDiaUtil((tarefa as any).recorrencia_rrule);
                 // Dias úteis: a série sempre começa em um dia útil (Seg–Sex).
                 let cursor = tipo === "weekdays" ? snapToWeekday(dataBase) : new Date(dataBase);
                 let safety = 0;
@@ -1000,7 +1002,10 @@ export async function fetchAgendaPage(
                 while (cursor <= hardStopT && safety < MAX) {
                   safety++;
                   if (cursor >= windowStartT) {
-                    ocorrenciasT.push(new Date(cursor));
+                    if (tipo === "monthly" && ajusteT !== "nenhum") {
+                      const occ = ajustarParaDiaUtil(cursor, ajusteT, (tarefa as any).coordenacao_id);
+                      if (occ >= windowStartT && occ <= hardStopT) ocorrenciasT.push(occ);
+                    } else ocorrenciasT.push(new Date(cursor));
                   }
                   if (tipo === "daily") cursor = addDays(cursor, intervalo);
                   else if (tipo === "weekdays") cursor = addBusinessDays(cursor, intervalo); else if (tipo === "weekly") cursor = addDays(cursor, 7 * intervalo);

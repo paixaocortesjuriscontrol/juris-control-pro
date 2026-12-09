@@ -1,3 +1,4 @@
+import { ajustarParaDiaUtil, lerAjusteDiaUtil, type AjusteDiaUtil } from "@/lib/recorrenciaDiaUtil";
 import { addDays, addMonths, addYears, endOfDay, parseISO } from "date-fns";
 
 export const normalizeRecorrenciaTipo = (tipo: string | null | undefined) => {
@@ -16,6 +17,10 @@ export interface RegraRecorrencia {
   intervalo?: number | null;
   fim?: string | null;
   diasSemana?: number[] | null;
+  /** Mensal: mover ocorrência de fim de semana/feriado para dia útil. */
+  ajusteDiaUtil?: AjusteDiaUtil | null;
+  rrule?: string | null;
+  coordenacaoId?: string | null;
 }
 
 /**
@@ -34,6 +39,7 @@ export function expandirOcorrencias(
   if (!tipo) return [dataOriginal];
 
   const intervalo = Math.max(1, Number(regra.intervalo || 1));
+  const ajuste: AjusteDiaUtil = regra.ajusteDiaUtil || lerAjusteDiaUtil(regra.rrule);
   const diasSemana = Array.isArray(regra.diasSemana) && regra.diasSemana.length > 0 ? regra.diasSemana : null;
   const fim = regra.fim
     ? String(regra.fim).length <= 10
@@ -58,6 +64,9 @@ export function expandirOcorrencias(
       } else if (tipo === "weekdays") {
         const dow = cursor.getDay();
         if (dow !== 0 && dow !== 6) ocorrencias.push(new Date(cursor));
+      } else if (tipo === "monthly" && ajuste !== "nenhum") {
+        const occ = ajustarParaDiaUtil(cursor, ajuste, regra.coordenacaoId);
+        if (occ >= windowStart && occ <= hardStop) ocorrencias.push(occ);
       } else {
         ocorrencias.push(new Date(cursor));
       }

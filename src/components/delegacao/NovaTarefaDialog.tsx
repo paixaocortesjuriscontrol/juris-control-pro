@@ -1,3 +1,4 @@
+import { lerAjusteDiaUtil, montarRrule, type AjusteDiaUtil } from "@/lib/recorrenciaDiaUtil";
 import { limparCamposAutomaticosPrazo } from "@/lib/camposEdicaoPrazo";
 import { sincronizarParticipantesTarefa } from "@/lib/sincronizarParticipantesTarefa";
 import { somenteCamposAlterados } from "@/lib/somenteCamposAlterados";
@@ -236,6 +237,7 @@ export function NovaTarefaDialog({
   const [recorrenciaIntervalo, setRecorrenciaIntervalo] = useState<number>(1);
   const [recorrenciaOcorrencias, setRecorrenciaOcorrencias] = useState<string>("");
   const [recorrenciaFim, setRecorrenciaFim] = useState<string>("");
+  const [ajusteDiaUtil, setAjusteDiaUtil] = useState<AjusteDiaUtil>("nenhum");
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { precisaSelecionar: precisaSelecionarBase, unicaCoordenacaoId: unicaBase, coordenacoes: coordenacoesUsuario } = useCoordenacoesDoUsuario();
@@ -559,6 +561,7 @@ export function NovaTarefaDialog({
         if (dataBaseEdit) form.setValue("data_base", dataBaseEdit);
         datasOriginaisRef.current = resumoDatas(form.getValues("data_base"), form.getValues("data_vencimento"), form.getValues("data_fatal")).chave;
         setRecorrenciaTipo((tarefaParaEditar as any).recorrencia_tipo || "nenhuma");
+        setAjusteDiaUtil(lerAjusteDiaUtil((tarefaParaEditar as any).recorrencia_rrule));
         setRecorrenciaIntervalo((tarefaParaEditar as any).recorrencia_intervalo || 1);
         setRecorrenciaFim(((tarefaParaEditar as any).recorrencia_fim || "").slice(0, 10));
         setRecorrenciaOcorrencias("");
@@ -624,7 +627,7 @@ export function NovaTarefaDialog({
     setMostrarEnvolvidos(false);
     setSituacao("pendente");
     setComentarioSituacao("");
-    setRecorrenciaTipo("nenhuma");
+    setRecorrenciaTipo("nenhuma"); setAjusteDiaUtil("nenhum");
     setPrazoDias(0);
     setPrazoUnidade("uteis");
     setRecorrenciaIntervalo(1);
@@ -865,11 +868,7 @@ export function NovaTarefaDialog({
           recorrencia_intervalo: recorrenciaTipo !== "nenhuma" ? recorrenciaIntervalo : null,
           recorrencia_fim: recorrenciaTipo !== "nenhuma" && recorrenciaFim ? recorrenciaFim : null,
           recorrencia_rrule:
-            recorrenciaTipo !== "nenhuma"
-              ? `FREQ=${recorrenciaTipo.toUpperCase()};INTERVAL=${recorrenciaIntervalo}${
-                  recorrenciaFim ? `;UNTIL=${recorrenciaFim.replace(/-/g, "")}T235959Z` : ""
-                }`
-              : null,
+            montarRrule(recorrenciaTipo, recorrenciaIntervalo, recorrenciaFim, ajusteDiaUtil),
         };
 
         const { data: original } = await supabase
@@ -960,11 +959,7 @@ export function NovaTarefaDialog({
         recorrencia_intervalo: recorrenciaTipo !== "nenhuma" ? recorrenciaIntervalo : null,
         recorrencia_fim: recorrenciaTipo !== "nenhuma" && recorrenciaFim ? recorrenciaFim : null,
         recorrencia_rrule:
-          recorrenciaTipo !== "nenhuma"
-            ? `FREQ=${recorrenciaTipo.toUpperCase()};INTERVAL=${recorrenciaIntervalo}${
-                recorrenciaFim ? `;UNTIL=${recorrenciaFim.replace(/-/g, "")}T235959Z` : ""
-              }`
-            : null,
+          montarRrule(recorrenciaTipo, recorrenciaIntervalo, recorrenciaFim, ajusteDiaUtil),
       }).select("id").single();
 
       if (error) throw error;
@@ -1909,7 +1904,24 @@ export function NovaTarefaDialog({
                       </SelectContent>
                     </Select>
                   </div>
-                  {recorrenciaTipo !== "nenhuma" && (
+                  {recorrenciaTipo === "monthly" && (
+            <div className="rounded-md border border-dashed p-2 space-y-2">
+              <label className="flex items-center gap-2 text-sm">
+                <input type="checkbox" checked={ajusteDiaUtil !== "nenhum"} onChange={(e) => setAjusteDiaUtil(e.target.checked ? "antes" : "nenhum")} />
+                Somente em dias úteis
+              </label>
+              {ajusteDiaUtil !== "nenhum" && (
+                <Select value={ajusteDiaUtil} onValueChange={(v) => setAjusteDiaUtil(v as AjusteDiaUtil)}>
+                  <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="antes">Fim de semana/feriado: antecipar para o dia útil anterior</SelectItem>
+                    <SelectItem value="depois">Fim de semana/feriado: adiar para o próximo dia útil</SelectItem>
+                  </SelectContent>
+                </Select>
+              )}
+            </div>
+          )}
+                {recorrenciaTipo !== "nenhuma" && (
                     <div>
                       <Label className="text-xs text-muted-foreground">Quantas vezes deve aparecer?</Label>
                       <Input
