@@ -138,7 +138,7 @@ const PRAZOS_PRISCILA: ColunaPlanilha[] = [
   p("responsavel_planilha", "Responsável pelo prazo", 18.14),
   p("tema", "Tema", 19.71),
   p("observacoes3", "Observações3", 100.71),
-  p("observacoes4", "Observações4", 13),
+  p("observacoes4", "Observações4", 45),
 ];
 const MODELO_PRISCILA: Partial<Record<AbaPlanilha, ColunaPlanilha[]>> = {
   prazos: PRAZOS_PRISCILA,
