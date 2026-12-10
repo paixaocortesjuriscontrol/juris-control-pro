@@ -1,8 +1,9 @@
 // Versão do sistema - atualizar a cada release
-export const APP_VERSION = "10.5.37";
+export const APP_VERSION = "10.5.38";
 
 // Changelog resumido (opcional, para referência interna)
 export const VERSION_HISTORY = [
+  { version: "10.5.38", date: "2026-12-09", notes: "Pautas: equipe da Dra. Tatiana atualiza por upload com confirmação lateral, preservando pautas do DJEN e dados da outra equipe." },
   { version: "10.5.37", date: "2026-12-09", notes: "Pautas: contagem das abas da planilha da Dra. Priscila corrigida (aparecia NaN)." },
   { version: "10.5.36", date: "2026-12-09", notes: "Pautas de Julgamento: pautas do DJEN separadas entre as equipes da Dra. Tatiana e da Dra. Priscila, com painel explicando a regra e opção de mudar de equipe." },
   { version: "10.5.35", date: "2026-12-09", notes: "Pautas de Julgamento: confirmação da planilha da Dra. Priscila no painel lateral, sem janela do navegador." },

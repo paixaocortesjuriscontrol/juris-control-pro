@@ -11,3 +11,5 @@
 - [Índice DEJT informativo](mem://logic/dejt/indice-html-nao-e-porteiro) — dejt.html só loga; validar edição pela data interna do PDF Judiciário
 - [PJe direto com certificado A1](mem://features/cofre-senhas/pje-direto-certificado-a1) — Credenciais PJe aceita A1 (.pfx no bucket certificados-a1) além de CPF+senha; A3 não é automatizável
 - [Distribuição de publicações](mem://preferences/distribuicao-publicacoes) — Usar nomes cadastrados completos das coordenações e revisão detalhada em painel lateral direito
+
+- [Upload das planilhas das equipes](mem://features/pautas-tst/upload-equipes) — Tatiana atualiza por upload com confirmação lateral, igual à Priscila

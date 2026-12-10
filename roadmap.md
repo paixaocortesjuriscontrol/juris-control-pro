@@ -143,3 +143,9 @@
 
 ## Separar pautas entre equipes
 - [x] Regra automática, redistribuição, botão de explicação e mudar de equipe
+
+## Upload da planilha da Dra. Tatiana (09/12/2026)
+- [x] Mesmo botão e confirmação lateral das duas equipes
+- [x] Leitura dos títulos e cores da Agenda, Audiências e Dispensas
+- [x] Substituição restrita à equipe/coordenação/origem planilha, preservando DJEN
+- [x] 13 testes aprovados e leitura validada com Agenda_2027.xlsx; compilação sem erros. Gravação autenticada não exercitada.

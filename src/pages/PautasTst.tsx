@@ -3,6 +3,9 @@ import { grupoDaPauta } from "@/lib/pautasGrupo";
 import { useEffect, useMemo, useState, useCallback, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
 import { lerPlanilhaPriscila } from "@/lib/importarPlanilhaPriscila";
+import { lerPlanilhaTatiana } from "@/lib/importarPlanilhaTatiana";
+import { escopoUploadPautas } from "@/lib/escopoUploadPautas";
+import { abasDaEquipe, type ModeloEquipe } from "@/lib/planilhaPautas";
 import { MainLayout } from "@/components/layout/MainLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -85,9 +88,9 @@ export default function PautasTstPage() {
   const equipe: "tatiana" | "priscila" = params.get("modelo") === "priscila" ? "priscila" : "tatiana";
   const [meses, setMeses] = useState<string[]>([]);
   const [mes, setMes] = useState<string>(hojeIso().slice(0, 7));
-  const [importandoPriscila, setImportandoPriscila] = useState(false);
-  const [confirmPriscila, setConfirmPriscila] = useState<{ linhas: Awaited<ReturnType<typeof lerPlanilhaPriscila>>; porAba: Record<string, number>; atual: number } | null>(null);
-  const arquivoPriscila = useRef<HTMLInputElement>(null);
+  const [importandoPlanilha, setImportandoPlanilha] = useState(false);
+  const [confirmPlanilha, setConfirmPlanilha] = useState<{ linhas: Awaited<ReturnType<typeof lerPlanilhaPriscila>>; porAba: Record<string, number>; atual: number; equipe: ModeloEquipe } | null>(null);
+  const arquivoPlanilha = useRef<HTMLInputElement>(null);
   const [semanas, setSemanas] = useState<{ ini: string; aba: string | null }[]>([]);
   const [semana, setSemana] = useState<string>(segundaDaSemana(hojeIso()));
   const [dados, setDados] = useState<PautaTst[]>([]);
@@ -247,46 +250,49 @@ export default function PautasTstPage() {
   }, [semana, soNovas, carregarAutoInfo, equipe, mes]);
   useEffect(() => { if (equipe === "priscila") carregarMeses(); }, [equipe, carregarMeses]);
 
-  const importarPriscila = async (file: File) => {
-    setImportandoPriscila(true);
+  const importarPlanilha = async (file: File) => {
+    setImportandoPlanilha(true);
     try {
-      const linhas = await lerPlanilhaPriscila(await file.arrayBuffer());
-      if (!linhas.length) { toast.error("Não encontrei as abas PRAZOS, Memoriais, Dados ou Controle nesta planilha"); return; }
+      const buffer = await file.arrayBuffer();
+      const linhas = equipe === "priscila" ? await lerPlanilhaPriscila(buffer) : await lerPlanilhaTatiana(buffer, semana, file.name);
+      if (!linhas.length) { toast.error(equipe === "priscila" ? "Não encontrei as abas PRAZOS, Memoriais, Dados ou Controle nesta planilha" : "Não encontrei linhas com cabeçalho de processo nas abas da planilha"); return; }
       const porAba = linhas.reduce<Record<string, number>>((m, l) => ({ ...m, [l.aba_planilha]: (m[l.aba_planilha] || 0) + 1 }), {});
-      const { count } = await supabase.from("pautas_tst" as any).select("id", { count: "exact", head: true }).eq("planilha_equipe", "priscila").eq("origem", "planilha");
-      setConfirmPriscila({ linhas, porAba, atual: count || 0 });
+      const { count, error } = await escopoUploadPautas((supabase as any).from("pautas_tst").select("id", { count: "exact", head: true }), equipe, COORD_RENATA);
+      if (error) throw error;
+      setConfirmPlanilha({ linhas, porAba, atual: count || 0, equipe });
     } catch (e: any) {
       toast.error("Erro ao ler a planilha: " + e.message);
     } finally {
-      setImportandoPriscila(false);
-      if (arquivoPriscila.current) arquivoPriscila.current.value = "";
+      setImportandoPlanilha(false);
+      if (arquivoPlanilha.current) arquivoPlanilha.current.value = "";
     }
   };
 
-  const gravarPriscila = async () => {
-    if (!confirmPriscila) return;
-    const { linhas } = confirmPriscila;
-    setImportandoPriscila(true);
+  const gravarPlanilha = async () => {
+    if (!confirmPlanilha) return;
+    const { linhas, equipe: equipeImportacao } = confirmPlanilha;
+    setImportandoPlanilha(true);
     try {
-      const { error: errDel } = await supabase.from("pautas_tst" as any).delete().eq("planilha_equipe", "priscila").eq("origem", "planilha");
+      const { error: errDel } = await escopoUploadPautas((supabase as any).from("pautas_tst").delete(), equipeImportacao, COORD_RENATA);
       if (errDel) throw errDel;
       for (let i = 0; i < linhas.length; i += 500) {
         const lote = linhas.slice(i, i + 500).map((l) => ({
-          ...l.campos, aba_planilha: l.aba_planilha, planilha_equipe: "priscila", origem: "planilha",
+          ...l.campos, aba_planilha: l.aba_planilha, planilha_equipe: equipeImportacao, origem: "planilha",
           coordenacao_id: COORD_RENATA, cores_celulas: l.cores,
         }));
         const { error } = await supabase.from("pautas_tst" as any).insert(lote);
         if (error) throw new Error(`${error.message} (gravadas ${i} de ${linhas.length})`);
       }
-      setConfirmPriscila(null);
-      toast.success(`${linhas.length} linha(s) da planilha da equipe da Dra. Priscila gravadas`);
-      await carregarMeses();
+      if (equipeImportacao === "priscila") await carregarMeses();
+      else await carregarSemanas();
       await carregarSemana();
+      setConfirmPlanilha(null);
+      toast.success(`${linhas.length} linha(s) da planilha da equipe da Dra. ${equipeImportacao === "priscila" ? "Priscila" : "Tatiana"} gravadas`);
     } catch (e: any) {
       toast.error("Erro ao importar: " + e.message);
     } finally {
-      setImportandoPriscila(false);
-      if (arquivoPriscila.current) arquivoPriscila.current.value = "";
+      setImportandoPlanilha(false);
+      if (arquivoPlanilha.current) arquivoPlanilha.current.value = "";
     }
   };
 
@@ -573,10 +579,6 @@ export default function PautasTstPage() {
               </SelectContent>
             </Select>
             <Button variant="outline" size="icon" disabled={meses.indexOf(mes) <= 0} onClick={() => setMes(meses[meses.indexOf(mes) - 1])}><ChevronRight className="w-4 h-4" /></Button>
-            <input ref={arquivoPriscila} type="file" accept=".xlsx,.xlsm" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) importarPriscila(f); }} />
-            <Button variant="outline" disabled={importandoPriscila} onClick={() => arquivoPriscila.current?.click()}>
-              {importandoPriscila ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Upload className="w-4 h-4 mr-2" />} Atualizar com a planilha da equipe
-            </Button>
           </div>
           ) : (
           <div className="flex items-center gap-2">
@@ -592,6 +594,10 @@ export default function PautasTstPage() {
             <Button variant="outline" size="icon" disabled={idx <= 0} onClick={() => setSemana(semanas[idx - 1].ini)}><ChevronRight className="w-4 h-4" /></Button>
           </div>
           )}
+            <input ref={arquivoPlanilha} type="file" accept=".xlsx,.xlsm" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) importarPlanilha(f); }} />
+            <Button variant="outline" disabled={importandoPlanilha} onClick={() => arquivoPlanilha.current?.click()}>
+              {importandoPlanilha ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Upload className="w-4 h-4 mr-2" />} Atualizar com a planilha da equipe
+            </Button>
           <div className="ml-auto flex items-center gap-3">
             <span className="text-sm text-muted-foreground">{filtrados.length} de {dados.length}</span>
             <Button onClick={() => setPainelOpcoes(true)}>
@@ -602,29 +608,31 @@ export default function PautasTstPage() {
             </Button>
           </div>
         </div>
-        <Sheet open={!!confirmPriscila} onOpenChange={(v) => { if (!v && !importandoPriscila) setConfirmPriscila(null); }}>
+        <Sheet open={!!confirmPlanilha} onOpenChange={(v) => { if (!v && !importandoPlanilha) setConfirmPlanilha(null); }}>
           <SheetContent side="right" className="w-full sm:max-w-md flex flex-col">
-            <SheetHeader><SheetTitle>Atualizar planilha da equipe da Dra. Priscila</SheetTitle></SheetHeader>
-            {confirmPriscila && (
+            <SheetHeader><SheetTitle>Atualizar planilha da equipe da Dra. {confirmPlanilha?.equipe === "priscila" ? "Priscila" : "Tatiana"}</SheetTitle></SheetHeader>
+            {confirmPlanilha && (
               <div className="flex-1 overflow-y-auto space-y-4 py-4 text-sm">
                 <p>Linhas encontradas na planilha:</p>
                 <div className="rounded-md border divide-y">
-                  {[["prazos", "PRAZOS 2026"], ["memoriais", "Memoriais"], ["dados", "Dados"], ["controle", "Controle"]].map(([id, t]) => (
-                    <div key={id} className="flex justify-between px-3 py-2"><span>{t}</span><strong>{confirmPriscila.porAba[id] || 0}</strong></div>
+                  {abasDaEquipe(confirmPlanilha.equipe).map(({ id, titulo }) => (
+                    <div key={id} className="flex justify-between px-3 py-2"><span>{titulo}</span><strong>{confirmPlanilha.porAba[id] || 0}</strong></div>
                   ))}
-                  <div className="flex justify-between px-3 py-2 bg-muted/50"><span>Total</span><strong>{confirmPriscila.linhas.length}</strong></div>
+                  <div className="flex justify-between px-3 py-2 bg-muted/50"><span>Total</span><strong>{confirmPlanilha.linhas.length}</strong></div>
                 </div>
                 <p className="text-muted-foreground">
-                  {confirmPriscila.atual > 0
-                    ? <>Elas vão substituir as <strong>{confirmPriscila.atual}</strong> linha(s) que a equipe tem hoje no sistema.</>
+                  {confirmPlanilha.atual > 0
+                    ? <>Elas vão substituir as <strong>{confirmPlanilha.atual}</strong> linha(s) que a equipe tem hoje no sistema.</>
                     : <>A equipe ainda não tem linhas no sistema; todas serão incluídas.</>}
                 </p>
+                <p className="text-muted-foreground">Somente as linhas carregadas por planilha desta equipe serão substituídas. As pautas vindas do DJEN e os dados da outra equipe serão preservados.</p>
+                {confirmPlanilha.equipe === "tatiana" && <p className="text-muted-foreground">As linhas são organizadas pela semana da aba ou pela data de julgamento, FATAL ou PUB, nesta ordem. Sem essas datas, ficam na semana selecionada.</p>}
               </div>
             )}
             <div className="flex justify-end gap-2 border-t pt-4">
-              <Button variant="outline" disabled={importandoPriscila} onClick={() => setConfirmPriscila(null)}>Cancelar</Button>
-              <Button disabled={importandoPriscila} onClick={gravarPriscila}>
-                {importandoPriscila && <Loader2 className="w-4 h-4 mr-2 animate-spin" />} Gravar planilha
+              <Button variant="outline" disabled={importandoPlanilha} onClick={() => setConfirmPlanilha(null)}>Cancelar</Button>
+              <Button disabled={importandoPlanilha} onClick={gravarPlanilha}>
+                {importandoPlanilha && <Loader2 className="w-4 h-4 mr-2 animate-spin" />} Gravar planilha
               </Button>
             </div>
           </SheetContent>
