@@ -798,13 +798,17 @@ export function NovaTarefaDialog({
       const original = tarefaParaEditar?.id ? (datasOriginaisRef.current ?? resumoDatas(tarefaParaEditar.data_base, tarefaParaEditar.data_vencimento, tarefaParaEditar.data_fatal).chave) : null;
       // Só pede confirmação quando as datas foram de fato alteradas (ou ao criar).
       if (r.chave !== original && datasConfirmadasRef.current !== r.chave) {
-        setConfirmacaoDatas({ chave: r.chave, texto: r.texto, values });
-        // O quadro "Confirme as datas" fica junto ao rodapé e não é visto em
-        // janelas longas: repete o mesmo aviso no topo da tela.
+        const texto = recorrenciaTipo !== "nenhuma" && tarefaParaEditar?.id
+          ? `${r.texto}\nAs datas de todas as repetições serão alteradas.`
+          : r.texto;
+        setConfirmacaoDatas({ chave: r.chave, texto, values });
+        // O quadro do rodapé não é visto em janelas longas: o aviso no topo
+        // também confirma, senão a data nova se perde sem erro.
         toastSonner.warning("Confirme as datas", {
           id: "confirmacao-datas",
-          description: <span className="whitespace-pre-line">{r.texto}</span>,
-          duration: 12000,
+          description: <span className="whitespace-pre-line">{texto}</span>,
+          duration: Infinity,
+          action: { label: "Confirmar e salvar", onClick: () => { datasConfirmadasRef.current = r.chave; setConfirmacaoDatas(null); void onSubmit(values); } },
         });
         return;
       }

@@ -1,8 +1,9 @@
 // Versão do sistema - atualizar a cada release
-export const APP_VERSION = "10.5.40";
+export const APP_VERSION = "10.5.41";
 
 // Changelog resumido (opcional, para referência interna)
 export const VERSION_HISTORY = [
+  { version: "10.5.41", date: "2026-12-10", notes: "Prazos e tarefas: o aviso \"Confirme as datas\" no topo agora tem o botão Confirmar e salvar e não some sozinho; em itens recorrentes avisa que todas as repetições mudam." },
   { version: "10.5.40", date: "2026-12-09", notes: "Pautas de Julgamento: planilha da equipe da Dra. Tatiana mostra somente as colunas do modelo; as colunas acrescentadas ficam ocultas sem perda de dados." },
   { version: "10.5.39", date: "2026-12-09", notes: "Painel e Minhas Responsabilidades: atividade convertida de tarefa em prazo passa a aparecer no filtro pelo nome e tipo atuais, sem herdar o modelo antigo; cores de workflow preservadas." },
   { version: "10.5.38", date: "2026-12-09", notes: "Pautas: equipe da Dra. Tatiana atualiza por upload com confirmação lateral, preservando pautas do DJEN e dados da outra equipe." },

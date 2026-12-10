@@ -619,13 +619,18 @@ export function PrazoDialog({
       if (r.chave !== original && datasConfirmadasRef.current !== r.chave) {
         const formEl = e.currentTarget as HTMLFormElement;
         const sub = submitter;
-        setConfirmacaoDatas({ chave: r.chave, texto: r.texto, reenviar: () => formEl.requestSubmit(sub instanceof HTMLButtonElement ? sub : undefined) });
-        // O quadro "Confirme as datas" fica junto ao rodapé e não é visto em
-        // janelas longas: repete o mesmo aviso no topo da tela.
+        const texto = recorrenciaTipo !== "nenhuma" && prazo
+          ? `${r.texto}\nAs datas de todas as repetições serão alteradas.`
+          : r.texto;
+        const reenviar = () => formEl.requestSubmit(sub instanceof HTMLButtonElement ? sub : undefined);
+        setConfirmacaoDatas({ chave: r.chave, texto, reenviar });
+        // O quadro do rodapé não é visto em janelas longas: o aviso no topo
+        // também confirma, senão a data nova se perde sem erro.
         toast.warning("Confirme as datas", {
           id: "confirmacao-datas",
-          description: <span className="whitespace-pre-line">{r.texto}</span>,
-          duration: 12000,
+          description: <span className="whitespace-pre-line">{texto}</span>,
+          duration: Infinity,
+          action: { label: "Confirmar e salvar", onClick: () => { datasConfirmadasRef.current = r.chave; setConfirmacaoDatas(null); reenviar(); } },
         });
         return;
       }
