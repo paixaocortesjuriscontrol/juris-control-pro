@@ -19,3 +19,8 @@ describe("planilha geral de pautas", () => {
     expect(abaDaPauta({ aba_planilha: "agenda", planilha_equipe: "geral" } as any)).toBe("pauta");
   });
 });
+import { anoDoArquivo } from "./importarPlanilhaGeral";
+it("o ano vem do nome do arquivo", () => {
+  expect(anoDoArquivo("Pautas_de_julgamento_2027.xlsx")).toBe(2027);
+  expect(semanaDoNomeAba("1. 01.02 a 05.02", 2027)).toBe("2027-02-01");
+});

@@ -100,7 +100,7 @@ function PautasTstPage() {
   const [meses, setMeses] = useState<string[]>([]);
   const [mes, setMes] = useState<string>(hojeIso().slice(0, 7));
   const [importandoPlanilha, setImportandoPlanilha] = useState(false);
-  const [confirmPlanilha, setConfirmPlanilha] = useState<{ linhas: Awaited<ReturnType<typeof lerPlanilhaPriscila>>; porAba: Record<string, number>; atual: number; equipe: ModeloEquipe } | null>(null);
+  const [confirmPlanilha, setConfirmPlanilha] = useState<{ linhas: Awaited<ReturnType<typeof lerPlanilhaPriscila>>; porAba: Record<string, number>; atual: number; equipe: ModeloEquipe; anos?: number[] } | null>(null);
   const arquivoPlanilha = useRef<HTMLInputElement>(null);
   const [semanas, setSemanas] = useState<{ ini: string; aba: string | null }[]>([]);
   const [semana, setSemana] = useState<string>(segundaDaSemana(hojeIso()));
@@ -267,12 +267,13 @@ function PautasTstPage() {
     setImportandoPlanilha(true);
     try {
       const buffer = await file.arrayBuffer();
-      const linhas = equipe === "priscila" ? await lerPlanilhaPriscila(buffer) : equipe === "geral" ? await lerPlanilhaGeral(buffer) : await lerPlanilhaTatiana(buffer, semana, file.name);
+      const linhas = equipe === "priscila" ? await lerPlanilhaPriscila(buffer) : equipe === "geral" ? await lerPlanilhaGeral(buffer, file.name) : await lerPlanilhaTatiana(buffer, semana, file.name);
       if (!linhas.length) { toast.error(equipe === "priscila" ? "Não encontrei as abas PRAZOS, Memoriais, Dados ou Controle nesta planilha" : "Não encontrei linhas com cabeçalho de processo nas abas da planilha"); return; }
       const porAba = linhas.reduce<Record<string, number>>((m, l) => ({ ...m, [l.aba_planilha]: (m[l.aba_planilha] || 0) + 1 }), {});
-      const { count, error } = await escopoUploadPautas((supabase as any).from("pautas_tst").select("id", { count: "exact", head: true }), equipe, COORD_RENATA);
+      const anos = equipe === "geral" ? [...new Set(linhas.map((l) => String(l.campos.semana_inicio || "").slice(0, 4)).filter(Boolean).map(Number))] : [];
+      const { count, error } = await escopoUploadPautas((supabase as any).from("pautas_tst").select("id", { count: "exact", head: true }), equipe, COORD_RENATA, anos);
       if (error) throw error;
-      setConfirmPlanilha({ linhas, porAba, atual: count || 0, equipe });
+      setConfirmPlanilha({ linhas, porAba, atual: count || 0, equipe, anos });
     } catch (e: any) {
       toast.error("Erro ao ler a planilha: " + e.message);
     } finally {
@@ -283,10 +284,10 @@ function PautasTstPage() {
 
   const gravarPlanilha = async () => {
     if (!confirmPlanilha) return;
-    const { linhas, equipe: equipeImportacao } = confirmPlanilha;
+    const { linhas, equipe: equipeImportacao, anos } = confirmPlanilha;
     setImportandoPlanilha(true);
     try {
-      const { error: errDel } = await escopoUploadPautas((supabase as any).from("pautas_tst").delete(), equipeImportacao, COORD_RENATA);
+      const { error: errDel } = await escopoUploadPautas((supabase as any).from("pautas_tst").delete(), equipeImportacao, COORD_RENATA, anos || []);
       if (errDel) throw errDel;
       for (let i = 0; i < linhas.length; i += 500) {
         const lote = linhas.slice(i, i + 500).map((l) => ({
@@ -453,7 +454,12 @@ function PautasTstPage() {
   }, [dados]);
 
   const abaAtual = semanas.find((s) => s.ini === semana)?.aba || nomeAbaSemana(semana, numSemana(semana));
-  const idx = semanas.findIndex((s) => s.ini === semana);
+  // Pautas de Julgamento TST: uma planilha por ano, como os arquivos 2026, 2027...
+  const anoSel = semana.slice(0, 4);
+  const anosDisp = [...new Set([...semanas.map((s) => s.ini.slice(0, 4)), anoSel])].sort((x, y) => y.localeCompare(x));
+  const semanasVis = equipe === "geral" ? semanas.filter((s) => s.ini.startsWith(anoSel)) : semanas;
+  const trocarAno = (a: string) => { const ws = semanas.filter((s) => s.ini.startsWith(a)); if (ws.length) setSemana(ws[ws.length - 1].ini); };
+  const idx = semanasVis.findIndex((s) => s.ini === semana);
 
   const salvar = async (dado: PautaTstInsert, id?: string) => {
     const payload: any = { ...dado };
@@ -601,16 +607,22 @@ function PautasTstPage() {
           </div>
           ) : (
           <div className="flex items-center gap-2">
-            <Button variant="outline" size="icon" disabled={idx < 0 || idx >= semanas.length - 1} onClick={() => setSemana(semanas[idx + 1].ini)}><ChevronLeft className="w-4 h-4" /></Button>
+            {equipe === "geral" && (
+              <Select value={anoSel} onValueChange={trocarAno}>
+                <SelectTrigger className="w-28" title="Ano da planilha"><SelectValue /></SelectTrigger>
+                <SelectContent>{anosDisp.map((a) => <SelectItem key={a} value={a}>{a}</SelectItem>)}</SelectContent>
+              </Select>
+            )}
+            <Button variant="outline" size="icon" disabled={idx < 0 || idx >= semanasVis.length - 1} onClick={() => setSemana(semanasVis[idx + 1].ini)}><ChevronLeft className="w-4 h-4" /></Button>
             <Select value={semana} onValueChange={setSemana}>
               <SelectTrigger className="w-56"><SelectValue /></SelectTrigger>
               <SelectContent className="max-h-80">
-                {semanas.map((s) => (
+                {semanasVis.map((s) => (
                   <SelectItem key={s.ini} value={s.ini}>{s.aba || `Semana de ${br(s.ini)}`}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
-            <Button variant="outline" size="icon" disabled={idx <= 0} onClick={() => setSemana(semanas[idx - 1].ini)}><ChevronRight className="w-4 h-4" /></Button>
+            <Button variant="outline" size="icon" disabled={idx <= 0} onClick={() => setSemana(semanasVis[idx - 1].ini)}><ChevronRight className="w-4 h-4" /></Button>
           </div>
           )}
             <input ref={arquivoPlanilha} type="file" accept=".xlsx,.xlsm" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) importarPlanilha(f); }} />
@@ -648,6 +660,7 @@ function PautasTstPage() {
                     : <>A equipe ainda não tem linhas no sistema; todas serão incluídas.</>}
                 </p>
                 <p className="text-muted-foreground">Somente as linhas carregadas por planilha desta equipe serão substituídas. As pautas vindas do DJEN e os dados da outra equipe serão preservados.</p>
+                {!!confirmPlanilha.anos?.length && <p className="text-muted-foreground">Ano da planilha: <strong>{confirmPlanilha.anos.join(", ")}</strong>. Só as semanas deste ano serão substituídas; os outros anos ficam como estão.</p>}
                 {confirmPlanilha.equipe !== "priscila" && <p className="text-muted-foreground">As linhas são organizadas pela semana da aba ou pela data de julgamento, FATAL ou PUB, nesta ordem. Sem essas datas, ficam na semana selecionada.</p>}
               </div>
             )}
@@ -680,16 +693,16 @@ function PautasTstPage() {
             <p className="text-sm text-muted-foreground">Planilha semanal enviada ao Santander — Coordenação Dra. Renata Oficial</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <Button variant="outline" size="icon" disabled={idx < 0 || idx >= semanas.length - 1} onClick={() => setSemana(semanas[idx + 1].ini)}><ChevronLeft className="w-4 h-4" /></Button>
+            <Button variant="outline" size="icon" disabled={idx < 0 || idx >= semanasVis.length - 1} onClick={() => setSemana(semanasVis[idx + 1].ini)}><ChevronLeft className="w-4 h-4" /></Button>
             <Select value={semana} onValueChange={setSemana}>
               <SelectTrigger className="w-64"><SelectValue /></SelectTrigger>
               <SelectContent className="max-h-80">
-                {semanas.map((s) => (
+                {semanasVis.map((s) => (
                   <SelectItem key={s.ini} value={s.ini}>{s.aba || `Semana de ${br(s.ini)}`}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
-            <Button variant="outline" size="icon" disabled={idx <= 0} onClick={() => setSemana(semanas[idx - 1].ini)}><ChevronRight className="w-4 h-4" /></Button>
+            <Button variant="outline" size="icon" disabled={idx <= 0} onClick={() => setSemana(semanasVis[idx - 1].ini)}><ChevronRight className="w-4 h-4" /></Button>
             <Button variant="outline" onClick={exportarSemana}><Download className="w-4 h-4 mr-2" /> Exportar semana</Button>
             <Button variant="outline" onClick={() => setExportOpen(true)}><Download className="w-4 h-4 mr-2" /> Exportar período</Button>
             <Button variant="outline" onClick={completarSemana} disabled={completando}>{completando ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : null} Completar pela Distribuição TST</Button>

@@ -44,7 +44,11 @@ function corFundo(cell: ExcelJS.Cell): string | null {
   return rgb === "FFFFFF" ? null : rgb;
 }
 
-export async function lerPlanilhaGeral(buf: ArrayBuffer): Promise<LinhaPriscila[]> {
+/** Ano do arquivo ("Pautas_de_julgamento_2027.xlsx"); sem ano no nome, vale o da data de julgamento. */
+export function anoDoArquivo(nome: string): number | null { const m = nome.match(/(20\d{2})/); return m ? +m[1] : null; }
+
+export async function lerPlanilhaGeral(buf: ArrayBuffer, nomeArquivo = ""): Promise<LinhaPriscila[]> {
+  const anoArquivo = anoDoArquivo(nomeArquivo);
   const wb = new ExcelJS.Workbook();
   await wb.xlsx.load(buf.slice(0));
   const out: LinhaPriscila[] = [];
@@ -63,7 +67,7 @@ export async function lerPlanilhaGeral(buf: ArrayBuffer): Promise<LinhaPriscila[
         if (cor && v != null) cores[c.campo] = cor;
       });
       if (!campos.processo_numero) continue;
-      const ano = campos.data_julgamento ? +campos.data_julgamento.slice(0, 4) : 2026;
+      const ano = anoArquivo ?? (campos.data_julgamento ? +campos.data_julgamento.slice(0, 4) : new Date().getFullYear());
       campos.semana_inicio = semanaDoNomeAba(ws.name, ano) || (campos.data_julgamento ? segunda(campos.data_julgamento) : null);
       campos.aba_origem = ws.name.trim();
       out.push({ aba_planilha: "pauta", campos, cores });
