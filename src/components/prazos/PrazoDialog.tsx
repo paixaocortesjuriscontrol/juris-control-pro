@@ -1510,6 +1510,18 @@ export function PrazoDialog({
             </div>
           </div>
         )}
+      {ocultarSituacao && prazo?.id && (
+       <div className="flex justify-end gap-2 px-5 py-3 border-t bg-muted/30">
+         <Button
+           type="submit"
+           disabled={isLoading}
+           onClick={() => { secondaryClickedRef.current = false; tertiaryClickedRef.current = false; outroPrazoClickedRef.current = false; }}
+         >
+           {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+           Salvar alterações da série
+         </Button>
+       </div>
+      )}
       {!ocultarSituacao && (
        <div className="flex justify-end gap-2 px-5 py-3 border-t bg-muted/30">
          <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>

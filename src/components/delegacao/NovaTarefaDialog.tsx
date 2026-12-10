@@ -2017,6 +2017,19 @@ export function NovaTarefaDialog({
             Rascunho salvo automaticamente às {formatInTimeZone(new Date(rascunhoSalvoEm), "America/Sao_Paulo", "HH:mm")}. Para pesquisar sem fechar, abra outra página numa nova aba (Ctrl + clique).
           </p>
         )}
+        {ocultarSituacao && tarefaParaEditar?.id && (
+        <div className="flex justify-end gap-2 pt-4 border-t px-6 pb-6 shrink-0">
+          <Button
+            type="submit"
+            form="nova-tarefa-form"
+            disabled={loading || uploadingAnexos}
+            onClick={() => { secondaryClickedRef.current = false; tertiaryClickedRef.current = false; }}
+          >
+            {(loading || uploadingAnexos) && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+            {loading ? "Salvando..." : "Salvar alterações da série"}
+          </Button>
+        </div>
+        )}
         {!ocultarSituacao && (
         <div className="flex flex-col-reverse sm:flex-row justify-end gap-2 sm:gap-3 pt-4 border-t px-6 pb-6 shrink-0">
           <Button
