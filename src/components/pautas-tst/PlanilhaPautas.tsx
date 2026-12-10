@@ -2,7 +2,7 @@
 // As cores fixas aqui reproduzem a planilha das advogadas (exigência do modelo),
 // por isso não usam os tokens de tema do sistema.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useLocation, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -40,12 +40,11 @@ const GUTTER = 92;
 
 export function PlanilhaPautas({ pautas, loading, salvar, sel, setSel, onAbrir, onExcluir, nomeExportacao }: Props) {
   const [params, setParams] = useSearchParams();
-  const equipe: ModeloEquipe = params.get("modelo") === "priscila" ? "priscila" : "tatiana";
+  const equipe: ModeloEquipe = useLocation().pathname.startsWith("/prazos-tst") ? "priscila" : "tatiana";
   const abas = abasDaEquipe(equipe);
   const aba = (abas.some((x) => x.id === params.get("aba")) ? params.get("aba") : abas[0].id) as AbaPlanilha;
   const setAba = (a: AbaPlanilha) => { const n = new URLSearchParams(params); n.set("aba", a); setParams(n, { replace: true }); };
   const info = abas.find((x) => x.id === aba)!;
-  const setEquipe = (v: ModeloEquipe) => { const n = new URLSearchParams(params); n.set("modelo", v); n.delete("aba"); setParams(n, { replace: true }); };
   const cols = useMemo(() => colunasDaAba(aba, equipe), [aba, equipe]);
 
   const [telaCheia, setTelaCheia] = useState(false);
@@ -350,10 +349,6 @@ export function PlanilhaPautas({ pautas, loading, salvar, sel, setSel, onAbrir, 
             <Button size="sm" variant="ghost" className="w-full mt-2" onClick={() => pintar(null)}>Cor padrão</Button>
           </PopoverContent>
         </Popover>
-        <Select value={equipe} onValueChange={(v) => setEquipe(v as ModeloEquipe)}>
-          <SelectTrigger className="w-52 h-9" title="Modelo de planilha"><SelectValue /></SelectTrigger>
-          <SelectContent>{MODELOS_EQUIPE.map((m) => <SelectItem key={m.id} value={m.id}>{m.titulo}</SelectItem>)}</SelectContent>
-        </Select>
         <Button size="sm" variant="outline" onClick={() => setVerDivisao(true)}><Info className="w-4 h-4 mr-1" /> Como as pautas são separadas</Button>
         <Select value="" onValueChange={(v) => moverParaEquipe(v as ModeloEquipe)}>
           <SelectTrigger className="w-52 h-9"><SelectValue placeholder="Mudar de equipe…" /></SelectTrigger>

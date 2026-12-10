@@ -1,7 +1,7 @@
 import { GrupoPautaBadge } from "@/components/pautas-tst/GrupoPautaBadge";
 import { grupoDaPauta } from "@/lib/pautasGrupo";
 import { useEffect, useMemo, useState, useCallback, useRef } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Navigate, useLocation, useSearchParams } from "react-router-dom";
 import { lerPlanilhaPriscila } from "@/lib/importarPlanilhaPriscila";
 import { lerPlanilhaTatiana } from "@/lib/importarPlanilhaTatiana";
 import { escopoUploadPautas } from "@/lib/escopoUploadPautas";
@@ -83,9 +83,17 @@ function corDecisao(d?: string | null) {
 const MESES_NOME = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 const fimDoMes = (m: string) => { const [y, mm] = m.split("-").map(Number); return new Date(Date.UTC(y, mm, 0)).toISOString().slice(0, 10); };
 
-export default function PautasTstPage() {
+export default function PautasTstRota() {
   const [params] = useSearchParams();
-  const equipe: "tatiana" | "priscila" = params.get("modelo") === "priscila" ? "priscila" : "tatiana";
+  const { pathname } = useLocation();
+  if (pathname.startsWith("/pautas-julgamento") && params.get("modelo") === "priscila") return <Navigate to="/prazos-tst" replace />;
+  return <PautasTstPage />;
+}
+
+function PautasTstPage() {
+  const [params] = useSearchParams();
+  const { pathname } = useLocation();
+  const equipe: "tatiana" | "priscila" = pathname.startsWith("/prazos-tst") ? "priscila" : "tatiana";
   const [meses, setMeses] = useState<string[]>([]);
   const [mes, setMes] = useState<string>(hojeIso().slice(0, 7));
   const [importandoPlanilha, setImportandoPlanilha] = useState(false);
@@ -547,7 +555,7 @@ export default function PautasTstPage() {
   const formAberto = editando || novo;
 
   return (
-    <MainLayout title="Pautas de Julgamento">
+    <MainLayout title={equipe === "priscila" ? "Prazos TST" : "Pautas de Julgamento TST"}>
       {acesso && formAberto && (
           <PautasTstForm
             dado={(editando || (novo as PautaTst)) ?? null}
@@ -568,7 +576,7 @@ export default function PautasTstPage() {
       {acesso && !formAberto && (
       <div className="space-y-5">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-xl font-bold text-foreground flex items-center gap-2"><Gavel className="w-5 h-5 text-primary" /> Pautas de Julgamento TST</h1>
+          <h1 className="text-xl font-bold text-foreground flex items-center gap-2"><Gavel className="w-5 h-5 text-primary" /> {equipe === "priscila" ? "Prazos TST" : "Pautas de Julgamento TST"}</h1>
           {equipe === "priscila" ? (
           <div className="flex items-center gap-2">
             <Button variant="outline" size="icon" disabled={meses.indexOf(mes) < 0 || meses.indexOf(mes) >= meses.length - 1} onClick={() => setMes(meses[meses.indexOf(mes) + 1])}><ChevronLeft className="w-4 h-4" /></Button>
@@ -659,7 +667,7 @@ export default function PautasTstPage() {
         )}
         <div className="flex flex-col xl:flex-row xl:items-end xl:justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold text-foreground flex items-center gap-2"><Gavel className="w-6 h-6 text-primary" /> Pautas de Julgamento TST</h1>
+            <h1 className="text-2xl font-bold text-foreground flex items-center gap-2"><Gavel className="w-6 h-6 text-primary" /> {equipe === "priscila" ? "Prazos TST" : "Pautas de Julgamento TST"}</h1>
             <p className="text-sm text-muted-foreground">Planilha semanal enviada ao Santander — Coordenação Dra. Renata Oficial</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
