@@ -598,6 +598,11 @@ export default function PautasTstPage() {
             <Button variant="outline" disabled={importandoPlanilha} onClick={() => arquivoPlanilha.current?.click()}>
               {importandoPlanilha ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Upload className="w-4 h-4 mr-2" />} Atualizar com a planilha da equipe
             </Button>
+            {equipe === "tatiana" && (
+              <Button variant={soNovas ? "default" : "outline"} onClick={() => setSoNovas((v) => !v)} title="Pautas encontradas pelo sistema (DJEN) aguardando avaliação">
+                <Lightbulb className="w-4 h-4 mr-2" /> {soNovas ? "Voltar para a semana" : `Pautas encontradas pelo sistema (${autoInfo.n})`}
+              </Button>
+            )}
           <div className="ml-auto flex items-center gap-3">
             <span className="text-sm text-muted-foreground">{filtrados.length} de {dados.length}</span>
             <Button onClick={() => setPainelOpcoes(true)}>

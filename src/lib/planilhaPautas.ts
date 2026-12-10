@@ -279,8 +279,11 @@ export function paraTsv(matriz: string[][]): string {
   return matriz.map((l) => l.map((c) => (/[\t\n"]/.test(c) ? `"${c.replace(/"/g, '""')}"` : c)).join("\t")).join("\n");
 }
 
+/** Azul claro das linhas com pautas encontradas pelo sistema (DJEN). */
+export const COR_PAUTA_SISTEMA = "DDEBF7";
+
 export function corDaCelula(p: PautaTst, c: ColunaPlanilha): string {
-  return p.cores_celulas?.[c.campo] || c.fundo || "FFFFFF";
+  return p.cores_celulas?.[c.campo] || ((p as any).origem === "djen_auto" ? COR_PAUTA_SISTEMA : c.fundo || "FFFFFF");
 }
 
 /** Letra preta ou branca conforme o fundo. */
