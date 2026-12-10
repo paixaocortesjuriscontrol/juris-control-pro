@@ -294,17 +294,20 @@ async function notificarUsuarios(
 ) {
   const unicos = Array.from(new Set(userIds.filter(Boolean)));
   if (unicos.length === 0) return;
-  await supabase.from("notificacoes").insert(
+  // A tabela só aceita estes tipos; qualquer outro faria o aviso ser recusado e perdido.
+  const tipo = ["info", "warning", "success", "djen"].includes(payload.tipo) ? payload.tipo : "warning";
+  const { error } = await supabase.from("notificacoes").insert(
     unicos.map((usuario_id) => ({
       usuario_id,
       titulo: payload.titulo,
       mensagem: payload.mensagem,
-      tipo: payload.tipo,
+      tipo,
       lida: false,
       link: payload.link,
-      dados: payload.dados ?? null,
+      dados: { origem: "acompanhamento_especial", ...(payload.dados ?? {}) },
     })),
   );
+  if (error) console.error("[acompanhamento-especial] falha ao gravar notificação:", error.message);
 }
 
 /** E-mails únicos configurados nas coordenações do processo (substituem o envio por pessoa). */
@@ -834,7 +837,7 @@ serve(async (req) => {
         await notificarUsuarios(supabase, await destinatariosDoProcesso(supabase, p.id), {
           titulo: `Novidade${retroativo ? " (retroativa)" : ""} em ${cnj}`,
           mensagem: conteudoStr.slice(0, 280),
-          tipo: "acompanhamento_especial",
+          tipo: "info",
           link: `/processos/${p.id}`,
           dados: {
             processo_id: p.id,
@@ -1060,7 +1063,7 @@ serve(async (req) => {
       await notificarUsuarios(supabase, Array.from(envolvidos), {
         titulo: "Acompanhamento Especial: processos sem retorno da Judit",
         mensagem: `${comErro.length} processo(s) não retornaram dados nesta execução (slot ${slot ?? "manual"}).`,
-        tipo: "acompanhamento_especial",
+        tipo: "warning",
         link: "/painel-controle",
         dados: { execucao_id: execId, processos_com_erro: comErro.length },
       });
