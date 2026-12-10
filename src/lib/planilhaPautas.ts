@@ -44,7 +44,7 @@ const MODELO = ({
     m("data_fatal", "FATAL", 14.16, { tipo: "data" }),
     m("dossie", "DOSSIÊ", 25.83),
     m("processo_numero", "PROCESSO", 26.83),
-    m("reclamada", "RECLAMADA", 15),
+    m("reclamada", "RECLAMADA", 40),
     m("reclamante", "RECLAMANTE", 30.83, { tituloNegrito: false }),
     m("equipe", "EQUIPE", 23, { tituloNegrito: false }),
     m("decisao", "DECISÃO", 18.33, { tituloNegrito: false }),
