@@ -1,0 +1,1 @@
+REVOKE EXECUTE ON FUNCTION public.copiar_pauta_para_geral() FROM PUBLIC, anon, authenticated;
