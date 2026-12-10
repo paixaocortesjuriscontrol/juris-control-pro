@@ -1920,6 +1920,37 @@ export type Database = {
         }
         Relationships: []
       }
+      backup_etiqueta_acao1968_20261210: {
+        Row: {
+          created_at: string | null
+          created_by: string | null
+          entidade: string | null
+          entidade_id: string | null
+          etiqueta_id: string | null
+          feito_em: string | null
+          id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string | null
+          created_by?: string | null
+          entidade?: string | null
+          entidade_id?: string | null
+          etiqueta_id?: string | null
+          feito_em?: string | null
+          id?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          created_by?: string | null
+          entidade?: string | null
+          entidade_id?: string | null
+          etiqueta_id?: string | null
+          feito_em?: string | null
+          id?: string | null
+        }
+        Relationships: []
+      }
       backup_etiqueta_caso_impactante_20261203: {
         Row: {
           ativo: boolean | null
