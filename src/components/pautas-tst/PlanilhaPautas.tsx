@@ -12,7 +12,7 @@ import { Download, ExternalLink, Loader2, Paintbrush, Redo2, Trash2, Undo2, Arro
 import type { PautaTst } from "@/hooks/usePautasTst";
 import {
   ABAS, COR_SEPARADOR, PALETA, abaDaPauta, colunasDaAba, corDaCelula, corDoTexto, larguraPx, lerTsv,
-  montarLinhas, paraTsv, valorExibido, valorParaGravar, type AbaPlanilha, type ColunaPlanilha, MODELOS_EQUIPE, abasDaEquipe, type ModeloEquipe,
+  montarLinhas, paraTsv, valorExibido, valorParaGravar, type AbaPlanilha, type ColunaPlanilha, MODELOS_EQUIPE, abasDaEquipe, type ModeloEquipe, equipeDaRota,
 } from "@/lib/planilhaPautas";
 import { exportarPlanilhaPautas } from "@/lib/exportarPlanilhaPautas";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -40,7 +40,7 @@ const GUTTER = 92;
 
 export function PlanilhaPautas({ pautas, loading, salvar, sel, setSel, onAbrir, onExcluir, nomeExportacao }: Props) {
   const [params, setParams] = useSearchParams();
-  const equipe: ModeloEquipe = useLocation().pathname.startsWith("/prazos-tst") ? "priscila" : "tatiana";
+  const equipe: ModeloEquipe = equipeDaRota(useLocation().pathname, params);
   const abas = abasDaEquipe(equipe);
   const aba = (abas.some((x) => x.id === params.get("aba")) ? params.get("aba") : abas[0].id) as AbaPlanilha;
   const setAba = (a: AbaPlanilha) => { const n = new URLSearchParams(params); n.set("aba", a); setParams(n, { replace: true }); };
@@ -350,10 +350,10 @@ export function PlanilhaPautas({ pautas, loading, salvar, sel, setSel, onAbrir, 
           </PopoverContent>
         </Popover>
         <Button size="sm" variant="outline" onClick={() => setVerDivisao(true)}><Info className="w-4 h-4 mr-1" /> Como as pautas são separadas</Button>
-        <Select value="" onValueChange={(v) => moverParaEquipe(v as ModeloEquipe)}>
+        {equipe !== "geral" && <Select value="" onValueChange={(v) => moverParaEquipe(v as ModeloEquipe)}>
           <SelectTrigger className="w-52 h-9"><SelectValue placeholder="Mudar de equipe…" /></SelectTrigger>
           <SelectContent>{MODELOS_EQUIPE.filter((m) => m.id !== equipe).map((m) => <SelectItem key={m.id} value={m.id}>{m.titulo}</SelectItem>)}</SelectContent>
-        </Select>
+        </Select>}
         <Sheet open={verDivisao} onOpenChange={setVerDivisao}>
           <SheetContent side="right" className="w-full sm:max-w-lg overflow-y-auto">
             <SheetHeader>

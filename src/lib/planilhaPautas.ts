@@ -2,7 +2,7 @@
 // Usado pela tela e pela exportação, para as duas nunca divergirem.
 import type { PautaTst } from "@/hooks/usePautasTst";
 
-export type AbaPlanilha = "agenda" | "audiencias" | "dispensas" | "prazos" | "memoriais" | "dados" | "controle";
+export type AbaPlanilha = "agenda" | "audiencias" | "dispensas" | "prazos" | "memoriais" | "dados" | "controle" | "pauta";
 export type TipoColuna = "data" | "texto";
 
 export interface ColunaPlanilha {
@@ -115,7 +115,7 @@ export const COLUNAS_OCULTAS_TATIANA: ColunaPlanilha[] = [
 ];
 
 /** Modelo de planilha de cada equipe: Dra. Tatiana ("Agenda 2027") ou Dra. Priscila ("PRAZOS 2026"). */
-export type ModeloEquipe = "tatiana" | "priscila";
+export type ModeloEquipe = "tatiana" | "priscila" | "geral";
 export const MODELOS_EQUIPE: { id: ModeloEquipe; titulo: string }[] = [
   { id: "tatiana", titulo: "Equipe Dra. Tatiana" },
   { id: "priscila", titulo: "Equipe Dra. Priscila" },
@@ -157,22 +157,50 @@ const MODELO_PRISCILA: Partial<Record<AbaPlanilha, ColunaPlanilha[]>> = {
   ],
 };
 
-export function abasDaEquipe(equipe: ModeloEquipe) { return equipe === "priscila" ? ABAS_PRISCILA : ABAS; }
+/** Planilha geral "Pautas de julgamento 2026" (menu Pautas de Julgamento TST): uma aba por semana. */
+export const ABAS_GERAL: typeof ABAS = [{ id: "pauta", titulo: "Pautas de julgamento", cabecalho: "1F4E78", alturaLinha: 30 }];
+const g = (campo: ColunaPlanilha["campo"], titulo: string, largura: number, tipo: TipoColuna = "texto"): ColunaPlanilha =>
+  ({ campo, titulo, largura, tipo, tituloNegrito: true, modelo: true });
+/** As 31 colunas do arquivo original, na mesma ordem e largura. */
+export const MODELO_GERAL: ColunaPlanilha[] = [
+  g("equipe", "EQUIPE", 20.14), g("advogado_interno", "ADVOGADO INTERNO", 22), g("dossie", "DOSSIÊ", 23.57),
+  g("processo_numero", "NUMERO DO PROCESSO", 31.43), g("reclamante", "RECLAMANTE", 43.29), g("reclamada", "RECLAMADA", 15.14),
+  g("parte_recorrente", "PARTE RECORRENTE", 18), g("tipo_recurso", "TIPO DE RECURSO", 16), g("data_julgamento", "DATA DO JULGAMENTO", 14, "data"),
+  g("horario", "HORARIO", 10), g("modalidade", "VIRTUAL \\TELEPRESENCIAL \\ HIBRIDO", 18), g("link_acesso", "LINK DE ACESSO", 20),
+  g("orgao", "ORGÃO", 14), g("relator", "RELATOR", 30), g("materia_recurso_reclamante", "MATERIA - RECURSO DO RECLAMANTE", 40),
+  g("aparelhamento_reclamante", "RECURSO DO RECLAMANTE - APARELHAMENTO", 20), g("chance_exito_reclamante", "RECURSO RECLAMANTE - CHANCE EXITO", 18),
+  g("materia_recurso_banco", "MATERIA - RECURSO DO BANCO", 40), g("aparelhamento_banco", "RECURSO DO BANCO - APARELHAMENTO", 20),
+  g("chance_exito_banco", "RECURSO DO BANCO - CHANCE EXITO", 18), g("honra", "HONRA", 10), g("decisao", "DECISÃO", 22),
+  g("sustentacao_oral", "SUSTENTAÇÃO ORAL", 14), g("desistencia_recurso", "DESISTENCIA DO RECURSO", 14), g("midia_negativa", "MÍDIA NEGATIVA", 14),
+  g("entrega_memoriais", "ENTREGA DE MEMORIAS", 14), g("solicitacao_providencias_banco", "SOLICITAÇÃO DE PROVIDENCIAS BANCO", 24),
+  g("solicitacao_rosa_oliveira", "SOLICITAÇÃO - ROSA OLIVEIRA", 24), g("comentarios_advogado", "COMENTARIOS ADVOGADO INTERNO RESPONSAVEL", 30),
+  g("retorno_esclarecimentos", "RETORNO\\ESCLARECIMENTOS CENTRALIZADOS", 26), g("resultado_proxima_sessao", "RESULTADO\\PROXIMA SESSÃO", 26),
+];
+
+/** Qual planilha a tela mostra: Pautas de Julgamento TST = geral; Prazos TST = Tatiana (padrão) ou Priscila. */
+export function equipeDaRota(pathname: string, params: URLSearchParams): ModeloEquipe {
+  if (!pathname.startsWith("/prazos-tst")) return "geral";
+  return params.get("equipe") === "priscila" ? "priscila" : "tatiana";
+}
+
+export function abasDaEquipe(equipe: ModeloEquipe) { return equipe === "priscila" ? ABAS_PRISCILA : equipe === "geral" ? ABAS_GERAL : ABAS; }
 
 export function colunasDaAba(aba: AbaPlanilha, equipe: ModeloEquipe = "tatiana"): ColunaPlanilha[] {
+  if (equipe === "geral") return MODELO_GERAL;
   if (equipe === "priscila") return MODELO_PRISCILA[aba] || PRAZOS_PRISCILA;
   return MODELO[aba] || MODELO.agenda;
 }
 
 export function abaDaPauta(p: Pick<PautaTst, "aba_planilha"> & { planilha_equipe?: string | null }): AbaPlanilha {
   const v = p.aba_planilha;
+  if (p.planilha_equipe === "geral") return "pauta";
   if (p.planilha_equipe === "priscila") return (["prazos", "memoriais", "dados", "controle"].includes(v || "") ? v : "prazos") as AbaPlanilha;
   return v === "audiencias" || v === "dispensas" ? v : "agenda";
 }
 
 /** Data que agrupa a linha: na Agenda o FATAL (ou a PUB, ou o julgamento), nas Audiências a data. */
 export function dataDoGrupo(p: PautaTst, aba: AbaPlanilha): string {
-  if (aba === "audiencias") return p.data_julgamento || "";
+  if (aba === "audiencias" || aba === "pauta") return p.data_julgamento || "";
   if (aba === "dispensas") return p.data_fatal || "";
   if (aba === "dados") return "";
   if (aba === "prazos" || aba === "memoriais" || aba === "controle") return (p as any).data_publicacao || "";
@@ -203,7 +231,7 @@ export function montarLinhas(pautas: PautaTst[], aba: AbaPlanilha, ordenar = tru
   let mesAnterior: string | null = null;
   lista.forEach((p, i) => {
     const d = dataDoGrupo(p, aba);
-    if (aba === "agenda" && anterior !== null && d !== anterior) out.push({ tipo: "separador", chave: `sep-${i}` });
+    if ((aba === "agenda" || aba === "pauta") && anterior !== null && d !== anterior) out.push({ tipo: "separador", chave: `sep-${i}` });
     if (aba === "audiencias") {
       const mes = d.slice(0, 7);
       if (mes !== mesAnterior) {

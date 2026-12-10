@@ -6,7 +6,7 @@ export const ASSUNTOS_EQUIPE: { equipe: ModeloEquipe; termos: string[]; rotulos:
   { equipe: "tatiana", termos: ["TERCEIROS", "COLIGADAS", "ACORDO"], rotulos: ["Terceiros", "Coligadas", "Acordos"] },
   { equipe: "priscila", termos: ["CORPORATIV", "COMPLEMENTA", "APOSENTADORIA"], rotulos: ["Corporativos", "Complementação de Aposentadoria"] },
 ];
-export const PESSOAS_EQUIPE: Record<ModeloEquipe, string> = {
+export const PESSOAS_EQUIPE: Record<Exclude<ModeloEquipe, "geral">, string> = {
   tatiana: "Anna, Tatiana, Daniela e Lienne",
   priscila: "Renata, Taís, Priscila e Paula",
 };

@@ -5,7 +5,8 @@ import { Navigate, useLocation, useSearchParams } from "react-router-dom";
 import { lerPlanilhaPriscila } from "@/lib/importarPlanilhaPriscila";
 import { lerPlanilhaTatiana } from "@/lib/importarPlanilhaTatiana";
 import { escopoUploadPautas } from "@/lib/escopoUploadPautas";
-import { abasDaEquipe, type ModeloEquipe } from "@/lib/planilhaPautas";
+import { abasDaEquipe, equipeDaRota, MODELOS_EQUIPE, type ModeloEquipe } from "@/lib/planilhaPautas";
+import { lerPlanilhaGeral } from "@/lib/importarPlanilhaGeral";
 import { MainLayout } from "@/components/layout/MainLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -86,14 +87,16 @@ const fimDoMes = (m: string) => { const [y, mm] = m.split("-").map(Number); retu
 export default function PautasTstRota() {
   const [params] = useSearchParams();
   const { pathname } = useLocation();
-  if (pathname.startsWith("/pautas-julgamento") && params.get("modelo") === "priscila") return <Navigate to="/prazos-tst" replace />;
+  if (pathname.startsWith("/pautas-julgamento") && params.get("modelo") === "priscila") return <Navigate to="/prazos-tst?equipe=priscila" replace />;
   return <PautasTstPage />;
 }
 
 function PautasTstPage() {
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const { pathname } = useLocation();
-  const equipe: "tatiana" | "priscila" = pathname.startsWith("/prazos-tst") ? "priscila" : "tatiana";
+  const equipe = equipeDaRota(pathname, params);
+  const nomeEquipe = equipe === "priscila" ? "da equipe da Dra. Priscila" : equipe === "tatiana" ? "da equipe da Dra. Tatiana" : "Pautas de julgamento";
+  const tituloTela = equipe === "geral" ? "Pautas de Julgamento TST" : "Prazos TST";
   const [meses, setMeses] = useState<string[]>([]);
   const [mes, setMes] = useState<string>(hojeIso().slice(0, 7));
   const [importandoPlanilha, setImportandoPlanilha] = useState(false);
@@ -157,7 +160,7 @@ function PautasTstPage() {
 
   const carregarSemanas = useCallback(async () => {
     const rows = await fetchAll<{ semana_inicio: string | null; aba_origem: string | null }>((a, b) =>
-      supabase.from("pautas_tst" as any).select("semana_inicio, aba_origem").eq("planilha_equipe", "tatiana").not("semana_inicio", "is", null).range(a, b),
+      supabase.from("pautas_tst" as any).select("semana_inicio, aba_origem").eq("planilha_equipe", equipe).not("semana_inicio", "is", null).range(a, b),
     );
     const map = new Map<string, string | null>();
     rows.forEach((r) => r.semana_inicio && !map.has(r.semana_inicio) && map.set(r.semana_inicio, r.aba_origem));
@@ -167,7 +170,7 @@ function PautasTstPage() {
       ini,
       aba: nomeAbaSemana(ini, numSemana(ini)),
     })).sort((x, y) => y.ini.localeCompare(x.ini)));
-  }, []);
+  }, [equipe]);
 
   const carregarMeses = useCallback(async () => {
     const rows = await fetchAll<{ data_publicacao: string | null }>((a, b) =>
@@ -198,12 +201,12 @@ function PautasTstPage() {
     try {
       const fim = addDias(semana, 6);
       const rows = await fetchAll<PautaTst>((a, b) => soNovas
-        ? supabase.from("pautas_tst" as any).select("*").eq("planilha_equipe", "tatiana").eq("origem", "djen_auto").eq("status_avaliacao", "a_avaliar")
+        ? supabase.from("pautas_tst" as any).select("*").eq("planilha_equipe", equipe).eq("origem", "djen_auto").eq("status_avaliacao", "a_avaliar")
           .order("data_julgamento", { ascending: true, nullsFirst: false }).range(a, b)
         : supabase
           .from("pautas_tst" as any)
           .select("*")
-          .eq("planilha_equipe", "tatiana")
+          .eq("planilha_equipe", equipe)
           .or(`semana_inicio.eq.${semana},and(semana_inicio.is.null,data_julgamento.gte.${semana},data_julgamento.lte.${fim})`)
           .order("data_julgamento", { ascending: true, nullsFirst: false })
           .order("horario", { ascending: true })
@@ -264,7 +267,7 @@ function PautasTstPage() {
     setImportandoPlanilha(true);
     try {
       const buffer = await file.arrayBuffer();
-      const linhas = equipe === "priscila" ? await lerPlanilhaPriscila(buffer) : await lerPlanilhaTatiana(buffer, semana, file.name);
+      const linhas = equipe === "priscila" ? await lerPlanilhaPriscila(buffer) : equipe === "geral" ? await lerPlanilhaGeral(buffer) : await lerPlanilhaTatiana(buffer, semana, file.name);
       if (!linhas.length) { toast.error(equipe === "priscila" ? "Não encontrei as abas PRAZOS, Memoriais, Dados ou Controle nesta planilha" : "Não encontrei linhas com cabeçalho de processo nas abas da planilha"); return; }
       const porAba = linhas.reduce<Record<string, number>>((m, l) => ({ ...m, [l.aba_planilha]: (m[l.aba_planilha] || 0) + 1 }), {});
       const { count, error } = await escopoUploadPautas((supabase as any).from("pautas_tst").select("id", { count: "exact", head: true }), equipe, COORD_RENATA);
@@ -297,7 +300,7 @@ function PautasTstPage() {
       else await carregarSemanas();
       await carregarSemana();
       setConfirmPlanilha(null);
-      toast.success(`${linhas.length} linha(s) da planilha da equipe da Dra. ${equipeImportacao === "priscila" ? "Priscila" : "Tatiana"} gravadas`);
+      toast.success(`${linhas.length} linha(s) da planilha ${nomeEquipe} gravadas`);
     } catch (e: any) {
       toast.error("Erro ao importar: " + e.message);
     } finally {
@@ -517,7 +520,7 @@ function PautasTstPage() {
     try {
       const ini = segundaDaSemana(expIni), fim = segundaDaSemana(expFim);
       const rows = await fetchAll<PautaTst>((a, b) =>
-        supabase.from("pautas_tst" as any).select("*").eq("planilha_equipe", "tatiana").gte("semana_inicio", ini).lte("semana_inicio", fim).order("semana_inicio").range(a, b),
+        supabase.from("pautas_tst" as any).select("*").eq("planilha_equipe", equipe).gte("semana_inicio", ini).lte("semana_inicio", fim).order("semana_inicio").range(a, b),
       );
       const grupos = new Map<string, PautaTst[]>();
       rows.forEach((r) => {
@@ -555,7 +558,7 @@ function PautasTstPage() {
   const formAberto = editando || novo;
 
   return (
-    <MainLayout title={equipe === "priscila" ? "Prazos TST" : "Pautas de Julgamento TST"}>
+    <MainLayout title={tituloTela}>
       {acesso && formAberto && (
           <PautasTstForm
             dado={(editando || (novo as PautaTst)) ?? null}
@@ -576,7 +579,13 @@ function PautasTstPage() {
       {acesso && !formAberto && (
       <div className="space-y-5">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-xl font-bold text-foreground flex items-center gap-2"><Gavel className="w-5 h-5 text-primary" /> {equipe === "priscila" ? "Prazos TST" : "Pautas de Julgamento TST"}</h1>
+          <h1 className="text-xl font-bold text-foreground flex items-center gap-2"><Gavel className="w-5 h-5 text-primary" /> {tituloTela}</h1>
+          {equipe !== "geral" && (
+            <Select value={equipe} onValueChange={(v) => setParams((p) => { const n = new URLSearchParams(p); n.set("equipe", v); n.delete("aba"); return n; }, { replace: true })}>
+              <SelectTrigger className="w-52"><SelectValue /></SelectTrigger>
+              <SelectContent>{MODELOS_EQUIPE.map((m) => <SelectItem key={m.id} value={m.id}>{m.titulo}</SelectItem>)}</SelectContent>
+            </Select>
+          )}
           {equipe === "priscila" ? (
           <div className="flex items-center gap-2">
             <Button variant="outline" size="icon" disabled={meses.indexOf(mes) < 0 || meses.indexOf(mes) >= meses.length - 1} onClick={() => setMes(meses[meses.indexOf(mes) + 1])}><ChevronLeft className="w-4 h-4" /></Button>
@@ -606,7 +615,7 @@ function PautasTstPage() {
           )}
             <input ref={arquivoPlanilha} type="file" accept=".xlsx,.xlsm" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) importarPlanilha(f); }} />
             <Button variant="outline" disabled={importandoPlanilha} onClick={() => arquivoPlanilha.current?.click()}>
-              {importandoPlanilha ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Upload className="w-4 h-4 mr-2" />} Atualizar com a planilha da equipe
+              {importandoPlanilha ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Upload className="w-4 h-4 mr-2" />} {equipe === "geral" ? "Atualizar com a planilha" : "Atualizar com a planilha da equipe"}
             </Button>
             <Button variant={soNovas ? "default" : "outline"} onClick={() => setSoNovas((v) => !v)} title="Pautas encontradas pelo sistema (DJEN) aguardando avaliação">
               <Lightbulb className="w-4 h-4 mr-2" /> {soNovas ? (equipe === "priscila" ? "Voltar para o mês" : "Voltar para a semana") : `Pautas encontradas pelo sistema (${autoInfo.n})`}
@@ -623,7 +632,7 @@ function PautasTstPage() {
         </div>
         <Sheet open={!!confirmPlanilha} onOpenChange={(v) => { if (!v && !importandoPlanilha) setConfirmPlanilha(null); }}>
           <SheetContent side="right" className="w-full sm:max-w-md flex flex-col">
-            <SheetHeader><SheetTitle>Atualizar planilha da equipe da Dra. {confirmPlanilha?.equipe === "priscila" ? "Priscila" : "Tatiana"}</SheetTitle></SheetHeader>
+            <SheetHeader><SheetTitle>Atualizar planilha {nomeEquipe}</SheetTitle></SheetHeader>
             {confirmPlanilha && (
               <div className="flex-1 overflow-y-auto space-y-4 py-4 text-sm">
                 <p>Linhas encontradas na planilha:</p>
@@ -639,7 +648,7 @@ function PautasTstPage() {
                     : <>A equipe ainda não tem linhas no sistema; todas serão incluídas.</>}
                 </p>
                 <p className="text-muted-foreground">Somente as linhas carregadas por planilha desta equipe serão substituídas. As pautas vindas do DJEN e os dados da outra equipe serão preservados.</p>
-                {confirmPlanilha.equipe === "tatiana" && <p className="text-muted-foreground">As linhas são organizadas pela semana da aba ou pela data de julgamento, FATAL ou PUB, nesta ordem. Sem essas datas, ficam na semana selecionada.</p>}
+                {confirmPlanilha.equipe !== "priscila" && <p className="text-muted-foreground">As linhas são organizadas pela semana da aba ou pela data de julgamento, FATAL ou PUB, nesta ordem. Sem essas datas, ficam na semana selecionada.</p>}
               </div>
             )}
             <div className="flex justify-end gap-2 border-t pt-4">
@@ -667,7 +676,7 @@ function PautasTstPage() {
         )}
         <div className="flex flex-col xl:flex-row xl:items-end xl:justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold text-foreground flex items-center gap-2"><Gavel className="w-6 h-6 text-primary" /> {equipe === "priscila" ? "Prazos TST" : "Pautas de Julgamento TST"}</h1>
+            <h1 className="text-2xl font-bold text-foreground flex items-center gap-2"><Gavel className="w-6 h-6 text-primary" /> {tituloTela}</h1>
             <p className="text-sm text-muted-foreground">Planilha semanal enviada ao Santander — Coordenação Dra. Renata Oficial</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
