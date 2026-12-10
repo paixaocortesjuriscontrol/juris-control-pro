@@ -2227,6 +2227,22 @@ export type Database = {
         }
         Relationships: []
       }
+      backup_modelo_defesa_ficta_20261210: {
+        Row: {
+          id: string | null
+          modelo_tarefa_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string | null
+          modelo_tarefa_id?: string | null
+        }
+        Update: {
+          id?: string | null
+          modelo_tarefa_id?: string | null
+        }
+        Relationships: []
+      }
       backup_obs_copias_mantidas_20261127: {
         Row: {
           coordenacao_id: string | null
