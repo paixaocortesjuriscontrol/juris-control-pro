@@ -1,8 +1,9 @@
 // Versão do sistema - atualizar a cada release
-export const APP_VERSION = "10.5.44";
+export const APP_VERSION = "10.5.45";
 
 // Changelog resumido (opcional, para referência interna)
 export const VERSION_HISTORY = [
+  { version: "10.5.45", date: "2026-12-10", notes: "Recorrentes: Reagendado + Somente esta move só aquela ocorrência para a nova data, sem alterar as futuras." },
   { version: "10.5.44", date: "2026-12-10", notes: "Prazos e tarefas recorrentes: botão Salvar alterações da série grava datas e demais campos (antes só a situação era salva)." },
   { version: "10.5.43", date: "2026-12-10", notes: "Menu: Pautas de Julgamento TST (planilha da equipe da Dra. Tatiana) e novo Prazos TST (planilha da equipe da Dra. Priscila), junto aos demais itens TST em azul." },
   { version: "10.5.42", date: "2026-12-10", notes: "Pautas de Julgamento: botão \"Pautas encontradas pelo sistema\" e linhas em azul claro também na planilha da equipe da Dra. Priscila; a contagem passa a ser da equipe exibida." },

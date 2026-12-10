@@ -26,6 +26,7 @@ import {
   buscarBaixaOcorrencia,
   dadosOcorrencia,
   removerBaixaOcorrencia,
+  reagendarSomenteOcorrencia,
   salvarBaixaOcorrencia,
 } from "@/lib/baixaOcorrencia";
 import { enviarAnexosPendentes } from "@/lib/anexosPendentes";
@@ -59,6 +60,7 @@ export function BaixaOcorrenciaBar({ item, onUpdate }: Props) {
     item.status || valorConcluidoSucesso(tipoSituacao),
   );
   const [observacao, setObservacao] = useState("");
+  const [novaData, setNovaData] = useState("");
   const [temBaixa, setTemBaixa] = useState(!!item.baixa_individual);
   const [salvando, setSalvando] = useState<"esta" | "serie" | "reabrir" | null>(null);
 
@@ -108,6 +110,19 @@ export function BaixaOcorrenciaBar({ item, onUpdate }: Props) {
 
   const baixarSomenteEsta = async () => {
     if (!validar()) return;
+    if (situacao === "reagendado" && info.origem === "tarefa") {
+      if (!novaData) { toast.error("Informe a nova data desta ocorrência."); return; }
+      setSalvando("esta");
+      try {
+        await reagendarSomenteOcorrencia({ itemId: info.itemId, dataOcorrencia: info.dataOcorrencia, novaData, observacao: observacao.trim() || null, userId: user?.id ?? null });
+        await finalizar(`Ocorrência de ${dataLabel} reagendada para ${novaData.split("-").reverse().join("/")}. As demais datas da série não mudaram.`);
+      } catch (e: any) {
+        toast.error(mensagemBloqueioSituacao(e) ?? e?.message ?? "Erro ao reagendar esta ocorrência.", { duration: 10000 });
+      } finally {
+        setSalvando(null);
+      }
+      return;
+    }
     setSalvando("esta");
     try {
 
@@ -219,6 +234,12 @@ export function BaixaOcorrenciaBar({ item, onUpdate }: Props) {
             </SelectContent>
           </Select>
         </div>
+        {situacao === "reagendado" && info.origem === "tarefa" && (
+          <div className="space-y-1">
+            <Label className="text-[11px] text-muted-foreground">Nova data (só esta)</Label>
+            <Input type="date" value={novaData} onChange={(e) => setNovaData(e.target.value)} className="h-8 w-[150px] text-xs" />
+          </div>
+        )}
         <div className="space-y-1 flex-1 min-w-[180px]">
           <Label className="text-[11px] text-muted-foreground">
             Comentário{comentarioObrigatorio ? " (obrigatório)" : " (opcional)"}
