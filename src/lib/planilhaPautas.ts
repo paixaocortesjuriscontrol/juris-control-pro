@@ -83,8 +83,8 @@ const MODELO = ({
 const a = (campo: ColunaPlanilha["campo"], titulo: string, largura = 20, tipo: TipoColuna = "texto"): ColunaPlanilha =>
   ({ campo, titulo, largura, tipo, tituloNegrito: true, modelo: false });
 
-/** Colunas que a pauta já tinha, mostradas à direita das colunas do modelo. */
-const ATUAIS: ColunaPlanilha[] = [
+/** Colunas antigas preservadas no cadastro, mas temporariamente ocultas na equipe da Dra. Tatiana. */
+export const COLUNAS_OCULTAS_TATIANA: ColunaPlanilha[] = [
   a("data_julgamento", "DATA JULGAMENTO", 14, "data"),
   a("horario", "HORÁRIO", 10),
   a("modalidade", "MODALIDADE", 16),
@@ -161,9 +161,7 @@ export function abasDaEquipe(equipe: ModeloEquipe) { return equipe === "priscila
 
 export function colunasDaAba(aba: AbaPlanilha, equipe: ModeloEquipe = "tatiana"): ColunaPlanilha[] {
   if (equipe === "priscila") return MODELO_PRISCILA[aba] || PRAZOS_PRISCILA;
-  const modelo = MODELO[aba] || MODELO.agenda;
-  const usados = new Set(modelo.map((c) => c.campo));
-  return [...modelo, ...ATUAIS.filter((c) => !usados.has(c.campo))];
+  return MODELO[aba] || MODELO.agenda;
 }
 
 export function abaDaPauta(p: Pick<PautaTst, "aba_planilha"> & { planilha_equipe?: string | null }): AbaPlanilha {

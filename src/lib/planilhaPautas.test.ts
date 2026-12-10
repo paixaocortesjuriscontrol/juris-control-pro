@@ -28,11 +28,13 @@ describe("planilha de pautas", () => {
   it("lê um bloco colado do Excel", () => {
     expect(lerTsv('A\tB\n"x\ny"\tC\n')).toEqual([["A", "B"], ["x\ny", "C"]]);
   });
-  it("mostra as colunas do modelo antes das atuais, sem repetir", () => {
+  it("mostra somente as colunas do modelo da Dra. Tatiana e oculta as acrescentadas", () => {
     const cols = colunasDaAba("agenda").map((c) => c.titulo);
-    expect(cols.slice(0, 4)).toEqual(["PUB", "FATAL", "DOSSIÊ", "PROCESSO"]);
+    expect(cols).toEqual(["PUB", "FATAL", "DOSSIÊ", "PROCESSO", "RECLAMADA", "RECLAMANTE", "EQUIPE", "DECISÃO", "FORMULÁRIO", "PROVIDÊNCIAS", "TEMA", "OBSERVAÇÕES", "RECOLHIMENTOS", "RESPONSÁVEL"]);
     expect(cols.filter((t) => t === "DECISÃO").length).toBe(1);
-    expect(cols).toContain("RELATOR");
+    expect(cols.includes("RELATOR")).toBe(false);
+    expect(colunasDaAba("audiencias").length).toBe(9);
+    expect(colunasDaAba("dispensas").length).toBe(10);
   });
   it("célula vazia grava vazio", () => {
     expect(valorParaGravar(colunasDaAba("agenda")[4], "  ")).toBeNull();
