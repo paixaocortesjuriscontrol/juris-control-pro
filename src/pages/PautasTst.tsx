@@ -130,10 +130,10 @@ export default function PautasTstPage() {
   const [autoInfo, setAutoInfo] = useState<{ n: number; ult: string | null }>({ n: 0, ult: null });
   const [dispensado, setDispensado] = useState<string | null>(() => localStorage.getItem("pautas_auto_dispensado"));
   const carregarAutoInfo = useCallback(async () => {
-    const { count } = await supabase.from("pautas_tst" as any).select("id", { count: "exact", head: true }).eq("origem", "djen_auto").eq("status_avaliacao", "a_avaliar");
-    const { data } = await supabase.from("pautas_tst" as any).select("created_at").eq("origem", "djen_auto").eq("status_avaliacao", "a_avaliar").order("created_at", { ascending: false }).limit(1);
+    const { count } = await supabase.from("pautas_tst" as any).select("id", { count: "exact", head: true }).eq("planilha_equipe", equipe).eq("origem", "djen_auto").eq("status_avaliacao", "a_avaliar");
+    const { data } = await supabase.from("pautas_tst" as any).select("created_at").eq("planilha_equipe", equipe).eq("origem", "djen_auto").eq("status_avaliacao", "a_avaliar").order("created_at", { ascending: false }).limit(1);
     setAutoInfo({ n: count || 0, ult: (data as any[])?.[0]?.created_at || null });
-  }, []);
+  }, [equipe]);
   useEffect(() => { carregarAutoInfo(); }, [carregarAutoInfo]);
   const { user } = useAuth();
   const { isAdmin, isAssistenteGeral, loading: roleLoading } = useUserRole() as any;
@@ -175,8 +175,10 @@ export default function PautasTstPage() {
     if (equipe === "priscila") {
       try {
         const ini = `${mes}-01`, fim = fimDoMes(mes);
-        const rows = await fetchAll<PautaTst>((a, b) =>
-          supabase.from("pautas_tst" as any).select("*").eq("planilha_equipe", "priscila")
+        const rows = await fetchAll<PautaTst>((a, b) => soNovas
+          ? supabase.from("pautas_tst" as any).select("*").eq("planilha_equipe", "priscila").eq("origem", "djen_auto").eq("status_avaliacao", "a_avaliar")
+            .order("data_publicacao", { ascending: true, nullsFirst: false }).range(a, b)
+          : supabase.from("pautas_tst" as any).select("*").eq("planilha_equipe", "priscila")
             .or(`aba_planilha.neq.prazos,and(data_publicacao.gte.${ini},data_publicacao.lte.${fim})`)
             .order("data_publicacao", { ascending: true, nullsFirst: false }).order("created_at").order("id").range(a, b),
         );
@@ -248,7 +250,7 @@ export default function PautasTstPage() {
     setLoading(false);
     carregarAutoInfo();
   }, [semana, soNovas, carregarAutoInfo, equipe, mes]);
-  useEffect(() => { if (equipe === "priscila") carregarMeses(); }, [equipe, carregarMeses]);
+  useEffect(() => { setSoNovas(false); if (equipe === "priscila") carregarMeses(); }, [equipe, carregarMeses]);
 
   const importarPlanilha = async (file: File) => {
     setImportandoPlanilha(true);
@@ -598,11 +600,9 @@ export default function PautasTstPage() {
             <Button variant="outline" disabled={importandoPlanilha} onClick={() => arquivoPlanilha.current?.click()}>
               {importandoPlanilha ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Upload className="w-4 h-4 mr-2" />} Atualizar com a planilha da equipe
             </Button>
-            {equipe === "tatiana" && (
-              <Button variant={soNovas ? "default" : "outline"} onClick={() => setSoNovas((v) => !v)} title="Pautas encontradas pelo sistema (DJEN) aguardando avaliação">
-                <Lightbulb className="w-4 h-4 mr-2" /> {soNovas ? "Voltar para a semana" : `Pautas encontradas pelo sistema (${autoInfo.n})`}
-              </Button>
-            )}
+            <Button variant={soNovas ? "default" : "outline"} onClick={() => setSoNovas((v) => !v)} title="Pautas encontradas pelo sistema (DJEN) aguardando avaliação">
+              <Lightbulb className="w-4 h-4 mr-2" /> {soNovas ? (equipe === "priscila" ? "Voltar para o mês" : "Voltar para a semana") : `Pautas encontradas pelo sistema (${autoInfo.n})`}
+            </Button>
           <div className="ml-auto flex items-center gap-3">
             <span className="text-sm text-muted-foreground">{filtrados.length} de {dados.length}</span>
             <Button onClick={() => setPainelOpcoes(true)}>
@@ -653,7 +653,7 @@ export default function PautasTstPage() {
               <strong>{autoInfo.n} {autoInfo.n === 1 ? "pauta encontrada" : "pautas encontradas"} automaticamente pelo DJEN</strong> aguardando avaliação
               {autoInfo.ult && <> (última busca em {new Date(autoInfo.ult).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" })})</>}
             </div>
-            <Button size="sm" variant={soNovas ? "outline" : "default"} onClick={() => setSoNovas((v) => !v)}>{soNovas ? "Voltar para a semana" : "Ver pautas novas"}</Button>
+            <Button size="sm" variant={soNovas ? "outline" : "default"} onClick={() => setSoNovas((v) => !v)}>{soNovas ? (equipe === "priscila" ? "Voltar para o mês" : "Voltar para a semana") : "Ver pautas novas"}</Button>
             {!soNovas && <Button size="sm" variant="ghost" onClick={() => { localStorage.setItem("pautas_auto_dispensado", autoInfo.ult || ""); setDispensado(autoInfo.ult); }}>Dispensar</Button>}
           </div>
         )}
