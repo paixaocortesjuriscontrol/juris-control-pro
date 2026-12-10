@@ -43,3 +43,13 @@ test("a baixa invalida também a situação das ocorrências na ficha e na lista
   assert.equal(client.getQueryState(lateral)?.isInvalidated, true);
   client.clear();
 });
+
+test("salvar a atividade atualiza os modelos usados pelo filtro da agenda", async () => {
+  const client = new QueryClient();
+  const modelos = ["agenda-modelo-tarefa", "2026-12-01", "2026-12-31", "todas"];
+  client.setQueryData(modelos, new Map());
+  assert.equal(client.getQueryState(modelos)?.isInvalidated, false);
+  await invalidarItensAgenda(client);
+  assert.equal(client.getQueryState(modelos)?.isInvalidated, true);
+  client.clear();
+});

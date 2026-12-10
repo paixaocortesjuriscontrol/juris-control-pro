@@ -1,6 +1,7 @@
 import { test as it } from "node:test";
 import { strict as assert } from "node:assert";
 import { agruparAtividadesDaAgenda, filtrarPorAtividades, dataDoItemNaAgenda, itemCaiNoDia } from "./atividadesDaAgenda";
+import { modeloAtualDoRegistro, montarCatalogoModelos } from "./modeloTarefa";
 
 const itens = [
   { id: "1", origem: "tarefa", tipo: "tarefa", titulo: "x", data_vencimento: "2026-11-13" },
@@ -19,6 +20,22 @@ const modelos = new Map([["1", { nome: "Simulador 1ª fase", cor: "#f00" }]]);
   });
   it("sem seleção devolve tudo", () => {
     assert.equal(filtrarPorAtividades(itens, [], modelos).length, 4);
+  });
+  it("prazo convertido aparece em DEFESA e não mais em DEFESA FICTA", () => {
+    const modelos = [
+      { nome: "DEFESA FICTA", tipo: "tarefa", coordenacao_id: "civel", padroes: { cor: "#f5008f" }, ativo: true },
+      { nome: "DEFESA", tipo: "prazo", coordenacao_id: "civel", padroes: { cor: "#ffd300" }, ativo: true },
+    ];
+    const modeloAtual = modeloAtualDoRegistro(
+      { titulo: "DEFESA", coordenacao_id: "civel", modelo_tarefa_id: "antigo", tipo_tarefa: "PRAZO" },
+      montarCatalogoModelos(modelos),
+      new Map([["antigo", modelos[0]]]),
+      { nome: "DEFESA FICTA", cor: "#f5008f" },
+    );
+    const prazo = { id: "convertido", origem: "tarefa", tipo: "prazo", titulo: "DEFESA" };
+    const porTarefa = new Map([["convertido", modeloAtual!]]);
+    assert.deepEqual(filtrarPorAtividades([prazo], ["defesa"], porTarefa).map((i) => i.id), ["convertido"]);
+    assert.deepEqual(filtrarPorAtividades([prazo], ["defesa ficta"], porTarefa), []);
   });
   it("data do item usa vencimento ou início", () => {
     assert.equal(dataDoItemNaAgenda(itens[2]), "2026-11-14");

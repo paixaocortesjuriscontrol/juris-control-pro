@@ -3,7 +3,9 @@ import { format } from "date-fns";
 import { supabase } from "@/integrations/supabase/client";
 import {
   montarCatalogoModelos,
+  modeloAtualDoRegistro,
   modeloSemVinculo,
+  type ModeloCatalogoLinha,
   type ModeloDoItem,
 } from "@/lib/modeloTarefa";
 
@@ -12,8 +14,9 @@ export type { ModeloDoItem } from "@/lib/modeloTarefa";
 /**
  * Tarefas do período que vieram de um Modelo de tarefa (inclui tipos do
  * Projuris): devolve, por ID da tarefa, o nome do modelo e a cor.
- * O vínculo gravado tem prioridade. Para itens antigos sem vínculo, procura um
- * modelo ativo único com o mesmo título, tipo e coordenação, sem alterar dados.
+ * O vínculo gravado tem prioridade quando é compatível com o tipo atual. Para
+ * itens antigos sem vínculo ou convertidos de tipo, procura um modelo ativo
+ * único com o mesmo título, tipo e coordenação, sem alterar dados.
  */
 export function useModeloTarefaItens(inicio: Date, fim: Date, coordenacaoIds?: string[] | null, enabled = true) {
   const coords = coordenacaoIds && coordenacaoIds.length > 0 ? [...coordenacaoIds].sort() : null;
@@ -33,13 +36,14 @@ export function useModeloTarefaItens(inicio: Date, fim: Date, coordenacaoIds?: s
       for (const r of linhas || []) mapa.set(r.id, { nome: r.nome || "", cor: r.cor || null });
 
       let modelosQuery = db.from("modelos_titulo_coordenacao")
-        .select("nome,tipo,coordenacao_id,padroes,ativo")
+        .select("id,nome,tipo,coordenacao_id,padroes,ativo")
         .in("tipo", ["tarefa", "prazo", "ata", "audiencia", "evento"])
         .or("ativo.is.null,ativo.eq.true");
       if (coords) modelosQuery = modelosQuery.in("coordenacao_id", coords);
       const { data: mods, error: erroModelos } = await modelosQuery;
       if (erroModelos) throw erroModelos;
       const porChave = montarCatalogoModelos(mods || []);
+      const porId = new Map<string, ModeloCatalogoLinha>((mods || []).map((m: any) => [m.id, m]));
       if (porChave.size === 0) return mapa;
 
       // Itens antigos/importados podem ter o mesmo título do modelo, mas não ter
@@ -57,9 +61,9 @@ export function useModeloTarefaItens(inicio: Date, fim: Date, coordenacaoIds?: s
         });
         if (erroTarefas) throw erroTarefas;
         for (const t of data || []) {
-          if (t.modelo_tarefa_id) continue;
-          const modelo = modeloSemVinculo(t, porChave, t.tipo_tarefa);
+          const modelo = modeloAtualDoRegistro(t, porChave, porId, mapa.get(t.id));
           if (modelo) mapa.set(t.id, modelo);
+          else mapa.delete(t.id);
         }
       }
 

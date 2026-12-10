@@ -10,6 +10,7 @@ import type { QueryClient } from "@tanstack/react-query";
 export const CHAVES_ITENS_AGENDA: string[] = [
   "agenda-unificada",
   "agenda-unificada-infinite-v1",
+  "agenda-modelo-tarefa",
   "lista-atividades",
   "tarefas",
   "tarefas-paginated",
