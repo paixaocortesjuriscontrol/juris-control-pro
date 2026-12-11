@@ -1,3 +1,4 @@
+import { normalizarHorario } from "@/lib/planilhaPautas";
 // Lê a planilha "Pautas de julgamento 2026" (uma aba por semana, 31 colunas fixas)
 // para a planilha geral do menu Pautas de Julgamento TST.
 import ExcelJS from "exceljs";
@@ -61,7 +62,7 @@ export async function lerPlanilhaGeral(buf: ArrayBuffer, nomeArquivo = ""): Prom
       const cores: Record<string, string> = {};
       MODELO_GERAL.forEach((c, i) => {
         const cell = row.getCell(i + 1);
-        const v = c.tipo === "data" ? data(cell.value) : texto(cell.value);
+        const v = c.tipo === "data" ? data(cell.value) : c.campo === "horario" ? normalizarHorario(cell.value instanceof Date ? cell.value : texto(cell.value)) : texto(cell.value);
         campos[c.campo] = v;
         const cor = corFundo(cell);
         if (cor && v != null) cores[c.campo] = cor;

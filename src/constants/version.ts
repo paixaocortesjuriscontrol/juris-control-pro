@@ -1,8 +1,9 @@
 // Versão do sistema - atualizar a cada release
-export const APP_VERSION = "10.5.46";
+export const APP_VERSION = "10.5.47";
 
 // Changelog resumido (opcional, para referência interna)
 export const VERSION_HISTORY = [
+  { version: "10.5.47", date: "2026-12-11", notes: "Pautas: botão Nova linha sempre visível na grade; HORÁRIO vindo do Excel exibido e baixado como HH:MM." },
   { version: "10.5.46", date: "2026-12-11", notes: "Recorrentes: ação Reagendar somente este dia no topo da ficha, sem concluir a ocorrência nem mudar datas futuras; cópia de pessoas e tratamento de falhas conferidos." },
   { version: "10.5.45", date: "2026-12-10", notes: "Recorrentes: Reagendado + Somente esta move só aquela ocorrência para a nova data, sem alterar as futuras." },
   { version: "10.5.44", date: "2026-12-10", notes: "Prazos e tarefas recorrentes: botão Salvar alterações da série grava datas e demais campos (antes só a situação era salva)." },

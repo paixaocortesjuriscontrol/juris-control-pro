@@ -273,6 +273,7 @@ export function lerData(txt: string): string | null | undefined {
 export function valorExibido(p: PautaTst, c: ColunaPlanilha): string {
   const v = (p as any)[c.campo];
   if (v == null) return "";
+  if (c.campo === "horario") return normalizarHorario(v) ?? "";
   return c.tipo === "data" ? formatarData(String(v)) : String(v);
 }
 
@@ -323,3 +324,22 @@ export function corDoTexto(fundo: string): string {
 
 /** Largura do Excel (caracteres) em pixels na tela. */
 export const larguraPx = (w: number) => Math.round(w * 7.6 + 10);
+
+/** Converte o HORÁRIO vindo do Excel (fração de dia, Date de 1899 ou o texto "Sat Dec 30 1899 06:13:32 GMT-0306") em HH:MM; outros textos ficam iguais. */
+export function normalizarHorario(v: unknown): string | null {
+  if (v == null) return null;
+  const hm = (min: number) => { const m = ((Math.round(min) % 1440) + 1440) % 1440; return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`; };
+  if (v instanceof Date) return isNaN(v.getTime()) ? null : hm(v.getUTCHours() * 60 + v.getUTCMinutes() + v.getUTCSeconds() / 60);
+  if (typeof v === "number") return v >= 0 && v < 1 ? hm(v * 1440) : String(v);
+  const t = String(v).trim();
+  if (!t) return null;
+  if (/^0?[.,]\d+$/.test(t)) return hm(parseFloat(t.replace(",", ".")) * 1440);
+  const m = t.match(/18(?:99|00)\D.*?(\d{1,2}):(\d{2}):(\d{2})\s*GMT([+-])(\d{2})(\d{2})/);
+  if (m) {
+    // O fuso histórico de 1899 é -03:06:28, mas o texto mostra só -0306; os 28 s se resolvem no arredondamento.
+    const sinal = m[4] === "-" ? 1 : -1;
+    const local = +m[1] * 60 + +m[2] + +m[3] / 60;
+    return hm(local + sinal * (+m[5] * 60 + +m[6] + (m[4] === "-" && m[5] === "03" && m[6] === "06" ? 28 / 60 : 0)));
+  }
+  return t;
+}

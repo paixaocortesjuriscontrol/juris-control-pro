@@ -1,6 +1,6 @@
 import * as XLSX from "xlsx-js-style";
 import type { PautaTst } from "@/hooks/usePautasTst";
-import { abasDaEquipe, COR_SEPARADOR, colunasDaAba, abaDaPauta, montarLinhas, corDaCelula, corDoTexto, type AbaPlanilha, type ModeloEquipe } from "./planilhaPautas";
+import { abasDaEquipe, COR_SEPARADOR, colunasDaAba, abaDaPauta, montarLinhas, corDaCelula, corDoTexto, normalizarHorario, type AbaPlanilha, type ModeloEquipe } from "./planilhaPautas";
 
 const borda = { style: "thin", color: { rgb: "000000" } };
 const BORDAS = { top: borda, bottom: borda, left: borda, right: borda };
@@ -40,7 +40,7 @@ function folha(pautas: PautaTst[], aba: AbaPlanilha, equipe: ModeloEquipe) {
       const v = (l.pauta as any)[c.campo];
       const fundo = corDaCelula(l.pauta, c);
       const s = { font: { name: "Calibri", sz: 12, bold: !!c.negrito, color: { rgb: corDoTexto(fundo) } }, fill: { patternType: "solid", fgColor: { rgb: fundo } }, alignment: { horizontal: "center", vertical: "center", wrapText: true }, border: BORDAS };
-      put(i, c.tipo === "data" && v ? { t: "n", v: serial(String(v)), z: "dd/mm/yyyy", s } : { t: "s", v: v == null ? "" : String(v), s });
+      put(i, c.tipo === "data" && v ? { t: "n", v: serial(String(v)), z: "dd/mm/yyyy", s } : { t: "s", v: v == null ? "" : c.campo === "horario" ? (normalizarHorario(v) ?? "") : String(v), s });
     });
     rows[r] = { hpt: info.alturaLinha }; r++;
   }

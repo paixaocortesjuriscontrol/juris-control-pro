@@ -1,3 +1,4 @@
+import { normalizarHorario } from "@/lib/planilhaPautas";
 // Lê a planilha da equipe da Dra. Priscila (abas PRAZOS 2026, Memoriais, Dados e Controle)
 // e devolve as linhas no formato de pautas_tst, com as cores de cada célula.
 import ExcelJS from "exceljs";
@@ -53,7 +54,7 @@ export async function lerPlanilhaPriscila(buf: ArrayBuffer): Promise<LinhaPrisci
       let algum = false;
       cols.forEach((c, i) => {
         const cell = row.getCell(i + 1);
-        const v = c.tipo === "data" ? iso(cell.value) : texto(cell.value);
+        const v = c.tipo === "data" ? iso(cell.value) : c.campo === "horario" ? normalizarHorario(cell.value instanceof Date ? cell.value : texto(cell.value)) : texto(cell.value);
         campos[c.campo] = v;
         if (v != null) algum = true;
         const cor = corFundo(cell);

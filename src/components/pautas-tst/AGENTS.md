@@ -7,3 +7,4 @@
 - Geral is split by year (year selector over `semana_inicio`; file year from its name); uploads replace only the years in the file via `escopoUploadPautas(..., anos)`.
 - Menus: Pautas de Julgamento TST shows the `geral` dataset (`planilha_equipe = geral`, single tab `pauta`, 31 columns `MODELO_GERAL`, weeks from `semana_inicio`/sheet name); Prazos TST shows Tatiana/Priscila via `?equipe=`; `equipeDaRota` is the only place that maps route → dataset.
 - Every DJEN pauta inserted for a team is copied to `geral` by trigger `trg_copiar_pauta_para_geral` (dedup by digits + judgment date); `gerar_pautas_tst_auto` dedups only against team rows so the geral copy never blocks the team row.
+- HORÁRIO of pautas is normalized only by `normalizarHorario` (planilhaPautas.ts) in readers, grid and export; stored odd values are fixed on display, not rewritten.

@@ -1,3 +1,4 @@
+import { normalizarHorario } from "@/lib/planilhaPautas";
 import ExcelJS from "exceljs";
 import { colunasDaAba, type AbaPlanilha } from "./planilhaPautas";
 import { COLUNAS_PAUTA, segundaDaSemana } from "./pautasSemanaExport";
@@ -58,7 +59,7 @@ export async function lerPlanilhaTatiana(buf: ArrayBuffer, semanaAtual: string, 
       for (const { coluna, campo } of indices) {
         const cell = row.getCell(coluna);
         const v = valor(cell.value);
-        valores[campo] = datas.has(campo) ? data(v) : String(v ?? "").trim() || null;
+        valores[campo] = datas.has(campo) ? data(v) : campo === "horario" ? normalizarHorario(v) : String(v ?? "").trim() || null;
         const fill: any = cell.fill;
         const rgb = fill?.type === "pattern" && fill.pattern === "solid" ? fill.fgColor?.argb?.slice(-6).toUpperCase() : null;
         if (rgb && rgb !== "FFFFFF" && valores[campo] != null) cores[campo] = rgb;

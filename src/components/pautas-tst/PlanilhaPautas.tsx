@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Download, ExternalLink, Loader2, Paintbrush, Redo2, Trash2, Undo2, ArrowUpDown, Check, Maximize2, Minimize2, Info } from "lucide-react";
+import { Download, ExternalLink, Loader2, Paintbrush, Redo2, Trash2, Undo2, ArrowUpDown, Check, Maximize2, Minimize2, Info, Plus } from "lucide-react";
 import type { PautaTst } from "@/hooks/usePautasTst";
 import {
   ABAS, COR_SEPARADOR, PALETA, abaDaPauta, colunasDaAba, corDaCelula, corDoTexto, larguraPx, lerTsv,
@@ -31,6 +31,7 @@ interface Props {
   onAbrir: (p: PautaTst) => void;
   onExcluir: (p: PautaTst) => void;
   nomeExportacao: string;
+  onNovaLinha?: (dados: Partial<PautaTst>) => void;
 }
 
 const VERDE = "#217346";
@@ -38,7 +39,7 @@ const GRADE = "#D4D4D4";
 const FONTE = "Calibri, Carlito, 'Segoe UI', sans-serif";
 const GUTTER = 92;
 
-export function PlanilhaPautas({ pautas, loading, salvar, sel, setSel, onAbrir, onExcluir, nomeExportacao }: Props) {
+export function PlanilhaPautas({ pautas, loading, salvar, sel, setSel, onAbrir, onExcluir, nomeExportacao, onNovaLinha }: Props) {
   const [params, setParams] = useSearchParams();
   const equipe: ModeloEquipe = equipeDaRota(useLocation().pathname, params);
   const abas = abasDaEquipe(equipe);
@@ -386,6 +387,11 @@ export function PlanilhaPautas({ pautas, loading, salvar, sel, setSel, onAbrir, 
           <SelectTrigger className="w-48 h-9"><SelectValue placeholder="Mover linhas para…" /></SelectTrigger>
           <SelectContent>{abas.filter((a) => a.id !== aba).map((a) => <SelectItem key={a.id} value={a.id}>{a.titulo}</SelectItem>)}</SelectContent>
         </Select>
+        {onNovaLinha && (
+          <Button size="sm" onClick={() => onNovaLinha({ aba_planilha: aba, planilha_equipe: equipe } as Partial<PautaTst>)}>
+            <Plus className="w-4 h-4 mr-1" /> Nova linha
+          </Button>
+        )}
         <Button size="sm" variant="outline" onClick={() => exportarPlanilhaPautas(pautas, nomeExportacao, equipe)}>
           <Download className="w-4 h-4 mr-1" /> Baixar planilha
         </Button>

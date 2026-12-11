@@ -879,6 +879,7 @@ function PautasTstPage() {
           setSel={setSel}
           onAbrir={(p) => setEditando(p)}
           onExcluir={(p) => setPautaParaExcluir(p)}
+          onNovaLinha={(d) => setNovo({ data_julgamento: null, ...d })}
           nomeExportacao={`Pautas de Julgamento ${semana}.xlsx`}
         />
       </div>
