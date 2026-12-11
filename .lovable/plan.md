@@ -1,28 +1,28 @@
-# Reativar as 177 atividades da planilha da Dra. Isabela
+# Reativar as atividades da planilha da Dra. Isabela
 
 ## O que será feito
-A planilha tem 177 atividades (147 tarefas e 30 prazos) da Santander Cível, todas entre as 237 apagadas por engano em 27/11. Elas não existem hoje no sistema, por isso "colocar como pendente" significa devolvê-las a partir da cópia de segurança daquela limpeza.
+Seguir a planilha "Atividades_para_reativação.xlsx" exatamente como ela está, somente para os títulos ACOMPANHAMENTO, EXECUÇÃO DE HO e ENCERRAMENTO.
 
-Para cada linha, identificada pelo código Projuris (TAR), a atividade volta exatamente como estava na cópia de segurança, com:
-- mesmo processo, título, tipo, descrição, observações, etiquetas, modelo e código Projuris;
-- os mesmos responsáveis e envolvidos;
-- situação **Pendente**;
-- datas **Prevista, Limite e Fatal** da planilha (colunas E, F e G), já corrigidas por ela.
+- A planilha tem 177 linhas, e todas são desses tipos: 144 ACOMPANHAMENTO, 30 EXECUÇÃO DE HO e 3 ENCERRAMENTO (Improcedência, Acordo e Parcial procedência/Procedência). São 147 tarefas e 30 prazos, todos da Santander Cível.
+- Cada linha é localizada pelo processo + Código Projuris (TAR) e reativa a atividade que já existe no sistema, que hoje está cancelada.
+- Muda apenas três coisas:
+  - situação → **Pendente**
+  - **Data prevista** → coluna E
+  - **Data limite** → coluna F
+  - **Data fatal** → coluna G
+- Título, descrição, observações, responsáveis, envolvidos, etiquetas e todo o resto ficam exatamente como estão.
+- Linhas com outro título (se aparecerem) ficam de fora.
 
-Nada mais é alterado: as cópias antigas canceladas de 25/11 e as atividades parecidas que existem hoje ficam como estão; nenhuma outra coordenação é tocada.
-
-## Conferências antes de gravar
-1. Cópia de segurança datada das tabelas de atividades antes da devolução.
-2. Se uma atividade com o mesmo código TAR já estiver ativa no processo, ela não é duplicada e entra numa lista para a Dra. Isabela.
-3. Se algum código não for encontrado na cópia de segurança, a linha não é criada e entra na mesma lista.
+## Cuidados
+1. Cópia de segurança, antes de qualquer mudança, das atividades afetadas com a situação e as datas atuais.
+2. Conferência prévia: cada linha precisa achar exatamente uma atividade com o mesmo TAR no mesmo processo. Linhas sem correspondência ou com mais de uma são puladas e listadas para a Dra. Isabela.
+3. Nenhuma outra coordenação é tocada, e nenhuma atividade é apagada nem criada.
+4. As datas da planilha que estão como texto (ex.: "15/12/2026") e como data são lidas da mesma forma.
+5. As alterações ficam registradas no histórico (auditoria) normalmente.
 
 ## Depois
-- Conferir no banco: 177 pendentes, com as datas da planilha e os mesmos responsáveis.
-- Mandar à Dra. Isabela a lista das que ficaram de fora, se houver.
-- As atividades aparecem na agenda dos responsáveis na hora, sem precisar publicar.
+- Conferência: as 177 (ou as encontradas) aparecem como pendentes nas datas da planilha.
+- Entrega de um resumo com quantas foram reativadas e uma lista das que foram puladas, se houver.
 
-## Detalhes técnicos
-- Fonte: `backup_copias_antigas_duplicadas_20261127` (+ `_resp`, `_env`, `_com`, `_mig`), casando por `projuris_cd`/TAR e coordenação.
-- Datas lidas da planilha (datetime ou texto DD/MM/AAAA) → `data_inicio`/`data_vencimento`/`data_fatal`; `status = 'pendente'`.
-- Inserção com o mesmo `id` original quando livre, para manter vínculos; participantes via tabelas de responsáveis/envolvidos.
-- Backup prévio `backup_reativacao_isabela_20261211`.
+## Observação
+Algumas linhas já têm uma atividade com o mesmo título ativa no processo (por exemplo, ACOMPANHAMENTO pendente com fatal em 22/12/2026). Como foi pedido para seguir a planilha exatamente, essas também serão reativadas, e o processo pode ficar com duas atividades parecidas.
