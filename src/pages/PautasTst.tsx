@@ -642,6 +642,16 @@ function PautasTstPage() {
             </Button>
           </div>
         </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="outline" onClick={exportarSemana}><Download className="w-4 h-4 mr-2" /> Exportar semana</Button>
+          <Button variant="outline" onClick={() => setExportOpen(true)}><Download className="w-4 h-4 mr-2" /> Exportar período</Button>
+          <Button variant="outline" onClick={completarSemana} disabled={completando}>{completando ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : null} Completar pela Distribuição TST</Button>
+          <PautasFaltantesDialog onImported={() => { carregarSemana(); }} />
+          <Button variant="outline" onClick={buscarAgora} disabled={buscandoAuto}>
+              {buscandoAuto ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <RefreshCw className="w-4 h-4 mr-2" />} Buscar pautas agora
+          </Button>
+          <PautasTstImport onImported={() => { carregarSemana(); carregarSemanas(); }} />
+        </div>
         <Sheet open={!!confirmPlanilha} onOpenChange={(v) => { if (!v && !importandoPlanilha) setConfirmPlanilha(null); }}>
           <SheetContent side="right" className="w-full sm:max-w-md flex flex-col">
             <SheetHeader><SheetTitle>Atualizar planilha {nomeEquipe}</SheetTitle></SheetHeader>
@@ -703,15 +713,6 @@ function PautasTstPage() {
               </SelectContent>
             </Select>
             <Button variant="outline" size="icon" disabled={idx <= 0} onClick={() => setSemana(semanasVis[idx - 1].ini)}><ChevronRight className="w-4 h-4" /></Button>
-            <Button variant="outline" onClick={exportarSemana}><Download className="w-4 h-4 mr-2" /> Exportar semana</Button>
-            <Button variant="outline" onClick={() => setExportOpen(true)}><Download className="w-4 h-4 mr-2" /> Exportar período</Button>
-            <Button variant="outline" onClick={completarSemana} disabled={completando}>{completando ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : null} Completar pela Distribuição TST</Button>
-            <PautasFaltantesDialog onImported={() => { carregarSemana(); }} />
-            <Button variant="outline" onClick={buscarAgora} disabled={buscandoAuto}>
-              {buscandoAuto ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <RefreshCw className="w-4 h-4 mr-2" />} Buscar pautas agora
-            </Button>
-            <PautasTstImport onImported={() => { carregarSemana(); carregarSemanas(); }} />
-            <Button onClick={() => setNovo({ data_julgamento: null })}><Plus className="w-4 h-4 mr-2" /> Nova pauta</Button>
           </div>
         </div>
 

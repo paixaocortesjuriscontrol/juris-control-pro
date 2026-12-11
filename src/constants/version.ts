@@ -1,8 +1,9 @@
 // Versão do sistema - atualizar a cada release
-export const APP_VERSION = "10.5.47";
+export const APP_VERSION = "10.5.48";
 
 // Changelog resumido (opcional, para referência interna)
 export const VERSION_HISTORY = [
+  { version: "10.5.48", date: "2026-12-11", notes: "Pautas/Prazos TST: comandos de edição saíram de Filtros e Opções para a barra da tela." },
   { version: "10.5.47", date: "2026-12-11", notes: "Pautas: botão Nova linha sempre visível na grade; HORÁRIO vindo do Excel exibido e baixado como HH:MM." },
   { version: "10.5.46", date: "2026-12-11", notes: "Recorrentes: ação Reagendar somente este dia no topo da ficha, sem concluir a ocorrência nem mudar datas futuras; cópia de pessoas e tratamento de falhas conferidos." },
   { version: "10.5.45", date: "2026-12-10", notes: "Recorrentes: Reagendado + Somente esta move só aquela ocorrência para a nova data, sem alterar as futuras." },
