@@ -1,4 +1,7 @@
-import { describe, it, expect } from "vitest";
+import { test as it } from "node:test";
+import assert from "node:assert/strict";
+const describe = (_n: string, f: () => void) => f();
+const expect = (v: unknown) => ({ toBe: (e: unknown) => assert.equal(v, e) });
 import { normalizarHorario } from "./planilhaPautas";
 
 describe("normalizarHorario", () => {
