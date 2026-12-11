@@ -2721,6 +2721,52 @@ export type Database = {
         }
         Relationships: []
       }
+      backup_reativacao_isabela_20261211: {
+        Row: {
+          aplicado: boolean | null
+          encontradas: number | null
+          fat: string | null
+          fatal_antes: string | null
+          lim: string | null
+          prev: string | null
+          prevista_antes: string | null
+          processo: string | null
+          status_antes: string | null
+          tar: string | null
+          tarefa_id: string | null
+          vencimento_antes: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          aplicado?: boolean | null
+          encontradas?: number | null
+          fat?: string | null
+          fatal_antes?: string | null
+          lim?: string | null
+          prev?: string | null
+          prevista_antes?: string | null
+          processo?: string | null
+          status_antes?: string | null
+          tar?: string | null
+          tarefa_id?: string | null
+          vencimento_antes?: string | null
+        }
+        Update: {
+          aplicado?: boolean | null
+          encontradas?: number | null
+          fat?: string | null
+          fatal_antes?: string | null
+          lim?: string | null
+          prev?: string | null
+          prevista_antes?: string | null
+          processo?: string | null
+          status_antes?: string | null
+          tar?: string | null
+          tarefa_id?: string | null
+          vencimento_antes?: string | null
+        }
+        Relationships: []
+      }
       backup_responsaveis_admin_pc_20261124: {
         Row: {
           ativo: boolean | null
