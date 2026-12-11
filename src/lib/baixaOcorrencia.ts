@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import { isItemTratado } from "@/components/shared/TratadoCheck";
+import { executarReagendamentoOcorrencia } from "./reagendarOcorrencia";
 
 export type OrigemOcorrencia = "tarefa" | "evento";
 
@@ -115,49 +116,12 @@ export async function reagendarSomenteOcorrencia(params: {
   observacao?: string | null;
   userId?: string | null;
 }) {
-  const { data: pai, error } = await supabase.from("tarefas").select("*").eq("id", params.itemId).single();
-  if (error || !pai) throw error ?? new Error("Item não encontrado.");
-  const dia = (s: string) => new Date(`${s.slice(0, 10)}T12:00:00`).getTime();
-  const venc = pai.data_vencimento ? String(pai.data_vencimento).slice(0, 10) : null;
-  const fatal = (pai as any).data_fatal ? String((pai as any).data_fatal).slice(0, 10) : null;
-  let novaFatal: string | null = null;
-  if (fatal) {
-    const folga = venc ? Math.max(0, Math.round((dia(fatal) - dia(venc)) / 86400000)) : 0;
-    const d = new Date(dia(params.novaData) + folga * 86400000);
-    novaFatal = d.toISOString().slice(0, 10);
-  }
-  const { id: _id, created_at: _c, updated_at: _u, ...resto } = pai as any;
-  const copia = {
-    ...resto,
-    data_vencimento: params.novaData,
-    data_fatal: novaFatal,
-    status: "pendente",
-    data_cumprimento: null,
-    recorrente: false,
-    recorrencia_tipo: null,
-    recorrencia_intervalo: null,
-    recorrencia_fim: null,
-    recorrencia_rrule: null,
-    observacoes: [pai.observacoes, `Reagendado da ocorrência de ${params.dataOcorrencia.split("-").reverse().join("/")} da série recorrente.`]
-      .filter(Boolean).join("\n"),
-  };
-  const { data: nova, error: e2 } = await supabase.from("tarefas").insert(copia).select("id").single();
-  if (e2 || !nova) throw e2 ?? new Error("Não foi possível criar o item reagendado.");
-  for (const tabela of ["tarefa_responsaveis", "tarefa_envolvidos"] as const) {
-    const { data: pessoas } = await (supabase.from(tabela) as any).select("usuario_id").eq("tarefa_id", params.itemId);
-    if (pessoas?.length) {
-      const { error: e3 } = await (supabase.from(tabela) as any)
-        .insert(pessoas.map((p: any) => ({ tarefa_id: nova.id, usuario_id: p.usuario_id })));
-      if (e3) throw e3;
-    }
-  }
-  await salvarBaixaOcorrencia({
+  return executarReagendamentoOcorrencia(supabase, params, () => salvarBaixaOcorrencia({
     origem: "tarefa",
     itemId: params.itemId,
     dataOcorrencia: params.dataOcorrencia,
     status: "cancelado_oculto",
     observacao: params.observacao || `Reagendado para ${params.novaData.split("-").reverse().join("/")}`,
     userId: params.userId,
-  });
-  return nova.id as string;
+  }));
 }

@@ -155,3 +155,8 @@
 - [x] Usar o modelo compatível com o tipo atual no Painel e em Minhas Responsabilidades
 - [x] Manter a cor das etapas de workflow e não alterar a atividade nem seu histórico
 - [x] 18 testes aprovados e compilação sem erros; filtro autenticado não exercitado no Supabase externo
+
+## Reagendamento de um dia — Katarine (11/12/2026)
+- [x] Ação explícita no topo da ficha, separada da situação e do salvamento da série
+- [x] Preservar datas futuras e pessoas; tratar falhas sem ocultar a ocorrência original
+- [x] 14 testes aprovados e reagendamento 09/12 → 10/12 conferido na ficha real com respostas simuladas; registros reais não alterados

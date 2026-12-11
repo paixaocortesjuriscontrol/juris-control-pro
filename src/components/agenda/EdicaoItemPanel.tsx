@@ -288,6 +288,11 @@ export function EdicaoItemPanel({ item, onClose, onUpdate, hideHeader, embedded 
         </div>
       )}
       {!processoNaAba && !isPrazoFatalTst && !isAudiencia && !isEvento && tarefa && seletorTipo}
+      {temBaixaOcorrencia && (
+        <div className="flex-shrink-0 border-b">
+          <BaixaOcorrenciaBar key={item.id} item={item} onUpdate={onUpdate} />
+        </div>
+      )}
       <div key={tipoEdicao} className={embedded ? undefined : "flex-1 min-h-0 overflow-hidden"}>
         {isPrazoFatalTst ? (
           evento && (
@@ -372,11 +377,6 @@ export function EdicaoItemPanel({ item, onClose, onUpdate, hideHeader, embedded 
           )
         )}
       </div>
-      {temBaixaOcorrencia && (
-        <div className="flex-shrink-0 border-t">
-          <BaixaOcorrenciaBar item={item} onUpdate={onUpdate} />
-        </div>
-      )}
     </div>
   );
 }

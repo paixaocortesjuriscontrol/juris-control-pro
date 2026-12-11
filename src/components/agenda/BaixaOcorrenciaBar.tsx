@@ -18,6 +18,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useUserRole } from "@/hooks/useUserRole";
 import { usePermissoesSituacao } from "@/hooks/usePermissoesSituacao";
+import { usePodeAlterarDatas } from "@/hooks/usePodeAlterarDatas";
 import { situacoesDisponiveis, valorConcluidoSucesso, type TipoSituacaoItem } from "@/constants/situacoesItem";
 import { invalidarItensAgenda } from "@/lib/invalidarItensAgenda";
 import { tipoSituacaoDoItemAgenda, tipoTarefaPermissao } from "@/utils/tipoItemPermissao";
@@ -61,6 +62,11 @@ export function BaixaOcorrenciaBar({ item, onUpdate }: Props) {
   );
   const [observacao, setObservacao] = useState("");
   const [novaData, setNovaData] = useState("");
+  const [reagendando, setReagendando] = useState(false);
+  const { datasBloqueadas, loading: carregandoPermissao, motivoBloqueio } = usePodeAlterarDatas(
+    item.coordenacao_id || item.processo?.coordenacao_id || null,
+    tipoTarefaPermissao(tipoSituacao),
+  );
   const [temBaixa, setTemBaixa] = useState(!!item.baixa_individual);
   const [salvando, setSalvando] = useState<"esta" | "serie" | "reabrir" | null>(null);
 
@@ -108,21 +114,27 @@ export function BaixaOcorrenciaBar({ item, onUpdate }: Props) {
     return true;
   };
 
-  const baixarSomenteEsta = async () => {
-    if (!validar()) return;
-    if (situacao === "reagendado" && info.origem === "tarefa") {
+  const reagendarEsta = async () => {
+      if (salvando) return;
+      if (datasBloqueadas || carregandoPermissao) { toast.error(motivoBloqueio); return; }
       if (!novaData) { toast.error("Informe a nova data desta ocorrência."); return; }
       setSalvando("esta");
       try {
+        await enviarAnexosPendentes();
         await reagendarSomenteOcorrencia({ itemId: info.itemId, dataOcorrencia: info.dataOcorrencia, novaData, observacao: observacao.trim() || null, userId: user?.id ?? null });
+        setReagendando(false);
+        setNovaData("");
         await finalizar(`Ocorrência de ${dataLabel} reagendada para ${novaData.split("-").reverse().join("/")}. As demais datas da série não mudaram.`);
       } catch (e: any) {
         toast.error(mensagemBloqueioSituacao(e) ?? e?.message ?? "Erro ao reagendar esta ocorrência.", { duration: 10000 });
       } finally {
         setSalvando(null);
       }
-      return;
-    }
+  };
+
+  const baixarSomenteEsta = async () => {
+    if (!validar()) return;
+    if (situacao === "reagendado" && info.origem === "tarefa") return reagendarEsta();
     setSalvando("esta");
     try {
 
@@ -206,13 +218,33 @@ export function BaixaOcorrenciaBar({ item, onUpdate }: Props) {
     <div className="border-b bg-muted/40 px-4 py-3 space-y-2">
       <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
         <Repeat className="w-3.5 h-3.5 text-primary" />
-        Tarefa recorrente — situação da ocorrência de {dataLabel}
+        Atividade recorrente — ocorrência de {dataLabel}
         {temBaixa && (
           <span className="ml-1 rounded-full bg-green-600/10 text-green-700 dark:text-green-400 px-2 py-0.5 text-[10px] font-medium">
             situação própria deste dia
           </span>
         )}
       </div>
+      {info.origem === "tarefa" && (
+        <div className="rounded-md border bg-background p-3 space-y-2">
+          <Button type="button" size="sm" variant="outline" onClick={() => setReagendando(!reagendando)} disabled={!!salvando || carregandoPermissao || datasBloqueadas} title={datasBloqueadas ? motivoBloqueio : undefined}>
+            <CalendarClock className="h-4 w-4 mr-2" /> Reagendar somente este dia
+          </Button>
+          <p className="text-xs text-muted-foreground">Mude apenas a ocorrência de {dataLabel}, sem concluir o prazo e sem alterar as próximas datas.</p>
+          {datasBloqueadas && <p className="text-xs text-destructive">{motivoBloqueio}</p>}
+          {(reagendando || situacao === "reagendado") && (
+            <div className="flex flex-wrap items-end gap-2">
+              <div className="space-y-1">
+                <Label htmlFor="nova-data-ocorrencia">Nova data (só esta)</Label>
+                <Input id="nova-data-ocorrencia" type="date" value={novaData} onChange={(e) => setNovaData(e.target.value)} disabled={!!salvando} className="w-[170px]" />
+              </div>
+              <Button type="button" size="sm" onClick={reagendarEsta} disabled={!!salvando || !novaData || datasBloqueadas || carregandoPermissao}>
+                {salvando === "esta" && <Loader2 className="h-4 w-4 mr-2 animate-spin" />} Salvar nova data somente deste dia
+              </Button>
+            </div>
+          )}
+        </div>
+      )}
       <p className="text-[11px] text-muted-foreground">
         Escolha se a situação vale somente para este dia ou para todas as ocorrências da série.
         Os documentos anexados no formulário abaixo são salvos automaticamente ao serem escolhidos.
@@ -234,12 +266,6 @@ export function BaixaOcorrenciaBar({ item, onUpdate }: Props) {
             </SelectContent>
           </Select>
         </div>
-        {situacao === "reagendado" && info.origem === "tarefa" && (
-          <div className="space-y-1">
-            <Label className="text-[11px] text-muted-foreground">Nova data (só esta)</Label>
-            <Input type="date" value={novaData} onChange={(e) => setNovaData(e.target.value)} className="h-8 w-[150px] text-xs" />
-          </div>
-        )}
         <div className="space-y-1 flex-1 min-w-[180px]">
           <Label className="text-[11px] text-muted-foreground">
             Comentário{comentarioObrigatorio ? " (obrigatório)" : " (opcional)"}
