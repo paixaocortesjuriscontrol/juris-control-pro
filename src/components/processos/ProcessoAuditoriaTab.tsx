@@ -24,6 +24,7 @@ import { cn } from "@/lib/utils";
 import { labelCampo, formatValor } from "@/lib/auditoriaCampos";
 import { formatValorAuditoria } from "@/lib/auditoriaReferencias";
 import { useReferenciasAuditoria } from "@/hooks/useReferenciasAuditoria";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 interface Props {
   processoId?: string | null;
@@ -95,6 +96,19 @@ const resumoAlteracao = (r: AuditRow): string => {
   return r.erro_mensagem || "—";
 };
 
+/** Destaque de encerramento/reativação do próprio processo. */
+const destaqueProcesso = (r: AuditRow): { tipo: "encerrado" | "reativado"; motivo?: string } | null => {
+  if (r.tipo_item !== "processo") return null;
+  if (r.acao === "processo_reativado") return { tipo: "reativado", motivo: (r.dados_entrada as any)?.motivo_encerramento };
+  const d = getDiff(r);
+  const st = d.find((x) => x.campo === "status");
+  if (st && String(st.para || "").toLowerCase().startsWith("encerrado")) {
+    const m = d.find((x) => x.campo === "motivo_encerramento");
+    return { tipo: "encerrado", motivo: m?.para || (r.dados_saida as any)?.motivo_encerramento };
+  }
+  return null;
+};
+
 export function ProcessoAuditoriaTab({ processoId, processoNumero }: Props) {
   const { role, isAdminOrCoordinator, loading: loadingRoleBase } = useUserRole();
   const { isMenuExplicitlyGranted, isLoading: permLoading } = useMenuPermissions();
@@ -106,6 +120,7 @@ export function ProcessoAuditoriaTab({ processoId, processoNumero }: Props) {
   const loadingRole = loadingRoleBase || (!podeVer && permLoading);
 
   const [tipo, setTipo] = useState("todos");
+  const [grupo, setGrupo] = useState<"processo" | "atividades">("processo");
   const [acao, setAcao] = useState("todos");
   const [busca, setBusca] = useState("");
   const [selected, setSelected] = useState<AuditRow | null>(null);
@@ -195,14 +210,18 @@ export function ProcessoAuditoriaTab({ processoId, processoNumero }: Props) {
   const filtradas = useMemo(() => {
     const termo = busca.trim().toLowerCase();
     return (rows || []).filter((r) => {
-      if (tipo !== "todos" && (r.tipo_item || "") !== tipo) return false;
+      const ehProcesso = r.tipo_item === "processo";
+      if (grupo === "processo" ? !ehProcesso : ehProcesso) return false;
+      if (grupo === "atividades" && tipo !== "todos" && (r.tipo_item || "") !== tipo) return false;
       if (acao !== "todos" && r.acao !== acao) return false;
       if (!termo) return true;
       return `${nomeUsuario(r.usuario_id)} ${emailUsuario(r.usuario_id)} ${tituloItem(r)} ${resumoAlteracao(r)}`
         .toLowerCase()
         .includes(termo);
     });
-  }, [rows, tipo, acao, busca, profiles]);
+  }, [rows, tipo, acao, busca, profiles, grupo]);
+  const qtdProcesso = (rows || []).filter((r) => r.tipo_item === "processo").length;
+  const qtdAtividades = (rows || []).length - qtdProcesso;
 
   if (loadingRole) return <Skeleton className="h-40 w-full" />;
 
@@ -241,19 +260,26 @@ export function ProcessoAuditoriaTab({ processoId, processoNumero }: Props) {
             </Button>
           </div>
         </CardHeader>
-        <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-3">
-          <div>
+        <CardContent className="space-y-3">
+          <Tabs value={grupo} onValueChange={(v) => setGrupo(v as any)}>
+            <TabsList>
+              <TabsTrigger value="processo">Alterações do processo ({qtdProcesso})</TabsTrigger>
+              <TabsTrigger value="atividades">Atividades e documentos ({qtdAtividades})</TabsTrigger>
+            </TabsList>
+          </Tabs>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          {grupo === "atividades" && (<div>
             <Label className="text-xs">Tipo de item</Label>
             <Select value={tipo} onValueChange={setTipo}>
               <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="todos">Todos</SelectItem>
-                {Object.entries(TIPO_LABEL).map(([k, v]) => (
+                {Object.entries(TIPO_LABEL).filter(([k]) => k !== "processo").map(([k, v]) => (
                   <SelectItem key={k} value={k}>{v}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
-          </div>
+          </div>)}
           <div>
             <Label className="text-xs">Ação</Label>
             <Select value={acao} onValueChange={setAcao}>
@@ -275,6 +301,7 @@ export function ProcessoAuditoriaTab({ processoId, processoNumero }: Props) {
               placeholder="usuário, e-mail, título…"
             />
           </div>
+          </div>
         </CardContent>
       </Card>
 
@@ -286,7 +313,7 @@ export function ProcessoAuditoriaTab({ processoId, processoNumero }: Props) {
             </div>
           ) : filtradas.length === 0 ? (
             <div className="py-12 text-center text-sm text-muted-foreground">
-              Nenhum registro de auditoria para este processo.
+              {grupo === "processo" ? "Nenhuma alteração registrada no próprio processo." : "Nenhum registro de atividades ou documentos."}
             </div>
           ) : (
             <ScrollArea className="max-h-[620px]">
@@ -319,7 +346,16 @@ export function ProcessoAuditoriaTab({ processoId, processoNumero }: Props) {
                           {tituloItem(r)}
                         </TableCell>
                         <TableCell className="text-xs max-w-[260px] truncate" title={resumoAlteracao(r)}>
-                          {resumoAlteracao(r)}
+                          {(() => {
+                            const dq = destaqueProcesso(r);
+                            if (!dq) return resumoAlteracao(r);
+                            return (
+                              <span className="font-medium text-amber-800 dark:text-amber-300">
+                                {dq.tipo === "encerrado" ? "Encerrado" : "Reativado"} por {nomeUsuario(r.usuario_id)} em {formatDataHora(r.created_at)}
+                                {dq.motivo ? ` — Motivo: ${dq.motivo}` : ""}
+                              </span>
+                            );
+                          })()}
                         </TableCell>
                         <TableCell className="text-xs">
                           <div className="font-medium">{nomeUsuario(r.usuario_id)}</div>
