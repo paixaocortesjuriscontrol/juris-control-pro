@@ -19,7 +19,7 @@ Para cada atividade da cópia de segurança, verificar no processo:
 
 ## Entregas
 - Planilha com as 237 e o resultado de cada uma (devolvida / já existia / alterada pela equipe / versão antiga).
-- Lista separada dos prazos **já vencidos** (antes de 11/12) que estavam fora da agenda, para a coordenação avaliar perdas.
+- Lista separada dos vencidos até 11/12 sem substituta (levantados em 11/12: 17 prazos e 103 tarefas, entre elas 3 defesas), para a coordenação avaliar perdas. Os vencidos voltam marcados na observação como "vencido fora da agenda".
 
 ## Para não repetir
 - Regra: nenhuma carga ou limpeza do Projuris apaga ou substitui atividade com data a partir de 16/11; em duplicadas, comparar o conteúdo e nunca apagar pela data de carga (registrar na memória do projeto).
