@@ -8,6 +8,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { atualizarSemPendenciaRegistro } from "@/utils/distribuicaoTstSemPendencia";
+import { avisoBuscaDjenSegredo } from "@/lib/buscaDjenSegredoJustica";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { DistribuicaoTstForm, DistribuicaoTstFormHandle } from "./DistribuicaoTstForm";
@@ -520,6 +521,17 @@ export function DistribuicaoTstDetail({ dado, initialTab = "distribuicao", onSav
             toast.error("Erro ao salvar flags: " + updErr.message);
           } else {
             saved = true;
+            if (payload.segredo_justica === true) {
+              try {
+                const aviso = await avisoBuscaDjenSegredo(
+                  (bennerDado as any)?.processo || (currentDado as any)?.processo,
+                );
+                if (aviso.nivel === "warning") toast.warning(aviso.texto, { id: "busca-djen-segredo" });
+                else toast.info(aviso.texto, { id: "busca-djen-segredo" });
+              } catch {
+                // O cadastro da busca é feito pelo banco; o aviso é só informativo.
+              }
+            }
           }
         }
       }
