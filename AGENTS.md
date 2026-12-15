@@ -51,6 +51,7 @@
 - Participant lists of tasks, events and hearings (tarefa_/evento_ responsaveis/envolvidos, audiencia_envolvidos) are saved via `sincronizarParticipantesTarefa` (insert new first, then remove only unchecked, surface errors); delete-all-then-insert lost people because the responsible-change trigger blocked re-inserts once the editor was removed.
 - `useUserRole` coordinator flags include `membros_coordenacao` cargo; `podeVerTodasCoordenacoes` stays global-role only.
 - Agenda RPCs use `_agenda_tarefas_visiveis` (DEFINER, RLS-equivalent).
+- `pautas_reverificar_benner`: djen_auto only (else timeout).
 - Painel: extras await `agendaPronta`; agenda kept in IndexedDB per user, cleared on signOut.
 - Projuris duplicate checks pair TAR code with same coordination and process; each base restarts TAR numbering.
 - Process links: `processos_vinculos` (origin=principal), audited by trigger.
@@ -68,4 +69,3 @@
 - Tasks without processo_id are linked by trigger `trg_vincular_tarefa_processo_texto` when observations/description hold a 20-digit CNJ matching exactly one process (teams type it there when the process is missing); number search also matches item text via `itemCasaNumeroBusca`.
 - No automatic 20/12–20/01 recess skip; only coordination holidays (user rejected).
 - Activity lists show responsible/involved people via `usePessoasItens` + `PessoasDoItem` (one source).
-- `pautas_reverificar_benner` scans only djen_auto pautas (spreadsheet rows timed out the job).
