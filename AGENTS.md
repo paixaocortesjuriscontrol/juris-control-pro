@@ -43,7 +43,7 @@
 - TST distribution lists from DJEN are imported by `gerar_distribuicoes_tst_auto` via the same post-run cron as Pautas (plus `buscar_distribuicoes_tst_agora`), never overwriting filled dados_benner fields and recording `importado_djen_em`/`ja_existia_antes_djen` so monthly reports can separate new from pre-existing processes.
 - When `reaper_execucoes_servidor_travadas` stops a stalled DJEN Servidor run, it notifies admins in-app and enqueues one resume (`payload.retomada_de`); resumes are never resumed again, avoiding retry loops.
 - Each coordination can turn off full office view (`coordenacoes.escritorio_visao_completa`); `escopoEscritorio` then drops it from the office scope, and when only such coordinations remain the user sees only items where they are responsible/involved. Coordinators and admins are exempt; it is a Painel filter, not RLS, to avoid breaking other screens.
-- Task SELECT RLS also allows users listed in tarefa_responsaveis/tarefa_envolvidos (via `sou_participante_tarefa`, auth.uid() only), so people assigned across coordinations see their items even without process access.
+- Task and hearing SELECT RLS also allow listed participants (`sou_participante_tarefa`/`sou_participante_audiencia`, auth.uid() only), so people assigned across coordinations see their items; edit rules unchanged.
 - Scheduling permissions: `permissoes_agendamento_coordenacao` (no row = allowed) enforced by trigger `trg_bloquear_config_agendamento`; `origem = workflow` inserts are exempt; it compares normalized values and keeps auto-derived fields so status-only edits never block.
 - DJEN Cadernos: admin-only; never writes publicacoes_djen.
 - Distribuição TST spreadsheet downloads pass through `padronizarXlsxTst`/`baixarXlsxTst` (`src/lib/estiloPlanilhaTst.ts`), which rewrites the final styles.xml, so one place enforces the screen-wide font/alignment standard regardless of the library used.
@@ -70,4 +70,3 @@
 - No automatic 20/12–20/01 recess skip; only coordination holidays (user rejected).
 - Activity lists show responsible/involved people via `usePessoasItens` + `PessoasDoItem` (one source).
 - Renamed activity → model of its current title: `modeloAtualDoRegistro` (read) + `modeloParaTituloEditado` (save); no match keeps the link.
-- Hearing SELECT RLS also allows users listed in audiencias_advogados/audiencia_envolvidos (via `sou_participante_audiencia`, auth.uid() only), matching tasks and events, so people assigned across coordinations see the hearing in their agenda; edit rules are unchanged.
