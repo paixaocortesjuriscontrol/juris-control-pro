@@ -217,7 +217,7 @@ Deno.serve(async (req) => {
         verificados.push({ tribunal: t.sigla, estado: "indisponivel", edicao: null, atraso: null, lastModified: null });
         continue;
       }
-      const edicao = new Date(lm).toISOString().slice(0, 10);
+      const edicao = new Date(lm).toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
       const atraso = diasUteisEntre(edicao, hojeIso);
       verificados.push({
         tribunal: t.sigla,
@@ -234,12 +234,13 @@ Deno.serve(async (req) => {
     for (const v of verificados) {
       const ant = anteriores.get(v.tribunal);
       const antEstado = ant?.estado;
-      const avisadoHoje = ant?.notificado_em
-        ? new Date(ant.notificado_em).toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" }) === hojeIso
+      // Atraso contínuo: só um lembrete a cada 7 dias; mudança de situação avisa na hora.
+      const avisadoRecente = ant?.notificado_em
+        ? Date.now() - new Date(ant.notificado_em).getTime() < 7 * 24 * 3600 * 1000
         : false;
       const problema = v.estado !== "em_dia";
       const normalizou = v.estado === "em_dia" && antEstado && antEstado !== "em_dia";
-      if ((problema && (!avisadoHoje || antEstado !== v.estado)) || normalizou) mudancas.push(v);
+      if ((problema && (antEstado !== v.estado || !avisadoRecente)) || normalizou) mudancas.push(v);
     }
 
     const defasados = mudancas.filter((v) => v.estado === "defasada");
@@ -265,7 +266,7 @@ Deno.serve(async (req) => {
       const html = `
         <h2 style="font-family:Arial,sans-serif">DJEN Pautas — situação da fonte DEJT</h2>
         <p style="font-family:Arial,sans-serif;font-size:13px">Verificação de ${hojeBrt} (horário de Brasília).
-        A rotina está funcionando; abaixo estão apenas os tribunais cuja situação na fonte mudou.</p>
+        A rotina está funcionando. O atraso é do próprio site do DEJT, fora do nosso controle. Abaixo estão os tribunais cuja situação mudou; atraso que continua é lembrado no máximo uma vez por semana.</p>
         ${tabela(
           `Fonte defasada (edição com mais de ${LIMITE_DIAS_UTEIS} dias úteis)`,
           linhasDefasados,
