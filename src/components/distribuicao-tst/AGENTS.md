@@ -1,1 +1,2 @@
 - Distribuição TST rows with `segredo_justica = true` get a DJEN Termos process search (tribunal TST) in a fixed coordination via trigger `trg_busca_djen_segredo_justica` on `dados_benner`, so every marking path (form, import, Judit) obeys it; it matches by digits, never duplicates, removes or reactivates a search.
+- DJEN Termos searches of that same coordination saved without tribunals get `["TST"]` from trigger `trg_tribunal_padrao_busca_djen_renata` on `monitoramentos_djen` (user rule: at least TST), so manual entries obey it too.
