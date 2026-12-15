@@ -1527,6 +1527,25 @@ export type Database = {
         }
         Relationships: []
       }
+      backup_buscas_djen_planilha_20261215: {
+        Row: {
+          busca_id: string | null
+          criado_em: string
+          numero: string
+        }
+        ComputedFields: never
+        Insert: {
+          busca_id?: string | null
+          criado_em?: string
+          numero: string
+        }
+        Update: {
+          busca_id?: string | null
+          criado_em?: string
+          numero?: string
+        }
+        Relationships: []
+      }
       backup_coord_gol_janaina_20261125: {
         Row: {
           created_at: string
