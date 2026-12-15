@@ -116,8 +116,16 @@ export function ItemComentarios({ tipo, itemId, className, semRolagemInterna = f
       setMencionados([]);
       setIsCobranca(false);
     },
-    onError: (e: any) =>
-      toast({ title: "Erro ao enviar comentário", description: e.message, variant: "destructive" }),
+    onError: (e: any) => {
+      const semAcesso = /row-level security|permission denied|jwt/i.test(String(e?.message ?? ""));
+      toast({
+        title: "Erro ao enviar comentário",
+        description: semAcesso
+          ? "O sistema não reconheceu o seu acesso. O texto continua na caixa: tente enviar de novo e, se repetir, saia e entre novamente."
+          : e.message,
+        variant: "destructive",
+      });
+    },
   });
 
 

@@ -22,13 +22,27 @@ async function renovarToken(): Promise<string | null> {
   }
   return refreshing;
 }
+// Quando a leitura da sessão falha por um instante, a biblioteca envia a chamada
+// sem o login do usuário e o banco responde "row-level security". Nesse caso
+// buscamos a sessão guardada (ou renovamos) e repetimos a chamada uma vez.
+async function tokenDaSessao(): Promise<string | null> {
+  try {
+    const { data } = await client.auth.getSession();
+    const s = data.session;
+    if (s?.access_token && (s.expires_at ?? 0) * 1000 > Date.now() + 5000) return s.access_token;
+  } catch { /* cai na renovação */ }
+  return renovarToken();
+}
 const fetchComRenovacao: typeof fetch = async (input, init) => {
   const resp = await fetch(input, init);
   const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
   if ((resp.status === 401 || resp.status === 403) && !url.includes('/auth/v1/')) {
     const corpo = await resp.clone().text().catch(() => '');
-    if (/jwt expired|invalid jwt|PGRST301|PGRST303/i.test(corpo)) {
-      const token = await renovarToken();
+    const enviados = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
+    const semLogin = enviados.get('Authorization') === `Bearer ${SUPABASE_PUBLISHABLE_KEY}`;
+    const expirado = /jwt expired|invalid jwt|PGRST301|PGRST303/i.test(corpo);
+    if (expirado || (semLogin && /42501|row-level security|permission denied/i.test(corpo))) {
+      const token = expirado ? await renovarToken() : await tokenDaSessao();
       if (token) {
         const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
         headers.set('Authorization', `Bearer ${token}`);
