@@ -1,4 +1,4 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient, keepPreviousData } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
@@ -61,10 +61,102 @@ export interface PublicacaoContagem {
   nao_lidas: number;
 }
 
-export function useMonitoramentosDjen(options?: { enabled?: boolean; includeArquivados?: boolean }) {
+/** Filtros da tela Termos DJEN, aplicados no servidor (a lista é paginada). */
+export interface FiltrosTermosDjen {
+  /** null = sem restrição (admin); lista = só essas coordenações. */
+  coordenacoesPermitidas: string[] | null;
+  coordenacaoId?: string | null;
+  tipo?: string | null;
+  tribunal?: string | null; // id do tribunal ou "sem-tribunal"
+  status?: "ativo" | "pausado" | null;
+  kurier?: "somente" | "excluir" | null;
+  arquivados: "ativos" | "arquivados" | "todos";
+  busca?: string;
+}
+
+export const TERMOS_DJEN_POR_PAGINA = 50;
+const LOTE_TERMOS_DJEN = 1000;
+
+export function textoBuscaTermosDjen(busca?: string): string {
+  // Caracteres que quebram o filtro composto são trocados por espaço.
+  return (busca || "").replace(/[,()%*\\"]/g, " ").replace(/\s+/g, " ").trim();
+}
+
+function consultaTermosDjen(f: FiltrosTermosDjen, comTotal: boolean) {
+  let q: any = supabase
+    .from("monitoramentos_djen")
+    .select("*", comTotal ? { count: "exact" } : undefined);
+
+  if (f.arquivados === "ativos") q = q.eq("arquivado", false);
+  if (f.arquivados === "arquivados") q = q.eq("arquivado", true);
+
+  if (f.coordenacaoId) q = q.eq("coordenacao_id", f.coordenacaoId);
+  else if (f.coordenacoesPermitidas) q = q.in("coordenacao_id", f.coordenacoesPermitidas);
+
+  if (f.tipo) q = q.eq("tipo", f.tipo);
+  if (f.status === "ativo") q = q.eq("ativo", true);
+  if (f.status === "pausado") q = q.eq("ativo", false);
+  if (f.kurier === "somente") q = q.eq("somente_kurier", true);
+  if (f.kurier === "excluir") q = q.not("somente_kurier", "is", true);
+
+  if (f.tribunal === "sem-tribunal") q = q.or("tribunais.is.null,tribunais.eq.{}");
+  else if (f.tribunal) q = q.contains("tribunais", [f.tribunal]);
+
+  const s = textoBuscaTermosDjen(f.busca);
+  if (s) q = q.or(`termo_busca.ilike."%${s}%",oab.ilike."%${s}%",uf.ilike."%${s}%"`);
+
+  return q
+    .order("descricao", { ascending: true, nullsFirst: false })
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: true });
+}
+
+function semAcessoTermos(f: FiltrosTermosDjen) {
+  if (!f.coordenacoesPermitidas) return false;
+  if (f.coordenacoesPermitidas.length === 0) return true;
+  return !!f.coordenacaoId && !f.coordenacoesPermitidas.includes(f.coordenacaoId);
+}
+
+function normalizarLinhaTermo(item: any): MonitoramentoDjen {
+  return { ...item, tribunais: normalizeTribunais(item.tribunais) ?? undefined };
+}
+
+/** Uma página da lista da tela Termos DJEN, com o total do filtro. */
+export function useTermosDjenPaginados(f: FiltrosTermosDjen, pagina: number, enabled = true) {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ["monitoramentos-djen", "pagina", user?.id, JSON.stringify(f), pagina],
+    queryFn: async () => {
+      if (semAcessoTermos(f)) return { itens: [] as MonitoramentoDjen[], total: 0 };
+      const de = pagina * TERMOS_DJEN_POR_PAGINA;
+      const { data, error, count } = await consultaTermosDjen(f, true).range(de, de + TERMOS_DJEN_POR_PAGINA - 1);
+      if (error) throw error;
+      return { itens: (data || []).map(normalizarLinhaTermo), total: count ?? 0 };
+    },
+    enabled: !!user?.id && enabled,
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** Todos os termos do filtro (para relatórios), lidos em lotes. */
+export async function buscarTodosTermosDjen(f: FiltrosTermosDjen): Promise<MonitoramentoDjen[]> {
+  if (semAcessoTermos(f)) return [];
+  const todos: MonitoramentoDjen[] = [];
+  for (let de = 0; ; de += LOTE_TERMOS_DJEN) {
+    const { data, error } = await consultaTermosDjen(f, false).range(de, de + LOTE_TERMOS_DJEN - 1);
+    if (error) throw error;
+    todos.push(...(data || []).map(normalizarLinhaTermo));
+    if (!data || data.length < LOTE_TERMOS_DJEN) break;
+  }
+  return todos;
+}
+
+export function useMonitoramentosDjen(options?: { enabled?: boolean; includeArquivados?: boolean; apenasContagens?: boolean }) {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const enabled = options?.enabled ?? true;
+  // Listas completas (termos e publicações recentes); a tela Termos DJEN usa a paginada.
+  const carregarListas = enabled && !options?.apenasContagens;
   const includeArquivados = options?.includeArquivados ?? false;
 
   const { data: monitoramentos = [], isLoading } = useQuery({
@@ -72,22 +164,27 @@ export function useMonitoramentosDjen(options?: { enabled?: boolean; includeArqu
     queryFn: async () => {
       if (!user?.id) return [];
       
-      let q = supabase
-        .from('monitoramentos_djen')
-        .select('*')
-        .order('created_at', { ascending: false });
-      if (!includeArquivados) {
-        q = q.eq('arquivado', false);
+      // Lê em lotes: o servidor devolve no máximo 1000 linhas por consulta,
+      // e cortar a lista esconderia os termos mais antigos.
+      const todos: MonitoramentoDjen[] = [];
+      for (let de = 0; ; de += LOTE_TERMOS_DJEN) {
+        let q = supabase
+          .from('monitoramentos_djen')
+          .select('*')
+          .order('created_at', { ascending: false })
+          .order('id', { ascending: true })
+          .range(de, de + LOTE_TERMOS_DJEN - 1);
+        if (!includeArquivados) {
+          q = q.eq('arquivado', false);
+        }
+        const { data, error } = await q;
+        if (error) throw error;
+        todos.push(...((data || []) as any[]).map(normalizarLinhaTermo));
+        if (!data || data.length < LOTE_TERMOS_DJEN) break;
       }
-      const { data, error } = await q;
-
-      if (error) throw error;
-      return (data as MonitoramentoDjen[]).map((item) => ({
-        ...item,
-        tribunais: normalizeTribunais(item.tribunais) ?? undefined,
-      }));
+      return todos;
     },
-    enabled: !!user?.id && enabled,
+    enabled: !!user?.id && carregarListas,
   });
 
   // Buscar contagens agregadas por monitoramento via RPC (mais eficiente)
@@ -128,7 +225,7 @@ export function useMonitoramentosDjen(options?: { enabled?: boolean; includeArqu
       if (error) throw error;
       return data as PublicacaoDjen[];
     },
-    enabled: !!user?.id && enabled,
+    enabled: !!user?.id && carregarListas,
   });
 
   const { data: descartadas = [], isLoading: loadingDescartadas } = useQuery({
@@ -145,7 +242,7 @@ export function useMonitoramentosDjen(options?: { enabled?: boolean; includeArqu
       if (error) throw error;
       return data as PublicacaoDescartada[];
     },
-    enabled: !!user?.id && enabled,
+    enabled: !!user?.id && carregarListas,
   });
 
   const criarMonitoramento = useMutation({

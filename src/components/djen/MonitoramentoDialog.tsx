@@ -23,7 +23,7 @@ const UFS = [
 ];
 
 // Tribunais disponíveis para busca específica - TODOS OS 27 TJs + Federais + Trabalhistas
-const TRIBUNAIS_DISPONIVEIS = [
+export const TRIBUNAIS_DISPONIVEIS = [
   // Estadual (TJs) - TODOS OS 27 ESTADOS em ordem alfabética
   { id: 'TJAC', nome: 'TJAC - Tribunal de Justiça do Acre', categoria: 'Estadual' },
   { id: 'TJAL', nome: 'TJAL - Tribunal de Justiça de Alagoas', categoria: 'Estadual' },
@@ -114,7 +114,8 @@ interface MonitoramentoDialogProps {
 export function MonitoramentoDialog({ open, onOpenChange, monitoramento, duplicateFrom, coordenacoesOverride }: MonitoramentoDialogProps) {
   // Fonte para pré-preenchimento: edição usa monitoramento; duplicação usa duplicateFrom
   const fonte = monitoramento ?? duplicateFrom ?? null;
-  const { criarMonitoramento, criarMonitoramentosEmLote, atualizarMonitoramento } = useMonitoramentosDjen();
+  // Só as ações de gravar: a lista completa não é carregada aqui.
+  const { criarMonitoramento, criarMonitoramentosEmLote, atualizarMonitoramento } = useMonitoramentosDjen({ enabled: false });
   const { data: coordenacoesAll = [], isLoading: loadingCoordenacoes } = useCoordenacoesFull();
   const coordenacoes = coordenacoesOverride ?? coordenacoesAll;
   

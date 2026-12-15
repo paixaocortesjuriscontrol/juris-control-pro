@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { MainLayout } from "@/components/layout/MainLayout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -11,8 +11,17 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useUserRole } from "@/hooks/useUserRole";
-import { useMonitoramentosDjen, MonitoramentoDjen } from "@/hooks/useMonitoramentosDjen";
-import { MonitoramentoDialog } from "@/components/djen/MonitoramentoDialog";
+import {
+  useMonitoramentosDjen,
+  useTermosDjenPaginados,
+  buscarTodosTermosDjen,
+  textoBuscaTermosDjen,
+  TERMOS_DJEN_POR_PAGINA,
+  MonitoramentoDjen,
+  FiltrosTermosDjen,
+} from "@/hooks/useMonitoramentosDjen";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { MonitoramentoDialog, TRIBUNAIS_DISPONIVEIS } from "@/components/djen/MonitoramentoDialog";
 import { AuditoriaDjenDialog } from "@/components/djen/AuditoriaDjenDialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { gerarRelatorioTermosDjen } from "@/utils/gerarRelatorioTermosDjen";
@@ -89,94 +98,74 @@ export default function TermosDjen() {
   const [auditoriaTarget, setAuditoriaTarget] = useState<MonitoramentoDjen | null>(null);
   const [arquivadosFiltro, setArquivadosFiltro] = useState<string>("ativos");
 
+  const [pagina, setPagina] = useState(0);
+  const [gerandoRelatorio, setGerandoRelatorio] = useState(false);
+  const buscaAplicada = useDebouncedValue(termoBusca, 400);
+
   const {
-    monitoramentos: todosMonitoramentos,
     contagensPublicacoes,
-    isLoading,
     atualizarMonitoramento,
     arquivarMonitoramento,
-  } = useMonitoramentosDjen({ includeArquivados: arquivadosFiltro !== "ativos" });
-
-  // IDs de coordenações permitidas para este usuário
-  const coordenacoesPermitidas = new Set(coordenacoes.map((c: any) => c.id));
+  } = useMonitoramentosDjen({ apenasContagens: true });
 
   // Criar mapa de nomes de coordenações
   const coordNomeMap = new Map<string, string>(
     coordenacoes.map((c: any) => [c.id, c.nome])
   );
 
-  // Extrair tribunais únicos
-  const tribunaisDisponiveis = useMemo(() => {
-    const set = new Set<string>();
-    todosMonitoramentos.forEach((m) => {
-      if (m.tribunais && Array.isArray(m.tribunais)) {
-        m.tribunais.forEach((t: string) => set.add(t));
+  const idsCoordenacoes = coordenacoes.map((c: any) => c.id as string).sort().join(",");
+
+  // Filtros aplicados no servidor: a lista vem em páginas, não inteira.
+  const filtros = useMemo<FiltrosTermosDjen>(() => ({
+    coordenacoesPermitidas: isAdmin ? null : (idsCoordenacoes ? idsCoordenacoes.split(",") : []),
+    coordenacaoId: coordenacaoFiltro !== "__all__" ? coordenacaoFiltro : null,
+    tipo: tipoFiltro !== "todos" ? tipoFiltro : null,
+    tribunal: tribunalFiltro !== "todos" ? tribunalFiltro : null,
+    status: statusFiltro === "ativo" || statusFiltro === "pausado" ? statusFiltro : null,
+    kurier: kurierFiltro === "somente" || kurierFiltro === "excluir" ? kurierFiltro : null,
+    arquivados: (isAdmin ? arquivadosFiltro : "ativos") as FiltrosTermosDjen["arquivados"],
+    busca: textoBuscaTermosDjen(buscaAplicada),
+  }), [isAdmin, idsCoordenacoes, coordenacaoFiltro, tipoFiltro, tribunalFiltro, statusFiltro, kurierFiltro, arquivadosFiltro, buscaAplicada]);
+
+  const chaveFiltros = JSON.stringify(filtros);
+  useEffect(() => { setPagina(0); }, [chaveFiltros]);
+
+  const { data: paginaAtual, isLoading, isFetching } = useTermosDjenPaginados(filtros, pagina, !loadingCoordenacoes);
+  const monitoramentosFiltrados = paginaAtual?.itens ?? [];
+  const totalFiltrado = paginaAtual?.total ?? 0;
+  const totalPaginas = Math.max(1, Math.ceil(totalFiltrado / TERMOS_DJEN_POR_PAGINA));
+
+  // Se a página atual deixou de existir (ex.: itens saíram do filtro), volta para a última.
+  useEffect(() => {
+    if (paginaAtual && pagina > 0 && pagina >= totalPaginas) setPagina(totalPaginas - 1);
+  }, [paginaAtual, pagina, totalPaginas]);
+
+  const contagemPorTermo = useMemo(
+    () => new Map(contagensPublicacoes.map((c) => [c.monitoramento_id, c])),
+    [contagensPublicacoes]
+  );
+
+  const tribunaisDisponiveis = useMemo(() => TRIBUNAIS_DISPONIVEIS.map((t) => t.id).sort(), []);
+  const tiposDisponiveis = ["advogado", "geral", "palavra-chave", "parte", "processo"];
+
+  /** Relatórios usam todos os termos do filtro, não só a página exibida. */
+  const carregarTodosDoFiltro = async (): Promise<MonitoramentoDjen[] | null> => {
+    setGerandoRelatorio(true);
+    try {
+      const lista = await buscarTodosTermosDjen(filtros);
+      if (lista.length === 0) {
+        toast.error("Não há termos para incluir no relatório com os filtros atuais.");
+        return null;
       }
-    });
-    return Array.from(set).sort();
-  }, [todosMonitoramentos]);
-
-  // Extrair tipos únicos
-  const tiposDisponiveis = useMemo(() => {
-    const set = new Set<string>();
-    todosMonitoramentos.forEach((m) => { if (m.tipo) set.add(m.tipo); });
-    return Array.from(set).sort();
-  }, [todosMonitoramentos]);
-
-  // Filtrar monitoramentos pelas coordenações do usuário + filtros ativos
-  const monitoramentosFiltrados = useMemo(() => {
-    return todosMonitoramentos.filter((m) => {
-      // Filtro de arquivados
-      if (arquivadosFiltro === "ativos" && m.arquivado) return false;
-      if (arquivadosFiltro === "arquivados" && !m.arquivado) return false;
-
-      // Controle de acesso por coordenação
-      if (!m.coordenacao_id) return isAdmin;
-      if (!isAdmin && !coordenacoesPermitidas.has(m.coordenacao_id)) return false;
-
-      // Filtro de coordenação selecionado
-      if (coordenacaoFiltro !== "__all__" && m.coordenacao_id !== coordenacaoFiltro) return false;
-
-      // Filtro de tipo
-      if (tipoFiltro !== "todos" && m.tipo !== tipoFiltro) return false;
-
-      // Filtro de status
-      if (statusFiltro === "ativo" && !m.ativo) return false;
-      if (statusFiltro === "pausado" && m.ativo) return false;
-
-      // Filtro Somente Kurier
-      if (kurierFiltro === "somente" && !m.somente_kurier) return false;
-      if (kurierFiltro === "excluir" && m.somente_kurier) return false;
-
-      // Filtro de tribunal
-      if (tribunalFiltro !== "todos") {
-        if (tribunalFiltro === "sem-tribunal") {
-          if (m.tribunais && m.tribunais.length > 0) return false;
-        } else {
-          if (!m.tribunais || !m.tribunais.includes(tribunalFiltro)) return false;
-        }
-      }
-
-      // Busca por termo
-      if (termoBusca.trim()) {
-        const s = termoBusca.toLowerCase();
-        const ok = m.termo_busca?.toLowerCase().includes(s)
-          || m.oab?.toLowerCase().includes(s)
-          || m.uf?.toLowerCase().includes(s);
-        if (!ok) return false;
-      }
-
-      return true;
-    }).sort((a, b) => {
-      const da = (a.descricao || '').trim().toLowerCase();
-      const db = (b.descricao || '').trim().toLowerCase();
-      // Itens sem descrição vão para o final
-      if (!da && !db) return 0;
-      if (!da) return 1;
-      if (!db) return -1;
-      return da.localeCompare(db, 'pt-BR');
-    });
-  }, [todosMonitoramentos, isAdmin, coordenacoesPermitidas, coordenacaoFiltro, tipoFiltro, statusFiltro, kurierFiltro, tribunalFiltro, termoBusca, arquivadosFiltro]);
+      return lista;
+    } catch (e: any) {
+      console.error(e);
+      toast.error("Erro ao carregar os termos: " + (e?.message || "desconhecido"));
+      return null;
+    } finally {
+      setGerandoRelatorio(false);
+    }
+  };
 
   const filtrosAtivos =
     coordenacaoFiltro !== "__all__" ||
@@ -213,11 +202,9 @@ export default function TermosDjen() {
     setDialogOpen(true);
   };
 
-  const handleGerarRelatorio = () => {
-    if (monitoramentosFiltrados.length === 0) {
-      toast.error("Não há termos para incluir no relatório com os filtros atuais.");
-      return;
-    }
+  const handleGerarRelatorio = async () => {
+    const todosDoFiltro = await carregarTodosDoFiltro();
+    if (!todosDoFiltro) return;
     const filtrosDesc: string[] = [];
     if (coordenacaoFiltro !== "__all__") {
       const nome = coordNomeMap.get(coordenacaoFiltro) || coordenacaoFiltro;
@@ -239,7 +226,7 @@ export default function TermosDjen() {
 
     try {
       gerarRelatorioTermosDjen({
-        monitoramentos: monitoramentosFiltrados,
+        monitoramentos: todosDoFiltro,
         coordNomeMap,
         filtrosDescricao: filtrosDesc,
         tituloCoordenacao: tituloCoord,
@@ -252,10 +239,8 @@ export default function TermosDjen() {
   };
 
   const handleGerarRelatorioDocx = async () => {
-    if (monitoramentosFiltrados.length === 0) {
-      toast.error("Não há termos para incluir no relatório com os filtros atuais.");
-      return;
-    }
+    const todosDoFiltro = await carregarTodosDoFiltro();
+    if (!todosDoFiltro) return;
     const filtrosDesc: string[] = [];
     if (coordenacaoFiltro !== "__all__") {
       const nome = coordNomeMap.get(coordenacaoFiltro) || coordenacaoFiltro;
@@ -277,7 +262,7 @@ export default function TermosDjen() {
 
     try {
       await gerarRelatorioTermosDjenDocx({
-        monitoramentos: monitoramentosFiltrados,
+        monitoramentos: todosDoFiltro,
         coordNomeMap,
         filtrosDescricao: filtrosDesc,
         tituloCoordenacao: tituloCoord,
@@ -289,11 +274,9 @@ export default function TermosDjen() {
     }
   };
 
-  const handleGerarRelatorioPorTribunal = () => {
-    if (monitoramentosFiltrados.length === 0) {
-      toast.error("Não há termos para incluir no relatório com os filtros atuais.");
-      return;
-    }
+  const handleGerarRelatorioPorTribunal = async () => {
+    const todosDoFiltro = await carregarTodosDoFiltro();
+    if (!todosDoFiltro) return;
     const filtrosDesc: string[] = [];
     if (coordenacaoFiltro !== "__all__") {
       const nome = coordNomeMap.get(coordenacaoFiltro) || coordenacaoFiltro;
@@ -315,7 +298,7 @@ export default function TermosDjen() {
 
     try {
       gerarRelatorioTermosDjenPorTribunal({
-        monitoramentos: monitoramentosFiltrados,
+        monitoramentos: todosDoFiltro,
         filtrosDescricao: filtrosDesc,
         tituloCoordenacao: tituloCoord,
         incluirInativos: statusFiltro !== "ativo",
@@ -343,8 +326,9 @@ export default function TermosDjen() {
                 </CardTitle>
                 <CardDescription className="text-xs sm:text-sm">
                   {isAdmin
-                    ? `Exibindo todos os monitoramentos de todas as coordenações • ${monitoramentosFiltrados.length} de ${todosMonitoramentos.length}`
-                    : `Exibindo monitoramentos das suas coordenações • ${monitoramentosFiltrados.length} de ${todosMonitoramentos.filter(m => m.coordenacao_id && coordenacoesPermitidas.has(m.coordenacao_id)).length}`}
+                    ? "Exibindo os monitoramentos de todas as coordenações"
+                    : "Exibindo monitoramentos das suas coordenações"}
+                  {` • ${totalFiltrado.toLocaleString("pt-BR")} ${filtrosAtivos ? "com os filtros" : "no total"}`}
                 </CardDescription>
               </div>
               <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
@@ -353,7 +337,7 @@ export default function TermosDjen() {
                   size="sm"
                   variant="outline"
                   className="gap-2 w-full sm:w-auto"
-                  disabled={isLoading || monitoramentosFiltrados.length === 0}
+                  disabled={isLoading || gerandoRelatorio || totalFiltrado === 0}
                   title="Gerar PDF dos termos exibidos (respeita os filtros)"
                 >
                   <FileText className="h-4 w-4" />
@@ -364,7 +348,7 @@ export default function TermosDjen() {
                   size="sm"
                   variant="outline"
                   className="gap-2 w-full sm:w-auto"
-                  disabled={isLoading || monitoramentosFiltrados.length === 0}
+                  disabled={isLoading || gerandoRelatorio || totalFiltrado === 0}
                   title="Gerar DOCX dos termos exibidos (respeita os filtros)"
                 >
                   <FileType className="h-4 w-4" />
@@ -375,7 +359,7 @@ export default function TermosDjen() {
                   size="sm"
                   variant="outline"
                   className="gap-2 w-full sm:w-auto"
-                  disabled={isLoading || monitoramentosFiltrados.length === 0}
+                  disabled={isLoading || gerandoRelatorio || totalFiltrado === 0}
                   title="Gerar PDF agrupado por tribunal (respeita os filtros)"
                 >
                   <Building2 className="h-4 w-4" />
@@ -547,7 +531,7 @@ export default function TermosDjen() {
                 </TableHeader>
                 <TableBody>
                   {monitoramentosFiltrados.map((m) => {
-                    const contagem = contagensPublicacoes.find(c => c.monitoramento_id === m.id);
+                    const contagem = contagemPorTermo.get(m.id);
                     const pubCount = contagem?.total || 0;
                     const naoLidas = contagem?.nao_lidas || 0;
 
@@ -694,6 +678,29 @@ export default function TermosDjen() {
                   })}
                 </TableBody>
               </Table>
+              <div className="flex flex-col sm:flex-row items-center justify-between gap-2 px-6 pt-4">
+                <span className="text-sm text-muted-foreground">
+                  {`${(pagina * TERMOS_DJEN_POR_PAGINA + 1).toLocaleString("pt-BR")}–${(pagina * TERMOS_DJEN_POR_PAGINA + monitoramentosFiltrados.length).toLocaleString("pt-BR")} de ${totalFiltrado.toLocaleString("pt-BR")}`}
+                  {isFetching ? " • atualizando…" : ""}
+                </span>
+                <div className="flex items-center gap-2">
+                  <Button variant="outline" size="sm" onClick={() => setPagina(0)} disabled={pagina === 0}>
+                    Primeira
+                  </Button>
+                  <Button variant="outline" size="sm" onClick={() => setPagina((p) => Math.max(0, p - 1))} disabled={pagina === 0}>
+                    Anterior
+                  </Button>
+                  <span className="text-sm whitespace-nowrap">
+                    Página {pagina + 1} de {totalPaginas.toLocaleString("pt-BR")}
+                  </span>
+                  <Button variant="outline" size="sm" onClick={() => setPagina((p) => Math.min(totalPaginas - 1, p + 1))} disabled={pagina >= totalPaginas - 1}>
+                    Próxima
+                  </Button>
+                  <Button variant="outline" size="sm" onClick={() => setPagina(totalPaginas - 1)} disabled={pagina >= totalPaginas - 1}>
+                    Última
+                  </Button>
+                </div>
+              </div>
             </div>
           )}
         </CardContent>

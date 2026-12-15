@@ -1,8 +1,9 @@
 // Versão do sistema - atualizar a cada release
-export const APP_VERSION = "10.5.51";
+export const APP_VERSION = "10.5.52";
 
 // Changelog resumido (opcional, para referência interna)
 export const VERSION_HISTORY = [
+  { version: "10.5.52", date: "2026-12-15", notes: "Termos DJEN: lista paginada (50 por página) com filtros e busca feitos no servidor; relatórios continuam trazendo todos os termos do filtro; demais telas passam a ler todos os termos, sem cortar em 1000." },
   { version: "10.5.51", date: "2026-12-15", notes: "Distribuição TST: processo marcado como Segredo de Justiça ganha sozinho uma busca por processo no DJEN Termos (TST) na Coordenação Dra. Renata Oficial, sem repetir as que já existem; aviso na tela ao marcar." },
   { version: "10.5.50", date: "2026-12-15", notes: "Login apagado do navegador (limpeza de cache/cookies) com a tela aberta: o sistema leva para a tela de entrada com aviso, em vez de mostrar listas vazias e erros ao gravar." },
   { version: "10.5.49", date: "2026-12-15", notes: "Comentários e demais gravações: quando o acesso do usuário não é reconhecido por um instante, o envio é repetido sozinho; aviso mais claro se ainda falhar." },
