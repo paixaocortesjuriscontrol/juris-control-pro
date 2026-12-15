@@ -15560,6 +15560,10 @@ export type Database = {
       }
       show_limit: { Args: Record<PropertyKey, never>; Returns: number }
       show_trgm: { Args: { "": string }; Returns: string[] }
+      sou_participante_audiencia: {
+        Args: { _audiencia: string }
+        Returns: boolean
+      }
       sou_participante_tarefa: { Args: { _tarefa: string }; Returns: boolean }
       strip_destinatarios: { Args: { content: string }; Returns: string }
       subtrair_dias_uteis: {
