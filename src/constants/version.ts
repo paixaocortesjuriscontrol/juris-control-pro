@@ -1,8 +1,9 @@
 // Versão do sistema - atualizar a cada release
-export const APP_VERSION = "10.5.49";
+export const APP_VERSION = "10.5.50";
 
 // Changelog resumido (opcional, para referência interna)
 export const VERSION_HISTORY = [
+  { version: "10.5.50", date: "2026-12-15", notes: "Login apagado do navegador (limpeza de cache/cookies) com a tela aberta: o sistema leva para a tela de entrada com aviso, em vez de mostrar listas vazias e erros ao gravar." },
   { version: "10.5.49", date: "2026-12-15", notes: "Comentários e demais gravações: quando o acesso do usuário não é reconhecido por um instante, o envio é repetido sozinho; aviso mais claro se ainda falhar." },
   { version: "10.5.48", date: "2026-12-11", notes: "Pautas/Prazos TST: comandos de edição saíram de Filtros e Opções para a barra da tela." },
   { version: "10.5.47", date: "2026-12-11", notes: "Pautas: botão Nova linha sempre visível na grade; HORÁRIO vindo do Excel exibido e baixado como HH:MM." },

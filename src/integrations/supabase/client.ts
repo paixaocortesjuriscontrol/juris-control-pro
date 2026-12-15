@@ -36,6 +36,14 @@ async function tokenDaSessao(): Promise<string | null> {
 const fetchComRenovacao: typeof fetch = async (input, init) => {
   const resp = await fetch(input, init);
   const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+  // Chamada de dados saiu sem o login (ex.: cache/cookies limpos com a tela aberta):
+  // avisa o AuthContext, que confere a sessão e leva para a tela de entrada.
+  if (typeof window !== 'undefined' && !url.includes('/auth/v1/')) {
+    const h = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
+    if (h.get('Authorization') === `Bearer ${SUPABASE_PUBLISHABLE_KEY}`) {
+      window.dispatchEvent(new Event('jc-chamada-sem-login'));
+    }
+  }
   if ((resp.status === 401 || resp.status === 403) && !url.includes('/auth/v1/')) {
     const corpo = await resp.clone().text().catch(() => '');
     const enviados = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));

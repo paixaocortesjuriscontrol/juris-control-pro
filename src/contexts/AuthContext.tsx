@@ -1,5 +1,5 @@
 // Auth Context - handles authentication state and methods
-import { createContext, useContext, useEffect, useState, ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, ReactNode } from "react";
 import { User, Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -79,6 +79,40 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
+  const userRef = useRef<User | null>(null);
+  userRef.current = user;
+
+  // Login apagado do navegador com a tela aberta (limpeza de cache/cookies):
+  // a tela ainda mostra o usuário, mas as chamadas saem sem identificação.
+  // Confere a sessão guardada e, se não existir mais, leva para a tela de entrada.
+  useEffect(() => {
+    let conferindo = false;
+    const aoChamarSemLogin = async () => {
+      if (!userRef.current || conferindo) return;
+      conferindo = true;
+      try {
+        const { data, error } = await supabase.auth.getSession();
+        // Só encerra quando o navegador confirma que não há login guardado;
+        // falha passageira de rede/renovação (error) não derruba ninguém.
+        if (!error && !data.session && userRef.current) {
+          setSession(null);
+          setUser(null);
+          void import("@/lib/agendaCachePersistido").then((m) => m.limparCacheAgenda());
+          toast.warning("Seu acesso foi encerrado neste navegador", {
+            description:
+              "Isso acontece ao limpar cache ou cookies. Entre novamente para continuar; nada foi apagado do sistema.",
+            duration: 20000,
+          });
+        }
+      } catch {
+        /* mantém a tela como está */
+      } finally {
+        conferindo = false;
+      }
+    };
+    window.addEventListener("jc-chamada-sem-login", aoChamarSemLogin);
+    return () => window.removeEventListener("jc-chamada-sem-login", aoChamarSemLogin);
+  }, []);
 
   useEffect(() => {
     // Set up auth state listener FIRST
