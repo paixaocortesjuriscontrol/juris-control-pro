@@ -68,4 +68,4 @@
 - Tasks without processo_id are linked by trigger `trg_vincular_tarefa_processo_texto` when observations/description hold a 20-digit CNJ matching exactly one process (teams type it there when the process is missing); number search also matches item text via `itemCasaNumeroBusca`.
 - No automatic 20/12–20/01 recess skip; only coordination holidays (user rejected).
 - Activity lists show responsible/involved people via `usePessoasItens` + `PessoasDoItem` (one source).
-- `pautas_reverificar_benner` re-checks only `origem = 'djen_auto'` pautas; scanning team-spreadsheet rows (~28k) timed out the post-run job and rolled back every new pauta. The DEJT source alert re-sends a persistent delay at most every 7 days.
+- `pautas_reverificar_benner` scans only djen_auto pautas (spreadsheet rows timed out the job).
