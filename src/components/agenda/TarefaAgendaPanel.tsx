@@ -8,6 +8,7 @@ import { format, parseISO, differenceInDays, startOfDay, isAfter } from "date-fn
 import { ptBR } from "date-fns/locale";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { modeloParaTituloEditado } from "@/lib/modeloDoTitulo";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -920,6 +921,14 @@ export function TarefaAgendaPanel({
               ? tarefa.responsavel_id
               : (editResponsaveisIds_.find((id) => !coordenadoresIds.includes(id)) || editResponsaveisIds_[0]),
         };
+        const modeloNovo = await modeloParaTituloEditado({
+          tituloNovo: updateData.titulo,
+          tituloAnterior: tarefa.titulo,
+          tipo: (tarefa as any).tipo_tarefa,
+          coordenacaoId: (tarefa as any).coordenacao_id || itemCoordenacaoId,
+          modeloAtualId: (tarefa as any).modelo_tarefa_id,
+        });
+        if (modeloNovo) updateData.modelo_tarefa_id = modeloNovo;
         const { error } = await supabase
           .from("tarefas")
           .update(updateData)
@@ -961,6 +970,7 @@ export function TarefaAgendaPanel({
       await queryClient.invalidateQueries({ queryKey: ["tarefas"] });
       await queryClient.invalidateQueries({ queryKey: ["tarefas-paginated"] });
       await queryClient.invalidateQueries({ queryKey: ["tarefas-stats"] });
+      await queryClient.invalidateQueries({ queryKey: ["agenda-modelo-tarefa"], refetchType: "active" });
       onUpdate();
       setIsEditing(false);
     } catch (error: any) {

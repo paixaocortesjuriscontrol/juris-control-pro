@@ -4,6 +4,7 @@ export interface ModeloDoItem {
 }
 
 export interface ModeloCatalogoLinha {
+  id?: string | null;
   nome?: string | null;
   tipo?: string | null;
   coordenacao_id?: string | null;
@@ -98,6 +99,17 @@ export function modeloAtualDoRegistro(
 
   const vinculado = modelosPorId.get(registro.modelo_tarefa_id);
   if (!vinculado || tipoModeloDoRegistro(vinculado.tipo) === tipoModeloDoRegistro(tipoAtual)) {
+    // Atividade renomeada: se o nome atual é o de outro modelo ativo, vale o
+    // modelo do nome atual, senão ela continuaria no filtro do nome antigo.
+    const nomeVinculado = vinculado?.nome ?? modeloVinculado?.nome;
+    if (nomeVinculado && normalizarTituloModelo(nomeVinculado) !== normalizarTituloModelo(registro.titulo)) {
+      const peloNome = modeloSemVinculo({ ...registro, modelo_tarefa_id: null }, catalogo, tipoAtual);
+      if (peloNome) {
+        return registro.origem === "workflow" && modeloVinculado?.cor
+          ? { nome: peloNome.nome, cor: modeloVinculado.cor }
+          : peloNome;
+      }
+    }
     return modeloVinculado ?? (vinculado ? {
       nome: (vinculado.nome || "").trim(),
       cor: corDefinidaModelo(vinculado.padroes?.cor),
@@ -109,4 +121,26 @@ export function modeloAtualDoRegistro(
     return { nome: atual?.nome ?? "", cor: modeloVinculado.cor };
   }
   return atual;
+}
+
+/**
+ * Modelo ativo que tem exatamente o nome atual da atividade (mesmo tipo e
+ * coordenação). Com mais de um candidato só escolhe o que a pessoa selecionou;
+ * sem candidato devolve null, para quem chama manter o vínculo existente.
+ */
+export function modeloIdPeloTitulo(
+  modelos: ModeloCatalogoLinha[],
+  registro: { titulo?: string | null; tipo?: string | null; coordenacao_id?: string | null },
+  preferidoId?: string | null,
+): string | null {
+  const titulo = normalizarTituloModelo(registro.titulo);
+  if (!titulo) return null;
+  const tipo = tipoModeloDoRegistro(registro.tipo);
+  const candidatos = modelos.filter((m) =>
+    m.ativo !== false && !!m.id
+    && tipoModeloDoRegistro(m.tipo) === tipo
+    && (m.coordenacao_id || "") === (registro.coordenacao_id || "")
+    && normalizarTituloModelo(m.nome) === titulo);
+  if (preferidoId && candidatos.some((m) => m.id === preferidoId)) return preferidoId;
+  return candidatos.length === 1 ? (candidatos[0].id as string) : null;
 }

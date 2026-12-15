@@ -6,6 +6,7 @@ import { sincronizarParticipantesTarefa } from "@/lib/sincronizarParticipantesTa
 import { useCoordenacaoPadrao } from "@/hooks/useCoordenacaoPadrao";
 import { ehDataPassada, avisoSeDataPassada, resumoDatas } from "@/lib/dataPassada";
 import { invalidarItensAgenda } from "@/lib/invalidarItensAgenda";
+import { modeloParaTituloEditado } from "@/lib/modeloDoTitulo";
 import { decidirPassoPosSalvacaoPrazo } from "@/lib/prazoFluxoPosSalvacao";
 import { situacoesDisponiveis } from "@/constants/situacoesItem";
 import { usePermissoesSituacao } from "@/hooks/usePermissoesSituacao";
@@ -738,6 +739,16 @@ export function PrazoDialog({
         for (const [k, v] of Object.entries(resto)) {
           if (!(k in original) || norm(v) !== norm(original[k])) mudancas[k] = v;
         }
+        // Nome alterado: o prazo passa a pertencer ao modelo do nome novo.
+        const modeloNovo = await modeloParaTituloEditado({
+          tituloNovo: resto.titulo,
+          tituloAnterior: original.titulo,
+          tipo: resto.tipo_tarefa || original.tipo_tarefa || "PRAZO",
+          coordenacaoId: resto.coordenacao_id || original.coordenacao_id,
+          modeloAtualId: original.modelo_tarefa_id,
+          modeloEscolhidoId: modeloSelecionadoRef.current?.id,
+        });
+        if (modeloNovo) mudancas.modelo_tarefa_id = modeloNovo;
         await updatePrazo.mutateAsync({ id: prazo.id, ...limparCamposAutomaticosPrazo(original, mudancas) } as any);
         tarefaId = prazo.id;
       } else {

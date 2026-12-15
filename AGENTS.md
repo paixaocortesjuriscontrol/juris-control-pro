@@ -69,3 +69,4 @@
 - Tasks without processo_id are linked by trigger `trg_vincular_tarefa_processo_texto` when observations/description hold a 20-digit CNJ matching exactly one process (teams type it there when the process is missing); number search also matches item text via `itemCasaNumeroBusca`.
 - No automatic 20/12–20/01 recess skip; only coordination holidays (user rejected).
 - Activity lists show responsible/involved people via `usePessoasItens` + `PessoasDoItem` (one source).
+- Renamed activity → model of its current title: `modeloAtualDoRegistro` (read) + `modeloParaTituloEditado` (save); no match keeps the link.

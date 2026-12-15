@@ -2,6 +2,7 @@ import { lerAjusteDiaUtil, montarRrule, salvarAjusteDiaUtilItem, type AjusteDiaU
 import { limparCamposAutomaticosPrazo } from "@/lib/camposEdicaoPrazo";
 import { sincronizarParticipantesTarefa } from "@/lib/sincronizarParticipantesTarefa";
 import { somenteCamposAlterados } from "@/lib/somenteCamposAlterados";
+import { modeloParaTituloEditado } from "@/lib/modeloDoTitulo";
 import { coordenacaoDoUsuarioNoProcesso } from "@/lib/coordenacaoDoUsuarioNoProcesso";
 import { WorkflowEtapasDoItem } from "@/components/workflows/WorkflowEtapasDoItem";
 import { baixarDocumentoArmazenado } from "@/utils/signedUrl";
@@ -906,6 +907,16 @@ export function NovaTarefaDialog({
         if (values.coordenacao_id) {
           updatePayload.coordenacao_id = values.coordenacao_id;
         }
+        // Nome alterado: a atividade passa a pertencer ao modelo do nome novo.
+        const modeloNovo = await modeloParaTituloEditado({
+          tituloNovo: values.titulo,
+          tituloAnterior: (original as any)?.titulo,
+          tipo: tipoTarefa || (original as any)?.tipo_tarefa,
+          coordenacaoId: updatePayload.coordenacao_id || (original as any)?.coordenacao_id,
+          modeloAtualId: (original as any)?.modelo_tarefa_id,
+          modeloEscolhidoId: modeloIdRef.current,
+        });
+        if (modeloNovo) updatePayload.modelo_tarefa_id = modeloNovo;
         const payloadAlterado = limparCamposAutomaticosPrazo((original as any) || {}, somenteCamposAlterados(updatePayload, original as any));
         if (Object.keys(payloadAlterado).length === 0) payloadAlterado.updated_at = new Date().toISOString();
 

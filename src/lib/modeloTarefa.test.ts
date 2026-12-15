@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
-import { montarCatalogoModelos, modeloAtualDoRegistro, modeloSemVinculo } from "./modeloTarefa";
+import { montarCatalogoModelos, modeloAtualDoRegistro, modeloIdPeloTitulo, modeloSemVinculo } from "./modeloTarefa";
 
 const catalogo = montarCatalogoModelos([
   { nome: "LEITURA DE SENTENÇA", tipo: "prazo", coordenacao_id: "civel", padroes: { cor: "#f5008f" }, ativo: true },
@@ -89,4 +89,35 @@ test("conversão sem modelo do tipo atual remove o nome antigo e mantém o títu
     { nome: "DEFESA FICTA", cor: "#f5008f" },
   );
   assert.equal(atual, undefined);
+});
+
+test("tarefa renomeada para o nome de outro modelo ativo aparece no modelo do nome novo", () => {
+  const modelos = [
+    { id: "valor", nome: "VERIFICAÇÃO DO VALOR DA CAUSA", tipo: "tarefa", coordenacao_id: "civel", padroes: { cor: "#f5008f" }, ativo: true },
+    { id: "fluxo", nome: "FLUXO EXTINÇÃO", tipo: "tarefa", coordenacao_id: "civel", padroes: { cor: "#00ffff" }, ativo: true },
+  ];
+  const cat = montarCatalogoModelos(modelos);
+  const porId = new Map(modelos.map((m) => [m.id, m]));
+  assert.deepEqual(
+    modeloAtualDoRegistro({ titulo: "FLUXO EXTINÇÃO", coordenacao_id: "civel", modelo_tarefa_id: "valor" }, cat, porId, { nome: "VERIFICAÇÃO DO VALOR DA CAUSA", cor: "#f5008f" }),
+    { nome: "FLUXO EXTINÇÃO", cor: "#00ffff" },
+  );
+  // Nome livre, que não é de nenhum modelo: continua no modelo gravado.
+  assert.deepEqual(
+    modeloAtualDoRegistro({ titulo: "VALOR DA CAUSA - URGENTE", coordenacao_id: "civel", modelo_tarefa_id: "valor" }, cat, porId, { nome: "VERIFICAÇÃO DO VALOR DA CAUSA", cor: "#f5008f" }),
+    { nome: "VERIFICAÇÃO DO VALOR DA CAUSA", cor: "#f5008f" },
+  );
+});
+
+test("ao salvar nome novo, o vínculo vai para o modelo ativo de mesmo nome, tipo e coordenação", () => {
+  const modelos = [
+    { id: "fluxo", nome: "FLUXO EXTINÇÃO", tipo: "tarefa", coordenacao_id: "civel", ativo: true },
+    { id: "fluxo-prazo", nome: "FLUXO EXTINÇÃO", tipo: "prazo", coordenacao_id: "civel", ativo: true },
+    { id: "fluxo-outra", nome: "FLUXO EXTINÇÃO", tipo: "tarefa", coordenacao_id: "outra", ativo: true },
+    { id: "inativo", nome: "ANTIGO", tipo: "tarefa", coordenacao_id: "civel", ativo: false },
+  ];
+  assert.equal(modeloIdPeloTitulo(modelos, { titulo: " fluxo extincao ", tipo: null, coordenacao_id: "civel" }), "fluxo");
+  assert.equal(modeloIdPeloTitulo(modelos, { titulo: "FLUXO EXTINÇÃO", tipo: "PRAZO", coordenacao_id: "civel" }), "fluxo-prazo");
+  assert.equal(modeloIdPeloTitulo(modelos, { titulo: "ANTIGO", tipo: null, coordenacao_id: "civel" }), null);
+  assert.equal(modeloIdPeloTitulo(modelos, { titulo: "NOME LIVRE", tipo: null, coordenacao_id: "civel" }, "fluxo"), null);
 });

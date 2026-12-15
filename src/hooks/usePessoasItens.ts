@@ -1,5 +1,6 @@
-import { useMemo } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useEffect, useMemo } from "react";
+import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { CHAVES_ITENS_AGENDA } from "@/lib/invalidarItensAgenda";
 import { buscarPessoasItens, idBaseItem } from "@/lib/pessoasItensExportacao";
 
 export type PessoasItem = { resp: string[]; env: string[] };
@@ -21,6 +22,28 @@ export const chavePessoasItem = (i: any) => {
   return f ? `${f}:${idBaseItem(i.id)}` : "";
 };
 
+/**
+ * Qualquer tela que salva uma atividade manda recarregar alguma lista de itens.
+ * Os nomes de responsáveis/envolvidos recarregam junto, sem depender de cada
+ * tela lembrar desta consulta (era a causa da troca demorar a aparecer).
+ */
+const GATILHOS_PESSOAS = new Set<string>([...CHAVES_ITENS_AGENDA, "minhas-responsabilidades"]);
+const clientesAcompanhados = new WeakSet<QueryClient>();
+function acompanharAlteracoesDeItens(qc: QueryClient) {
+  if (clientesAcompanhados.has(qc)) return;
+  clientesAcompanhados.add(qc);
+  let espera: ReturnType<typeof setTimeout> | null = null;
+  qc.getQueryCache().subscribe((ev: any) => {
+    if (ev?.type !== "updated" || ev.action?.type !== "invalidate") return;
+    if (!GATILHOS_PESSOAS.has(String(ev.query?.queryKey?.[0]))) return;
+    if (espera) clearTimeout(espera);
+    espera = setTimeout(() => {
+      espera = null;
+      void qc.invalidateQueries({ queryKey: ["pessoas-itens"], refetchType: "active" });
+    }, 150);
+  });
+}
+
 /** Responsáveis e envolvidos atuais de todos os itens visíveis, em lotes. */
 export function usePessoasItens(itens: any[], fonteFixa?: string) {
   const lista = useMemo(() => {
@@ -37,6 +60,8 @@ export function usePessoasItens(itens: any[], fonteFixa?: string) {
     });
     return out.sort((a, b) => (a._fonte + a.id).localeCompare(b._fonte + b.id));
   }, [itens, fonteFixa]);
+  const qc = useQueryClient();
+  useEffect(() => { acompanharAlteracoesDeItens(qc); }, [qc]);
   const chave = useMemo(() => lista.map((l) => `${l._fonte}:${l.id}`).join(","), [lista]);
   const q = useQuery({
     queryKey: ["pessoas-itens", chave],
