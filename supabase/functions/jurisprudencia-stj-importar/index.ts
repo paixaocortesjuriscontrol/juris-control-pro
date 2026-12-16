@@ -125,7 +125,7 @@ Deno.serve(async (req) => {
           const base = porSeq.get(seq);
           if (!base) return;
           textosPendentes.push({ ...base, inteiro_teor: texto });
-          if (textosPendentes.length >= 25) await gravarTextos();
+          if (textosPendentes.length >= 100) await gravarTextos();
         });
       }
       await gravarTextos();

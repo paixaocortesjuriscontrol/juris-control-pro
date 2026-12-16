@@ -1,9 +1,12 @@
 """User-facing additions to the official manuals, verified against release features."""
 
-VERSION = "10.5.54"
+VERSION = "10.5.55"
 RELEASE_DATE = "16 de dezembro de 2026"
 
 CHAPTERS = [
+    ("Novidades da versão 10.5.55", "Jurisprudência do STJ pelos Dados Abertos oficiais, com acervo diário e as mesmas ferramentas dos demais tribunais.", [
+        ("STJ em Jurisprudência — Demais Tribunais", ["Selecione STJ na tela Jurisprudência — Demais Tribunais. A pesquisa usa os Dados Abertos oficiais do Diário da Justiça, com carga inicial desde 16/12/2025 e atualização diária acumulativa.", "Pesquise acórdãos ou decisões terminativas por palavras, expressão exata, processo, ministro e data de publicação. O conjunto oficial não oferece filtros por data de julgamento ou órgão julgador.", "O botão Inteiro teor fica disponível quando o arquivo oficial inclui o texto da decisão. Quando o ZIP traz somente os metadados, a tela informa a limitação e mantém os dados da pesquisa.", "IA, Word, planilha e vínculo ao processo funcionam como nos demais tribunais. A IA só analisa e cita íntegras efetivamente recuperadas do acervo oficial."]),
+    ]),
     ("Novidades da versão 10.5.54", "Pesquisa de jurisprudência do STF, TRF4 e TRF2 em tela própria, com íntegra, IA, documentos e vínculo ao processo.", [
         ("Jurisprudência — Demais Tribunais", ["Abra Jurisprudência — Demais Tribunais no menu lateral. A pesquisa do TST continua em sua tela própria, com histórico e vínculos separados.", "Escolha STF, TRF4 ou TRF2. Os três oferecem acórdãos e decisões monocráticas; o STF também oferece súmulas e informativos. Somente tribunais e tipos cuja pesquisa oficial foi verificada aparecem como opções.", "Use palavras, expressão exata, número ou classe do processo, relator, órgão julgador e datas, conforme a fonte. Os resultados são paginados e identificam tribunal, fonte oficial, relator e datas.", "Inteiro teor abre o documento em painel lateral. Copiar ementa, Word, planilha e Vincular a processo usam a decisão escolhida; os documentos incluem tribunal, fonte e link oficial."]),
         ("Pergunte à IA", ["Na aba Pergunte à IA, descreva a questão jurídica. A pesquisa é feita na fonte oficial do tribunal selecionado e a resposta usa o Gemini do escritório.", "A IA só pode citar decisões localizadas na pesquisa cuja íntegra foi recuperada. Falhas de leitura aparecem como limitações e não devem ser tratadas como conteúdo analisado.", "O histórico guarda as consultas da própria pessoa, separado por tribunal. Os links de Íntegra abrem somente precedentes que vieram da pesquisa."]),

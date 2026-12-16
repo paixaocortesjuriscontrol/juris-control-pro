@@ -1,0 +1,2 @@
+GRANT EXECUTE ON FUNCTION public.pesquisar_jurisprudencia_stj(text,text,text,text,text,text,text,date,date,text,integer,integer) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.pesquisar_jurisprudencia_stj(text,text,text,text,text,text,text,date,date,text,integer,integer) TO service_role;

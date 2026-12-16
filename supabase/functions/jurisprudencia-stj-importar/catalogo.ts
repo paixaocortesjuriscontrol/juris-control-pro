@@ -124,6 +124,7 @@ export async function extrairTextosStjEmFluxo(
       let posicao = 0;
       for (const parte of partes) { bytes.set(parte, posicao); posicao += parte.length; }
       const texto = textoStjLimpo(decoder.decode(bytes));
+      partes.length = 0;
       if (!texto) return;
       total++;
       const seq = encontrado[1];
@@ -133,8 +134,8 @@ export async function extrairTextosStjEmFluxo(
   });
   unzip.register(UnzipInflate);
   unzip.register(UnzipPassThrough);
-  for (let inicio = 0; inicio < conteudo.length; inicio += 64 * 1024) {
-    const fim = Math.min(conteudo.length, inicio + 64 * 1024);
+  for (let inicio = 0; inicio < conteudo.length; inicio += 256 * 1024) {
+    const fim = Math.min(conteudo.length, inicio + 256 * 1024);
     unzip.push(conteudo.subarray(inicio, fim), fim === conteudo.length);
     await fila;
     if (falha) throw falha;

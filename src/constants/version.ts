@@ -1,8 +1,9 @@
 // Versão do sistema - atualizar a cada release
-export const APP_VERSION = "10.5.54";
+export const APP_VERSION = "10.5.55";
 
 // Changelog resumido (opcional, para referência interna)
 export const VERSION_HISTORY = [
+  { version: "10.5.55", date: "2026-12-16", notes: "Jurisprudência — Demais Tribunais passa a incluir o STJ pelos Dados Abertos oficiais, com acervo desde 16/12/2025, atualização diária, pesquisa, íntegra quando disponível, IA, Word, planilha e vínculo ao processo." },
   { version: "10.5.54", date: "2026-12-16", notes: "Nova tela Jurisprudência — Demais Tribunais com STF, TRF4 e TRF2: pesquisa oficial com filtros e paginação, íntegra lateral, IA Gemini com histórico privado, Word, planilha e vínculo separado na ficha do processo. IA da Jurisprudência TST migrada de gpt-4o-mini para a API Gemini do escritório." },
   { version: "10.5.53", date: "2026-12-15", notes: "Atividade renomeada passa a aparecer no filtro e na cor do modelo do nome novo (e o vínculo é gravado ao salvar); coluna de responsáveis e envolvidos recarrega logo após qualquer salvamento." },
   { version: "10.5.52", date: "2026-12-15", notes: "Termos DJEN: lista paginada (50 por página) com filtros e busca feitos no servidor; relatórios continuam trazendo todos os termos do filtro; demais telas passam a ler todos os termos, sem cortar em 1000." },
