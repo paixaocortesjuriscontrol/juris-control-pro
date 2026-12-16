@@ -9,7 +9,7 @@ import {
 const Body = z.object({
   modo: z.enum(["diario", "backfill", "data"]).default("diario"),
   data: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
-  reprocessar: z.boolean().default(false),
+  encadear: z.boolean().default(false),
 }).strict();
 
 function json(data: unknown, status = 200) {
@@ -27,11 +27,15 @@ function papelJwt(token: string): string {
 }
 
 async function chamadaAutorizada(req: Request, admin: ReturnType<typeof createClient>): Promise<boolean> {
-  // verify_jwt = true valida a assinatura na entrada; aqui separamos a rotina pública agendada de um usuário administrador.
+  // A chave pública só passa pelo gateway; a rotina exige token privado, serviço ou administrador.
+  const tokenCron = req.headers.get("x-cron-token") || "";
+  if (tokenCron) {
+    const { data, error } = await admin.from("pje_direto_cron_token").select("token").eq("token", tokenCron).maybeSingle();
+    if (!error && data) return true;
+  }
   const apikey = req.headers.get("apikey") || "";
   const bearer = req.headers.get("Authorization")?.replace(/^Bearer\s+/i, "") || "";
-  const papel = papelJwt(bearer);
-  if (apikey && (papel === "anon" || papel === "service_role")) return true;
+  if (apikey && papelJwt(bearer) === "service_role") return true;
   if (!bearer) return false;
   const { data, error } = await admin.auth.getUser(bearer);
   if (error || !data.user) return false;
@@ -53,6 +57,25 @@ async function sha256(conteudo: Uint8Array): Promise<string> {
   bytes.set(conteudo);
   const hash = await crypto.subtle.digest("SHA-256", bytes.buffer);
   return [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+function encadearProximaExecucao(req: Request, body: { modo: "diario" | "backfill" | "data"; data?: string; encadear: true }) {
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    apikey: req.headers.get("apikey") || "",
+    Authorization: req.headers.get("Authorization") || "",
+  };
+  const tokenCron = req.headers.get("x-cron-token");
+  if (tokenCron) headers["x-cron-token"] = tokenCron;
+  const chamada = fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/jurisprudencia-stj-importar`, {
+    method: "POST", headers, body: JSON.stringify(body),
+  }).then(async (resposta) => {
+    const retorno = await resposta.text();
+    if (!resposta.ok) console.error("jurisprudencia-stj-importar: próxima faixa falhou", resposta.status, retorno.slice(0, 500));
+  }).catch((erro) => console.error("jurisprudencia-stj-importar: falha ao chamar próxima faixa", erro));
+  const runtime = (globalThis as { EdgeRuntime?: { waitUntil: (promessa: Promise<unknown>) => void } }).EdgeRuntime;
+  if (runtime?.waitUntil) runtime.waitUntil(chamada);
+  else chamada.catch(() => undefined);
 }
 
 Deno.serve(async (req) => {
@@ -86,6 +109,12 @@ Deno.serve(async (req) => {
     if (!reivindicado) return json({ ok: false, em_andamento: true, data: lote.data, mensagem: "Este dia já está sendo importado." }, 409);
 
     try {
+      const { data: controle, error: erroControle } = await admin.from("jurisprudencia_stj_importacoes")
+        .select("proximo_texto,total_metadados,total_textos,total_documentos,hash_metadados,hash_textos")
+        .eq("data_publicacao", lote.data).single();
+      if (erroControle) throw new Error(`Falha ao ler a posição da carga: ${erroControle.message}`);
+      const inicioFaixa = Number(controle?.proximo_texto || 0);
+
       const brutoMetadados = await baixar(lote.metadados.url).catch((e) => { throw new Error(`Falha ao baixar metadados: ${e?.message || e}`); });
       const brutoTextos = lote.textos ? await baixar(lote.textos.url).catch((e) => { throw new Error(`Falha ao baixar íntegras: ${e?.message || e}`); }) : undefined;
       const [hashMetadados, hashTextos] = await Promise.all([
@@ -103,11 +132,13 @@ Deno.serve(async (req) => {
         return { ...documento, importado_em: agora };
       }).filter(Boolean);
 
-      // Na primeira etapa, conflitos são ignorados para nunca apagar uma íntegra já recuperada.
-      for (let i = 0; i < documentos.length; i += 250) {
-        const { error } = await admin.from("jurisprudencia_stj_documentos")
-          .upsert(documentos.slice(i, i + 250), { onConflict: "seq_documento", ignoreDuplicates: true });
-        if (error) throw new Error(`Falha ao gravar os metadados, grupo ${i / 250 + 1}: ${error.message}`);
+      // Conflitos na carga inicial são ignorados para nunca apagar uma íntegra já recuperada.
+      if (inicioFaixa === 0) {
+        for (let i = 0; i < documentos.length; i += 250) {
+          const { error } = await admin.from("jurisprudencia_stj_documentos")
+            .upsert(documentos.slice(i, i + 250), { onConflict: "seq_documento", ignoreDuplicates: true });
+          if (error) throw new Error(`Falha ao gravar os metadados, grupo ${i / 250 + 1}: ${error.message}`);
+        }
       }
 
       const porSeq = new Map(documentos.map((d) => [String(d.seq_documento), d]));
@@ -119,32 +150,57 @@ Deno.serve(async (req) => {
         const { error } = await admin.from("jurisprudencia_stj_documentos").upsert(grupo, { onConflict: "seq_documento" });
         if (error) throw new Error(`Falha ao gravar um grupo de íntegras: ${error.message}`);
       };
-      let totalTextos = 0;
-      if (brutoTextos) {
-        totalTextos = await extrairTextosStjEmFluxo(brutoTextos, async (seq, texto) => {
+      const resultado = brutoTextos
+        ? await extrairTextosStjEmFluxo(brutoTextos, async (seq, texto) => {
           const base = porSeq.get(seq);
           if (!base) return;
           textosPendentes.push({ ...base, inteiro_teor: texto });
           if (textosPendentes.length >= 100) await gravarTextos();
-        });
-      }
+        }, inicioFaixa, 1000)
+        : { proximo: 0, terminou: true, textos: 0 };
       await gravarTextos();
+
+      const totalMetadados = inicioFaixa === 0 ? metadados.length : Number(controle.total_metadados || 0);
+      const totalDocumentos = inicioFaixa === 0 ? documentos.length : Number(controle.total_documentos || 0);
+      const fontes = {
+        total_metadados: totalMetadados,
+        total_documentos: totalDocumentos,
+        hash_metadados: inicioFaixa === 0 ? hashMetadados : controle.hash_metadados,
+        hash_textos: hashTextos || controle.hash_textos,
+        fonte_metadados_url: lote.metadados.url,
+        fonte_textos_url: lote.textos?.url || null,
+        proximo_texto: resultado.proximo,
+      };
+
+      if (!resultado.terminou) {
+        const { error } = await admin.from("jurisprudencia_stj_importacoes").update({
+          ...fontes, status: "parcial", total_textos: Number(controle.total_textos || 0) + resultado.textos,
+          concluido_em: null, ultimo_erro: null,
+        }).eq("data_publicacao", lote.data);
+        if (error) throw new Error(`A faixa foi gravada, mas o controle não foi atualizado: ${error.message}`);
+        if (parsed.data.encadear) {
+          encadearProximaExecucao(req, { modo: parsed.data.modo, data: parsed.data.data, encadear: true });
+        }
+        return json({ ok: true, parcial: true, data: lote.data, proximo_texto: resultado.proximo, textos_da_faixa: resultado.textos });
+      }
+
       const { count: comInteiroTeor, error: erroContagem } = await admin.from("jurisprudencia_stj_documentos")
         .select("seq_documento", { count: "exact", head: true }).eq("data_publicacao", lote.data).not("inteiro_teor", "is", null);
       if (erroContagem) throw new Error(`Falha ao conferir as íntegras gravadas: ${erroContagem.message}`);
 
       const { error: erroConclusao } = await admin.from("jurisprudencia_stj_importacoes").update({
-        status: "concluido", total_metadados: metadados.length, total_textos: totalTextos,
-        total_documentos: documentos.length, hash_metadados: hashMetadados, hash_textos: hashTextos,
-        fonte_metadados_url: lote.metadados.url, fonte_textos_url: lote.textos?.url || null,
+        ...fontes, status: "concluido", total_textos: comInteiroTeor || 0,
         concluido_em: new Date().toISOString(), ultimo_erro: null,
       }).eq("data_publicacao", lote.data);
       if (erroConclusao) throw new Error(`A carga foi gravada, mas o controle não foi concluído: ${erroConclusao.message}`);
+      if (parsed.data.encadear && parsed.data.modo === "backfill") {
+        encadearProximaExecucao(req, { modo: "backfill", encadear: true });
+      }
 
       return json({
-        ok: true, data: lote.data, total_metadados: metadados.length,
-        total_documentos: documentos.length, total_textos: totalTextos, ignorados,
-        sem_inteiro_teor: documentos.length - (comInteiroTeor || 0),
+        ok: true, data: lote.data, total_metadados: totalMetadados,
+        total_documentos: totalDocumentos, total_textos: comInteiroTeor || 0, ignorados,
+        sem_inteiro_teor: totalDocumentos - (comInteiroTeor || 0),
       });
     } catch (erro) {
       const mensagem = erro instanceof Error ? erro.message : String(erro);

@@ -78,6 +78,11 @@ export const FILTROS_INICIAIS_TRIBUNAL: FiltrosTribunal = {
   base: "acordaos", ordenacao: "relevancia", pagina: 1, tamanho: TAMANHO_JURISPRUDENCIA_TRIBUNAL,
 };
 
+export function filtrosDataIaTribunal(tribunal: TribunalCodigo, base: BaseTribunal, inicio: string, fim: string) {
+  if (tribunal === "STJ") return { base, publicacaoInicial: inicio || null, publicacaoFinal: fim || null };
+  return { base, julgamentoInicial: inicio || null, julgamentoFinal: fim || null };
+}
+
 export function filtrosTribunalDaUrl(sp: URLSearchParams): FiltrosTribunal {
   const bruto = sp.get("f");
   if (bruto) {

@@ -11,7 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { BaseTribunal, chaveHistoricoIaTribunal, DecisaoTribunal, ParecerIaTribunal, TribunalCodigo } from "@/lib/jurisprudenciaTribunais";
+import { BaseTribunal, chaveHistoricoIaTribunal, DecisaoTribunal, filtrosDataIaTribunal, ParecerIaTribunal, TribunalCodigo } from "@/lib/jurisprudenciaTribunais";
 import { gerarWordParecerIaTribunal, parecerIaTribunalTexto } from "@/lib/exportarJurisprudenciaTribunais";
 
 type Consulta = {
@@ -57,7 +57,7 @@ export function ConsultaIaTribunais({ tribunal, bases, onAbrir, onVincular }: { 
     setCarregando(true); setEtapa(0);
     const t = setInterval(() => setEtapa((e) => Math.min(e + 1, ETAPAS.length - 1)), 6000);
     const ultima = aprofundar ? conversa[conversa.length - 1] : null;
-    const filtros = { base, julgamentoInicial: ini || null, julgamentoFinal: fim || null };
+    const filtros = filtrosDataIaTribunal(tribunal, base, ini, fim);
     try {
       const { data, error } = await supabase.functions.invoke("jurisprudencia-tribunais", { body: {
         acao: "consulta_ia", tribunal, pergunta: pergunta.trim(), filtros,
@@ -99,8 +99,8 @@ export function ConsultaIaTribunais({ tribunal, bases, onAbrir, onVincular }: { 
               <Select value={base} onValueChange={(v) => setBase(v as BaseTribunal)}><SelectTrigger className="h-8 w-56"><SelectValue /></SelectTrigger><SelectContent>
                 {bases.map((b) => <SelectItem key={b.codigo} value={b.codigo}>{b.nome}</SelectItem>)}
               </SelectContent></Select></div>
-            <div className="space-y-1"><Label className="text-xs">Julgados de</Label><Input aria-label="Julgados de" type="date" value={ini} onChange={(e) => setIni(e.target.value)} className="h-8 w-40" /></div>
-            <div className="space-y-1"><Label className="text-xs">até</Label><Input aria-label="Julgados até" type="date" value={fim} onChange={(e) => setFim(e.target.value)} className="h-8 w-40" /></div>
+            <div className="space-y-1"><Label className="text-xs">{tribunal === "STJ" ? "Publicação de" : "Julgados de"}</Label><Input aria-label={tribunal === "STJ" ? "Publicação de" : "Julgados de"} type="date" value={ini} onChange={(e) => setIni(e.target.value)} className="h-8 w-40" /></div>
+            <div className="space-y-1"><Label className="text-xs">{tribunal === "STJ" ? "Publicação até" : "até"}</Label><Input aria-label={tribunal === "STJ" ? "Publicação até" : "Julgados até"} type="date" value={fim} onChange={(e) => setFim(e.target.value)} className="h-8 w-40" /></div>
           </div>
           <div className="flex flex-wrap gap-2">
             <Button onClick={() => perguntar(false)} disabled={carregando}>{carregando ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}Pesquisar com IA</Button>

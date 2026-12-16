@@ -8241,6 +8241,7 @@ export type Database = {
           hash_metadados: string | null
           hash_textos: string | null
           iniciado_em: string | null
+          proximo_texto: number
           status: string
           tentativas: number
           total_documentos: number
@@ -8259,6 +8260,7 @@ export type Database = {
           hash_metadados?: string | null
           hash_textos?: string | null
           iniciado_em?: string | null
+          proximo_texto?: number
           status?: string
           tentativas?: number
           total_documentos?: number
@@ -8276,6 +8278,7 @@ export type Database = {
           hash_metadados?: string | null
           hash_textos?: string | null
           iniciado_em?: string | null
+          proximo_texto?: number
           status?: string
           tentativas?: number
           total_documentos?: number

@@ -1,0 +1,1 @@
+ALTER TABLE public.jurisprudencia_stj_importacoes ADD COLUMN IF NOT EXISTS proximo_texto integer NOT NULL DEFAULT 0;
