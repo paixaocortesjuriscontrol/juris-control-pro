@@ -11,9 +11,9 @@
 
 ## STJ por dados abertos e demais tribunais pela VPS (16/12/2026)
 - [x] Criar acervo STJ indexado e controle de importação retomável, sem duplicar documentos
-- [ ] Importar publicações oficiais desde 16/12/2025 e manter atualização diária acumulativa — carga anual em andamento; rotina diária às 06h34 BRT já agendada
+- [ ] Importar publicações oficiais desde 16/12/2025 e manter atualização diária acumulativa — carga anual em andamento em lotes de 1.000 arquivos, com continuação automática confirmada; rotina diária às 06h34 BRT já agendada
 - [x] Integrar STJ à pesquisa, íntegra, IA, exportações e vínculos da tela de demais tribunais
-- [ ] Testar carga, pesquisa, íntegra, citações, permissões e regressões dos tribunais já integrados — 29 testes das funções, 9 da tela e 3 verificações visuais passaram; falta concluir a carga e a conferência com conta real
+- [ ] Testar carga, pesquisa, íntegra, citações, permissões e regressões dos tribunais já integrados — 31 testes das funções, 10 da tela e 5 verificações visuais passaram; chave pública de importação confirmada como recusada; falta concluir a carga e a conferência com conta real
 - [ ] Avaliar TSE, JT, CJF, TRF3, TRF1, TRF5, TRF6 e STM pela VPS após receber a saída do teste de conectividade
 
 ## Pedidos da Isabela (Santander Cível)
