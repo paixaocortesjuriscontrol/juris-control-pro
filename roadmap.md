@@ -1,4 +1,14 @@
-# Roadmap — pedidos da Isabela (Santander Cível)
+# Roadmap
+
+## Jurisprudência TST e demais tribunais (16/12/2026)
+- [ ] Migrar a IA da Jurisprudência TST para a API Gemini do escritório, sem gpt-4o-mini
+- [ ] Criar armazenamento seguro e integração própria para os demais tribunais
+- [ ] Integrar pesquisa e íntegra oficiais do STF e do STJ
+- [ ] Criar a tela separada com IA, histórico, Word, planilha e vínculo aos processos
+- [ ] Testar regras, permissões, fluxos na tela e regressão do TST
+- [ ] Verificar a ampliação para Justiça Federal, TRTs e demais fontes oficiais possíveis
+
+## Pedidos da Isabela (Santander Cível)
 
 ## "N/D" fora do banco de dados (09/12/2026)
 - [x] Retificar Distribuição: linha com "N/D" no Centralizador não entra no banco de dados

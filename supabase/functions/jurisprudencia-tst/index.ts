@@ -5,6 +5,7 @@ import { z } from "npm:zod@3.23.8";
 import { filtrarMarkdown, SCHEMA_PLANO } from "./ia.ts";
 import { montarPrompt, COMPLEMENTO_TELA } from "./prompt_pesquisa.ts";
 import { baseUrlDaConfig, BASE_URL_RESERVA, montarCorpoPesquisa, limparHtml, limparTexto } from "./tst.ts";
+import { geminiChatCompletionsFetch } from "../_shared/gemini-openai-compat.ts";
 
 const ORIGEM = "https://jurisprudencia.tst.jus.br";
 const HEADERS_TST = {
@@ -134,33 +135,32 @@ Deno.serve(async (req) => {
     return json({ html, cache: false });
   } catch (e) {
     console.error("jurisprudencia-tst", e);
-    if (String(e).includes("openai")) return json({ error: "A IA não respondeu agora. Tente de novo em alguns minutos." }, 502);
+    if (String(e).includes("gemini")) return json({ error: "A IA não respondeu agora. Tente de novo em alguns minutos." }, 502);
     return json({ error: "O TST não respondeu, tente em alguns minutos." }, 502);
   }
 });
 
-async function openai(instrucoes: string, entrada: string, nome: string, schema: unknown) {
-  const r = await fetch("https://api.openai.com/v1/chat/completions", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${Deno.env.get("OPENAI_API_KEY")}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      model: "gpt-4o-mini", temperature: 0.2,
-      messages: [{ role: "system", content: instrucoes }, { role: "user", content: entrada }],
-      response_format: { type: "json_schema", json_schema: { name: nome, schema, strict: true } },
-    }),
+const MODELO_GEMINI = () => Deno.env.get("GEMINI_MODEL") || "gemini-flash-latest";
+
+async function gemini(instrucoes: string, entrada: string, nome: string, schema: unknown) {
+  const r = await geminiChatCompletionsFetch({
+    _ai_usage: { edgeFunction: "jurisprudencia-tst" },
+    model: MODELO_GEMINI(), temperature: 0.2,
+    messages: [{ role: "system", content: instrucoes }, { role: "user", content: entrada }],
+    response_format: { type: "json_schema", json_schema: { name: nome, schema, strict: true } },
   });
-  if (!r.ok) throw new Error("openai " + r.status + " " + (await r.text()).slice(0, 300));
+  if (!r.ok) throw new Error("gemini " + r.status + " " + (await r.text()).slice(0, 300));
   const d = await r.json();
   return JSON.parse(d.choices[0].message.content);
 }
 
-async function openaiTexto(instrucoes: string, entrada: string): Promise<string> {
-  const r = await fetch("https://api.openai.com/v1/chat/completions", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${Deno.env.get("OPENAI_API_KEY")}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ model: "gpt-4o-mini", temperature: 0.2, messages: [{ role: "system", content: instrucoes }, { role: "user", content: entrada }] }),
+async function geminiTexto(instrucoes: string, entrada: string): Promise<string> {
+  const r = await geminiChatCompletionsFetch({
+    _ai_usage: { edgeFunction: "jurisprudencia-tst" },
+    model: MODELO_GEMINI(), temperature: 0.2,
+    messages: [{ role: "system", content: instrucoes }, { role: "user", content: entrada }],
   });
-  if (!r.ok) throw new Error("openai " + r.status + " " + (await r.text()).slice(0, 300));
+  if (!r.ok) throw new Error("gemini " + r.status + " " + (await r.text()).slice(0, 300));
   const d = await r.json();
   return String(d.choices[0].message.content || "").trim();
 }
@@ -187,7 +187,7 @@ async function teor(admin: any, id: string): Promise<string> {
 }
 
 async function consultaIa(b: any, userId: string, admin: any) {
-  const plano = await openai(
+  const plano = await gemini(
     "Você planeja pesquisas no buscador de jurisprudência do TST. Identifique órgão, tema, parcela/instituto, partes ou categoria e período. Gere de 2 a 4 buscas curtas e diferentes, com variações e o vocabulário do tribunal (sinônimos, nomes de bancos, súmulas, OJs, IRR, siglas como PLR). 'todas' = palavras obrigatórias (2 a 4 palavras), 'qualquer' = alternativas, 'exata' = expressão exata ou vazio.",
     (b.anterior ? "Contexto anterior:\n" + b.anterior + "\n\n" : "") + "Pergunta: " + b.pergunta, "plano", SCHEMA_PLANO);
   const buscas = (plano.buscas || []).slice(0, 4);
@@ -217,7 +217,7 @@ async function consultaIa(b: any, userId: string, admin: any) {
   const { data: perfil } = await admin.from("profiles").select("nome").eq("id", userId).maybeSingle();
   const instrucoes = montarPrompt({ dataAtual: hoje, dataCorte: `consulta direta ao TST em ${hoje}`, advogado: perfil?.nome || "", clientePolo: String(b.cliente_polo || "").slice(0, 200) }) + COMPLEMENTO_TELA;
   const fichasComLink = fichasLista.join("\n\n");
-  const bruto = await openaiTexto(instrucoes,
+  const bruto = await geminiTexto(instrucoes,
     (b.anterior ? "Conversa anterior:\n" + b.anterior + "\n\n" : "") + "PERGUNTA: " + b.pergunta + "\n\nREGISTRO DAS BUSCAS:\n" + registroBuscas + "\n\nDECISÕES ENCONTRADAS NO TST:\n" + fichasComLink);
   const material = (fichasComLink + " " + (b.anterior || "")).replace(/\D/g, "");
   const { markdown, removidos } = filtrarMarkdown(bruto, new Set(achados.map((g) => g.id)), material);
