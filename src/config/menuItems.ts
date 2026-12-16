@@ -70,6 +70,7 @@ export const menuItemsPublicos: MenuItem[] = [
   { icon: Tag, label: "Etiquetas", path: "/etiquetas", highlight: true },
   // Demais itens
   { icon: Landmark, label: "Jurisprudência TST", path: "/jurisprudencia-tst", color: "text-sky-400" },
+  { icon: Landmark, label: "Jurisprudência — Demais Tribunais", path: "/jurisprudencia-tribunais", color: "text-sky-400" },
   { icon: Scale, label: "Distribuição TST", path: "/distribuicao-tst", color: "text-sky-400", restrictedCoordenacoes: TST_COORDS },
   { icon: Gavel, label: "Pautas de Julgamento TST", path: "/pautas-julgamento", color: "text-sky-400", restrictedCoordenacoes: ["Coordenação Dra. Renata Oficial"] },
   { icon: Gavel, label: "Prazos TST", path: "/prazos-tst", color: "text-sky-400", restrictedCoordenacoes: ["Coordenação Dra. Renata Oficial"] },

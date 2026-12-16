@@ -228,3 +228,6 @@ verify_jwt = true
 
 [functions.jurisprudencia-tst]
 verify_jwt = true
+
+[functions.jurisprudencia-tribunais]
+verify_jwt = true

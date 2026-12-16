@@ -1,0 +1,7 @@
+# Jurisprudência
+
+- Keep TST and other courts on separate routes, data stores and backend functions; shared UI patterns must not mix their caches, AI histories or process-link tables.
+- `JurisprudenciaTribunais.tsx` lists only courts returned by the backend integration; unsupported filters and unverified courts must not appear as working options.
+- Full text opens in the right-side panel and is loaded on demand. Word and spreadsheet exports include court, official source and link.
+- Process links invalidate `processo-jurisprudencias` for TST or `processo-jurisprudencias-tribunais` for other courts, and the process card presents both origins in separate sections.
+- AI accepts only citations returned by the official source and recovered by the backend; failed full-text reads are shown as limitations, never as decisions read.

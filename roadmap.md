@@ -1,10 +1,10 @@
 # Roadmap
 
 ## Jurisprudência TST e demais tribunais (16/12/2026)
-- [ ] Migrar a IA da Jurisprudência TST para a API Gemini do escritório, sem gpt-4o-mini
-- [ ] Criar armazenamento seguro e integração própria para os demais tribunais
-- [ ] Integrar pesquisa e íntegra oficiais do STF e do STJ
-- [ ] Criar a tela separada com IA, histórico, Word, planilha e vínculo aos processos
+- [x] Migrar a IA da Jurisprudência TST para a API Gemini do escritório, sem gpt-4o-mini
+- [x] Criar armazenamento seguro e integração própria para os demais tribunais
+- [~] Integrar pesquisa e íntegra oficiais do STF e do STJ — STF integrado; STJ bloqueado por verificação de acesso e sem pesquisa direta nos dados abertos
+- [x] Criar a tela separada com IA, histórico, Word, planilha e vínculo aos processos
 - [ ] Testar regras, permissões, fluxos na tela e regressão do TST
 - [ ] Verificar a ampliação para Justiça Federal, TRTs e demais fontes oficiais possíveis
 

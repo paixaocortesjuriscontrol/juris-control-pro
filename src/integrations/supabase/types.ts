@@ -8152,6 +8152,74 @@ export type Database = {
         }
         Relationships: []
       }
+      jurisprudencia_tribunais_cache: {
+        Row: {
+          buscado_em: string
+          decisao: NonNullable<Json>
+          id_externo: string
+          inteiro_teor_html: string | null
+          link_oficial: string | null
+          tribunal: string
+        }
+        ComputedFields: never
+        Insert: {
+          buscado_em?: string
+          decisao?: NonNullable<Json>
+          id_externo: string
+          inteiro_teor_html?: string | null
+          link_oficial?: string | null
+          tribunal: string
+        }
+        Update: {
+          buscado_em?: string
+          decisao?: NonNullable<Json>
+          id_externo?: string
+          inteiro_teor_html?: string | null
+          link_oficial?: string | null
+          tribunal?: string
+        }
+        Relationships: []
+      }
+      jurisprudencia_tribunais_consultas_ia: {
+        Row: {
+          buscas: NonNullable<Json>
+          created_at: string
+          filtros: NonNullable<Json>
+          id: string
+          pergunta: string
+          precedentes: NonNullable<Json>
+          resposta: Json | null
+          tribunal: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          buscas?: NonNullable<Json>
+          created_at?: string
+          filtros?: NonNullable<Json>
+          id?: string
+          pergunta: string
+          precedentes?: NonNullable<Json>
+          resposta?: Json | null
+          tribunal: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          buscas?: NonNullable<Json>
+          created_at?: string
+          filtros?: NonNullable<Json>
+          id?: string
+          pergunta?: string
+          precedentes?: NonNullable<Json>
+          resposta?: Json | null
+          tribunal?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       jurisprudencia_tst_cache: {
         Row: {
           buscado_em: string
@@ -10292,6 +10360,54 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "processo_jurisprudencias_processo_id_fkey"
+            columns: ["processo_id"]
+            isOneToOne: false
+            referencedRelation: "processos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      processo_jurisprudencias_tribunais: {
+        Row: {
+          created_at: string
+          criado_por: string
+          decisao: NonNullable<Json>
+          id: string
+          id_externo: string
+          link_oficial: string | null
+          observacao: string | null
+          processo_id: string
+          tribunal: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          criado_por?: string
+          decisao?: NonNullable<Json>
+          id?: string
+          id_externo: string
+          link_oficial?: string | null
+          observacao?: string | null
+          processo_id: string
+          tribunal: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          criado_por?: string
+          decisao?: NonNullable<Json>
+          id?: string
+          id_externo?: string
+          link_oficial?: string | null
+          observacao?: string | null
+          processo_id?: string
+          tribunal?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "processo_jurisprudencias_tribunais_processo_id_fkey"
             columns: ["processo_id"]
             isOneToOne: false
             referencedRelation: "processos"
