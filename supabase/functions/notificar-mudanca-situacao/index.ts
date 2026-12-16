@@ -279,6 +279,8 @@ async function enviarWhatsApp(supabase: any, telefone: string, mensagem: string)
   return { ok: true, data };
 }
 
+import { eventoConsolidavel, planejarConsolidacao } from "./consolidar.ts";
+
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
@@ -312,10 +314,31 @@ serve(async (req) => {
       .limit(limit);
     if (error) throw error;
 
+    // Completa o lote com os demais registros pendentes dos mesmos itens, para
+    // que cadastro/baixa (vários registros no mesmo segundo) saiam em um aviso só.
+    let lote: any[] = pendentes ?? [];
+    const idsItens = [...new Set(lote.map((i) => i.entidade_id).filter(Boolean))];
+    if (idsItens.length > 0) {
+      const { data: irmaos } = await supabase
+        .from("notificacoes_fila")
+        .select("*")
+        .eq("processado", false)
+        .lt("tentativas", 5)
+        .in("entidade_id", idsItens)
+        .order("created_at", { ascending: true })
+        .limit(300);
+      const vistos = new Set(lote.map((i) => i.id));
+      for (const r of irmaos ?? []) if (!vistos.has(r.id)) { vistos.add(r.id); lote.push(r); }
+    }
+    const plano = planejarConsolidacao(lote, labelSituacao);
+    lote = plano.ordenados;
+    // "<canal>|<entidade>|<id do item>|<destino>" de quem já recebeu aviso deste item neste lote
+    const jaAvisados = new Set<string>();
+
     let enviados = 0;
     const erros: string[] = [];
 
-    for (const item of pendentes ?? []) {
+    for (const item of lote) {
       try {
         let responsaveis: string[] = item.responsaveis ?? [];
         let isMencao = item.tipo_evento === "mencao";
@@ -506,8 +529,10 @@ serve(async (req) => {
           `Alterado por: ${atorNome}${atorEmail ? ` <${atorEmail}>` : ""}`,
           `Data/hora: ${quando} (BRT)`,
         ];
+        const outrasAtualizacoes = plano.resumos.get(item.id) ?? [];
         if (coordNome) linhas.push(`Coordenação: ${coordNome}`);
         for (const [k, v] of Object.entries(detalhes)) linhas.push(`${k}: ${v}`);
+        if (outrasAtualizacoes.length) linhas.push(``, `Também nesta atualização:`, ...outrasAtualizacoes.map((l) => `- ${l}`));
         linhas.push(``, linhaPainelAlertasTexto(item.entidade_id));
         const corpo = linhas.join("\n");
 
@@ -539,7 +564,7 @@ serve(async (req) => {
     <div style="font-size:18px;font-weight:600;margin-top:4px">${esc(tituloItem)}</div>
   </div>
   <table cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;border:1px solid #e5e7eb;border-top:0;border-radius:0 0 8px 8px">
-    ${rows}
+    ${rows}${outrasAtualizacoes.length ? `<tr><td style="padding:6px 12px;color:#666;white-space:nowrap;vertical-align:top">Também nesta atualização</td><td style="padding:6px 12px;color:#111">${outrasAtualizacoes.map((l) => `<div style="white-space:pre-wrap">${esc(l)}</div>`).join("")}</td></tr>` : ""}
   </table>
   ${botaoPainelAlertasHtml(item.entidade_id)}
 </div>`;
@@ -583,16 +608,24 @@ serve(async (req) => {
           if (!eventoPermitido(cfg, item.tipo_evento, ctx.criacao === true)) continue;
           if (!dentroDaJanela(cfg.janela_hora_inicio, cfg.janela_hora_fim)) continue;
 
-          if (canalPermitido(cfg, "email", item.tipo_evento, ctx.criacao === true) && p.email) {
+          // Um aviso por item e por pessoa em cada lote: se o registro principal do
+          // item já avisou esta pessoa, os demais registros não repetem o envio.
+          const consolidavel = !isMencao && eventoConsolidavel(item.tipo_evento);
+          const chaveEmail = `email|${item.entidade}|${item.entidade_id}|${p.email}`;
+          const chaveZap = `whatsapp|${item.entidade}|${item.entidade_id}|${p.telefone}`;
+
+          if (canalPermitido(cfg, "email", item.tipo_evento, ctx.criacao === true) && p.email && !(consolidavel && jaAvisados.has(chaveEmail))) {
             const r = await enviarEmail(p.email, assunto, corpo, html);
+            if (r.ok && item.entidade_id) jaAvisados.add(chaveEmail);
             await supabase.from("historico_alertas_enviados").insert({
               tipo_alerta: item.tipo_evento, canal: "email", destinatario: p.email,
               coordenacao_id: item.coordenacao_id ?? null,
               conteudo: corpo, referencia_id: item.entidade_id, status: r.ok ? "enviado" : "erro", erro: r.erro,
             });
           }
-          if (canalPermitido(cfg, "whatsapp", item.tipo_evento, ctx.criacao === true) && p.telefone) {
+          if (canalPermitido(cfg, "whatsapp", item.tipo_evento, ctx.criacao === true) && p.telefone && !(consolidavel && jaAvisados.has(chaveZap))) {
             const r = await enviarWhatsApp(supabase, p.telefone, corpo);
+            if (r.ok && item.entidade_id) jaAvisados.add(chaveZap);
             await supabase.from("historico_alertas_enviados").insert({
               tipo_alerta: item.tipo_evento, canal: "whatsapp", destinatario: p.telefone,
               coordenacao_id: item.coordenacao_id ?? null,
