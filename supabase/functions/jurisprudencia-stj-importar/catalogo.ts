@@ -115,10 +115,13 @@ export async function extrairTextosStjEmFluxo(
   let posicaoAtual = 0;
   let textos = 0;
   let parar = false;
+  let finalRecebido = false;
+  let existePendente = false;
   const decoder = new TextDecoder("utf-8");
   const unzip = new Unzip((arquivo) => {
     const encontrado = arquivo.name.match(/(?:^|\/)(\d+)\.txt$/i);
     if (!encontrado) return;
+    if (parar) { existePendente = true; return; }
     const indice = posicaoAtual;
     const ignorar = indice < inicioFaixa;
     const partes: Uint8Array[] = [];
@@ -148,13 +151,14 @@ export async function extrairTextosStjEmFluxo(
   unzip.register(UnzipPassThrough);
   for (let inicio = 0; inicio < conteudo.length && !parar; inicio += 256 * 1024) {
     const fim = Math.min(conteudo.length, inicio + 256 * 1024);
-    unzip.push(conteudo.subarray(inicio, fim), fim === conteudo.length);
+    finalRecebido = fim === conteudo.length;
+    unzip.push(conteudo.subarray(inicio, fim), finalRecebido);
     await fila;
     if (falha) throw falha;
   }
   await fila;
   if (falha) throw falha;
-  return { proximo: posicaoAtual, terminou: !parar, textos };
+  return { proximo: posicaoAtual, terminou: !parar || (finalRecebido && !existePendente), textos };
 }
 
 export function linkDocumentoStj(seq: number, registro: string, publicacao: string, fallback = STJ_DATASET_URL): string {
