@@ -62,6 +62,9 @@ export interface AiUsageLogParams {
   status?: "success" | "error" | "rate_limited";
   erro?: string | null;
   metadata?: Record<string, unknown>;
+  /** "pessoal" quando a chamada usou a chave do próprio advogado */
+  origemCredencial?: "escritorio" | "pessoal";
+  fornecedor?: string | null;
 }
 
 export async function logAiUsage(params: AiUsageLogParams): Promise<void> {
@@ -86,11 +89,14 @@ export async function logAiUsage(params: AiUsageLogParams): Promise<void> {
       prompt_tokens: prompt,
       completion_tokens: completion,
       total_tokens: total,
-      custo_usd: computeCostUsd(model, prompt, completion),
+      // consumo na conta do advogado não entra no custo do escritório
+      custo_usd: params.origemCredencial === "pessoal" ? 0 : computeCostUsd(model, prompt, completion),
       duracao_ms: params.duracaoMs ?? null,
       status: params.status ?? "success",
       erro: params.erro ?? null,
       metadata: params.metadata ?? {},
+      origem_credencial: params.origemCredencial ?? "escritorio",
+      fornecedor: params.fornecedor ?? (params.origemCredencial === "pessoal" ? null : "gemini"),
     };
     const { error } = await admin.from("ai_usage_logs").insert(row);
     if (error) console.error("[ai_usage_logs] insert failed:", error.message);

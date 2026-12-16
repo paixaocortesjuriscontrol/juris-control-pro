@@ -15,6 +15,8 @@ const PRO_MODEL = Deno.env.get("GEMINI_PRO_MODEL") || "gemini-3.1-pro-preview";
 const DEFAULT_MODEL = Deno.env.get("GEMINI_MODEL") || FALLBACK_MODEL;
 
 import { logAiUsage, type AiUsageLogParams } from "./ai-usage-logger.ts";
+import { resolverCredencialIa, registrarFalhaIaPessoal, type CredencialPessoal } from "./ia-pessoal.ts";
+import { chamarAnthropic, chamarOpenAi, mensagemFalhaPessoal } from "./ia-provedores.ts";
 
 type AiUsageCtx = Pick<AiUsageLogParams, "edgeFunction" | "authHeader" | "referer" | "origem" | "metadata">;
 
@@ -134,15 +136,51 @@ export function esquemaParaGemini(esquema: unknown): unknown {
   return limpo;
 }
 
+const JSON_HEADERS = { "Content-Type": "application/json" };
+
+/** Lê a mensagem de erro devolvida por este módulo, para a função repassar à tela. */
+export async function mensagemErroIa(resp: Response): Promise<string> {
+  try {
+    const corpo = await resp.clone().json();
+    const msg = corpo?.error?.message;
+    if (typeof msg === "string" && msg.trim()) return msg;
+  } catch { /* corpo sem JSON */ }
+  return `A IA respondeu com erro ${resp.status}.`;
+}
+
+/**
+ * Porta única das chamadas de IA. Usa o Gemini do escritório, a não ser que
+ * quem pediu (identificado por `_ai_usage.authHeader`) tenha a IA pessoal ativa.
+ * Não há troca silenciosa: falha da IA pessoal volta como erro, sem gastar a
+ * cota do escritório.
+ */
 export async function geminiChatCompletionsFetch(body: any): Promise<Response> {
+  const escolha = await resolverCredencialIa(body?._ai_usage?.authHeader);
+  if (escolha.tipo === "erro") {
+    return new Response(
+      JSON.stringify({ error: { message: escolha.mensagem, ia_pessoal: true } }),
+      { status: 503, headers: JSON_HEADERS },
+    );
+  }
+  return chatCompletionsComCredencial(body, escolha.tipo === "pessoal" ? escolha.credencial : null);
+}
+
+/** Executa o pedido com a credencial indicada (null = Gemini do escritório). */
+export async function chatCompletionsComCredencial(body: any, pessoal: CredencialPessoal | null): Promise<Response> {
   const t0 = Date.now();
   const ctx: AiUsageCtx | undefined = body?._ai_usage;
+  const pedeAvancado = /pro/i.test(mapModel(body?.model));
+  const modeloPessoal = pessoal
+    ? (pedeAvancado && pessoal.modeloAvancado ? pessoal.modeloAvancado : pessoal.modelo)
+    : null;
   const logIfCtx = (extra: Partial<AiUsageLogParams>) => {
     if (!ctx?.edgeFunction) return;
     // fire-and-forget; never awaits blocking the response path
     logAiUsage({
       edgeFunction: ctx.edgeFunction,
-      model: mapModel(body?.model),
+      origemCredencial: pessoal ? "pessoal" : "escritorio",
+      fornecedor: pessoal ? pessoal.fornecedor : "gemini",
+      model: modeloPessoal ?? mapModel(body?.model),
       authHeader: ctx.authHeader ?? null,
       referer: ctx.referer ?? null,
       origem: ctx.origem ?? null,
@@ -152,7 +190,37 @@ export async function geminiChatCompletionsFetch(body: any): Promise<Response> {
     }).catch(() => {});
   };
 
-  const key = Deno.env.get("GEMINI_API_KEY_DJEN") || Deno.env.get("GEMINI_API_KEY") || Deno.env.get("GOOGLE_API_KEY");
+  const falhaPessoal = (status: number, bruto: string): Response => {
+    const mensagem = mensagemFalhaPessoal(pessoal!.fornecedor, status, bruto, pessoal!.chave);
+    logIfCtx({ status: status === 429 ? "rate_limited" : "error", erro: mensagem });
+    if (ctx?.edgeFunction) registrarFalhaIaPessoal(pessoal!.userId, mensagem);
+    return new Response(
+      JSON.stringify({ error: { message: mensagem, ia_pessoal: true, fornecedor: pessoal!.fornecedor } }),
+      { status: status >= 400 && status < 600 ? status : 502, headers: JSON_HEADERS },
+    );
+  };
+
+  if (pessoal && pessoal.fornecedor !== "gemini") {
+    try {
+      const r = pessoal.fornecedor === "openai"
+        ? await chamarOpenAi(body, pessoal.chave, modeloPessoal!)
+        : await chamarAnthropic(body, pessoal.chave, modeloPessoal!);
+      if (!r.ok) return falhaPessoal(r.status, r.bruto ?? "");
+      if (pessoal.temErro && ctx?.edgeFunction) registrarFalhaIaPessoal(pessoal.userId, null);
+      logIfCtx({
+        status: "success",
+        prompt_tokens: r.dados?.usage?.prompt_tokens ?? 0,
+        completion_tokens: r.dados?.usage?.completion_tokens ?? 0,
+        total_tokens: r.dados?.usage?.total_tokens ?? 0,
+      });
+      return new Response(JSON.stringify(r.dados), { status: 200, headers: JSON_HEADERS });
+    } catch (e: any) {
+      return falhaPessoal(0, `falha de rede: ${e?.message || e}`);
+    }
+  }
+
+  const key = pessoal?.chave
+    || Deno.env.get("GEMINI_API_KEY_DJEN") || Deno.env.get("GEMINI_API_KEY") || Deno.env.get("GOOGLE_API_KEY");
   if (!key) {
     logIfCtx({ status: "error", erro: "Chave Gemini não configurada" });
     return new Response(
@@ -160,7 +228,7 @@ export async function geminiChatCompletionsFetch(body: any): Promise<Response> {
       { status: 500, headers: { "Content-Type": "application/json" } },
     );
   }
-  const model = mapModel(body?.model);
+  const model = modeloPessoal ?? mapModel(body?.model);
   const { systemInstruction, contents } = messagesToContents(body?.messages || []);
   const { tools, toolConfig } = toolsToGemini(body?.tools, body?.tool_choice);
 
@@ -197,7 +265,7 @@ export async function geminiChatCompletionsFetch(body: any): Promise<Response> {
   try {
     resp = await chamar(model);
     // Modelo inexistente/indisponível para a conta -> tentar o alias rápido atual
-    if (resp.status === 404 && model !== FALLBACK_MODEL) {
+    if (!pessoal && resp.status === 404 && model !== FALLBACK_MODEL) {
       console.warn(`gemini-compat: modelo ${model} retornou 404 — usando ${FALLBACK_MODEL}`);
       const retry = await chamar(FALLBACK_MODEL);
       if (retry.ok) {
@@ -208,6 +276,7 @@ export async function geminiChatCompletionsFetch(body: any): Promise<Response> {
       }
     }
   } catch (e: any) {
+    if (pessoal) return falhaPessoal(0, `falha de rede: ${e?.message || e}`);
     logIfCtx({ status: "error", erro: `Falha de rede Gemini: ${e?.message || e}` });
     return new Response(
       JSON.stringify({ error: { message: `Falha de rede Gemini: ${e?.message || e}` } }),
@@ -218,6 +287,7 @@ export async function geminiChatCompletionsFetch(body: any): Promise<Response> {
   if (!resp.ok) {
 
     const errText = await resp.text();
+    if (pessoal) return falhaPessoal(resp.status, errText);
     const lower = errText.toLowerCase();
     const creditsDepleted = lower.includes("prepayment credits are depleted")
       || lower.includes("resource_exhausted")
@@ -279,6 +349,7 @@ export async function geminiChatCompletionsFetch(body: any): Promise<Response> {
     };
   }
 
+  if (pessoal?.temErro && ctx?.edgeFunction) registrarFalhaIaPessoal(pessoal.userId, null);
   logIfCtx({
     status: "success",
     prompt_tokens: data?.usageMetadata?.promptTokenCount ?? 0,

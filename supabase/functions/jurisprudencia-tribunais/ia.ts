@@ -1,4 +1,4 @@
-import { geminiChatCompletionsFetch } from "../_shared/gemini-openai-compat.ts";
+import { geminiChatCompletionsFetch, mensagemErroIa } from "../_shared/gemini-openai-compat.ts";
 import { INSTRUCOES_TRIBUNAL, montarPromptTribunal } from "./prompt_pesquisa.ts";
 import type { DecisaoTribunal, FiltrosTribunal, RespostaIaTribunal, ResultadoPesquisaTribunal, TribunalCodigo } from "./tipos.ts";
 
@@ -121,27 +121,27 @@ const PLANO_SCHEMA = {
   required: ["buscas"],
 };
 
-async function geminiJson(instrucoes: string, entrada: string) {
+async function geminiJson(instrucoes: string, entrada: string, authHeader?: string | null) {
   const r = await geminiChatCompletionsFetch({
-    _ai_usage: { edgeFunction: "jurisprudencia-tribunais" },
+    _ai_usage: { edgeFunction: "jurisprudencia-tribunais", authHeader },
     model: Deno.env.get("GEMINI_MODEL") || "gemini-flash-latest",
     temperature: 0.2,
     messages: [{ role: "system", content: instrucoes }, { role: "user", content: entrada }],
     response_format: { type: "json_schema", json_schema: { name: "plano_pesquisa_tribunal", schema: PLANO_SCHEMA, strict: true } },
   });
-  if (!r.ok) throw new Error(`gemini ${r.status}`);
+  if (!r.ok) throw new Error(`gemini ${r.status} ${await mensagemErroIa(r)}`);
   const d = await r.json();
   return JSON.parse(d.choices[0].message.content);
 }
 
-async function geminiTexto(instrucoes: string, entrada: string): Promise<string> {
+async function geminiTexto(instrucoes: string, entrada: string, authHeader?: string | null): Promise<string> {
   const r = await geminiChatCompletionsFetch({
-    _ai_usage: { edgeFunction: "jurisprudencia-tribunais" },
+    _ai_usage: { edgeFunction: "jurisprudencia-tribunais", authHeader },
     model: Deno.env.get("GEMINI_MODEL") || "gemini-flash-latest",
     temperature: 0.2,
     messages: [{ role: "system", content: instrucoes }, { role: "user", content: entrada }],
   });
-  if (!r.ok) throw new Error(`gemini ${r.status}`);
+  if (!r.ok) throw new Error(`gemini ${r.status} ${await mensagemErroIa(r)}`);
   const d = await r.json();
   return String(d.choices[0].message.content || "").trim();
 }
@@ -157,6 +157,8 @@ interface ConsultaIaArgs {
   pergunta: string;
   filtros: FiltrosTribunal;
   anterior?: string;
+  /** cabeçalho de quem perguntou, para a escolha entre IA do escritório e pessoal */
+  authHeader?: string | null;
   pesquisar: (f: FiltrosTribunal) => Promise<ResultadoPesquisaTribunal>;
   lerInteiroTeor: (id: string, recuperada: DecisaoTribunal) => Promise<{ decisao: DecisaoTribunal; html: string }>;
 }
@@ -165,6 +167,7 @@ export async function consultaIaTribunal(args: ConsultaIaArgs) {
   const plano = await geminiJson(
     `Planeje de duas a quatro pesquisas jurisprudenciais no ${NOMES_TRIBUNAL[args.tribunal]}. Use vocabulário jurídico preciso, variações e sinônimos. Não invente números, relatores ou órgãos. Se a pergunta não indicar esses campos, devolva-os vazios.`,
     `Pergunta: ${args.pergunta}\nFiltros já escolhidos: ${JSON.stringify(args.filtros)}`,
+    args.authHeader,
   );
   const planejadas = Array.isArray(plano.buscas) && plano.buscas.length
     ? plano.buscas.slice(0, 4)
@@ -226,7 +229,7 @@ export async function consultaIaTribunal(args: ConsultaIaArgs) {
     anterior: args.anterior,
     corte: args.tribunal === "STJ" ? "acervo oficial de dados abertos desde 16/12/2025, com atualização diária; não é uma consulta ao vivo ao SCON" : undefined,
   });
-  const bruto = await geminiTexto(INSTRUCOES_TRIBUNAL, prompt);
+  const bruto = await geminiTexto(INSTRUCOES_TRIBUNAL, prompt, args.authHeader);
   const filtrado = filtrarMarkdown(
     bruto,
     new Set(lidas.map((x) => x.decisao.id)),

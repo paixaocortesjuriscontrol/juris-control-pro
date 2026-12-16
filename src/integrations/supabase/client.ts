@@ -44,6 +44,10 @@ const fetchComRenovacao: typeof fetch = async (input, init) => {
       window.dispatchEvent(new Event('jc-chamada-sem-login'));
     }
   }
+  // Função do servidor recusou: quem usa IA pessoal confere se a falha veio dela (ver AvisoFalhaIaPessoal).
+  if (typeof window !== 'undefined' && !resp.ok && url.includes('/functions/v1/') && !url.includes('/functions/v1/ia-pessoal')) {
+    window.dispatchEvent(new Event('jc-funcao-falhou'));
+  }
   if ((resp.status === 401 || resp.status === 403) && !url.includes('/auth/v1/')) {
     const corpo = await resp.clone().text().catch(() => '');
     const enviados = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));

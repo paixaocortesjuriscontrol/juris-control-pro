@@ -5,7 +5,7 @@ import { z } from "npm:zod@3.23.8";
 import { filtrarMarkdown, SCHEMA_PLANO } from "./ia.ts";
 import { montarPrompt, COMPLEMENTO_TELA } from "./prompt_pesquisa.ts";
 import { baseUrlDaConfig, BASE_URL_RESERVA, montarCorpoPesquisa, limparHtml, limparTexto } from "./tst.ts";
-import { geminiChatCompletionsFetch } from "../_shared/gemini-openai-compat.ts";
+import { geminiChatCompletionsFetch, mensagemErroIa } from "../_shared/gemini-openai-compat.ts";
 
 const ORIGEM = "https://jurisprudencia.tst.jus.br";
 const HEADERS_TST = {
@@ -119,7 +119,7 @@ Deno.serve(async (req) => {
       return json({ total: d.totalRegistros || 0, registros });
     }
 
-    if (b.acao === "consulta_ia") return json(await consultaIa(b, claims.claims.sub as string, admin));
+    if (b.acao === "consulta_ia") return json(await consultaIa(b, claims.claims.sub as string, admin, auth));
 
     // inteiro_teor
     const { data: cache } = await admin.from("jurisprudencia_tst_cache").select("inteiro_teor_html,buscado_em").eq("id_tst", b.id).maybeSingle();
@@ -135,6 +135,8 @@ Deno.serve(async (req) => {
     return json({ html, cache: false });
   } catch (e) {
     console.error("jurisprudencia-tst", e);
+    const pessoal = String(e).match(/((?:Sua IA pessoal|Não foi possível abrir a chave da sua IA pessoal)[\s\S]*)/);
+    if (pessoal) return json({ error: pessoal[1], ia_pessoal: true }, 502);
     if (String(e).includes("gemini")) return json({ error: "A IA não respondeu agora. Tente de novo em alguns minutos." }, 502);
     return json({ error: "O TST não respondeu, tente em alguns minutos." }, 502);
   }
@@ -142,25 +144,25 @@ Deno.serve(async (req) => {
 
 const MODELO_GEMINI = () => Deno.env.get("GEMINI_MODEL") || "gemini-flash-latest";
 
-async function gemini(instrucoes: string, entrada: string, nome: string, schema: unknown) {
+async function gemini(instrucoes: string, entrada: string, nome: string, schema: unknown, authHeader?: string) {
   const r = await geminiChatCompletionsFetch({
-    _ai_usage: { edgeFunction: "jurisprudencia-tst" },
+    _ai_usage: { edgeFunction: "jurisprudencia-tst", authHeader },
     model: MODELO_GEMINI(), temperature: 0.2,
     messages: [{ role: "system", content: instrucoes }, { role: "user", content: entrada }],
     response_format: { type: "json_schema", json_schema: { name: nome, schema, strict: true } },
   });
-  if (!r.ok) throw new Error("gemini " + r.status + " " + (await r.text()).slice(0, 300));
+  if (!r.ok) throw new Error("gemini " + r.status + " " + (await mensagemErroIa(r)).slice(0, 600));
   const d = await r.json();
   return JSON.parse(d.choices[0].message.content);
 }
 
-async function geminiTexto(instrucoes: string, entrada: string): Promise<string> {
+async function geminiTexto(instrucoes: string, entrada: string, authHeader?: string): Promise<string> {
   const r = await geminiChatCompletionsFetch({
-    _ai_usage: { edgeFunction: "jurisprudencia-tst" },
+    _ai_usage: { edgeFunction: "jurisprudencia-tst", authHeader },
     model: MODELO_GEMINI(), temperature: 0.2,
     messages: [{ role: "system", content: instrucoes }, { role: "user", content: entrada }],
   });
-  if (!r.ok) throw new Error("gemini " + r.status + " " + (await r.text()).slice(0, 300));
+  if (!r.ok) throw new Error("gemini " + r.status + " " + (await mensagemErroIa(r)).slice(0, 600));
   const d = await r.json();
   return String(d.choices[0].message.content || "").trim();
 }
@@ -186,10 +188,10 @@ async function teor(admin: any, id: string): Promise<string> {
   return html.replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
 }
 
-async function consultaIa(b: any, userId: string, admin: any) {
+async function consultaIa(b: any, userId: string, admin: any, authHeader: string) {
   const plano = await gemini(
     "Você planeja pesquisas no buscador de jurisprudência do TST. Identifique órgão, tema, parcela/instituto, partes ou categoria e período. Gere de 2 a 4 buscas curtas e diferentes, com variações e o vocabulário do tribunal (sinônimos, nomes de bancos, súmulas, OJs, IRR, siglas como PLR). 'todas' = palavras obrigatórias (2 a 4 palavras), 'qualquer' = alternativas, 'exata' = expressão exata ou vazio.",
-    (b.anterior ? "Contexto anterior:\n" + b.anterior + "\n\n" : "") + "Pergunta: " + b.pergunta, "plano", SCHEMA_PLANO);
+    (b.anterior ? "Contexto anterior:\n" + b.anterior + "\n\n" : "") + "Pergunta: " + b.pergunta, "plano", SCHEMA_PLANO, authHeader);
   const buscas = (plano.buscas || []).slice(0, 4);
   const base = { tipos: b.tipos?.length ? b.tipos : ["ACORDAO"], orgaosJudicantes: b.orgaosJudicantes || [], julgamentoInicial: b.julgamentoInicial || null, julgamentoFinal: b.julgamentoFinal || null, ordenacao: "relevancia" };
   // Cada busca roda por relevância e por data, para trazer os principais e os mais recentes.
@@ -218,7 +220,7 @@ async function consultaIa(b: any, userId: string, admin: any) {
   const instrucoes = montarPrompt({ dataAtual: hoje, dataCorte: `consulta direta ao TST em ${hoje}`, advogado: perfil?.nome || "", clientePolo: String(b.cliente_polo || "").slice(0, 200) }) + COMPLEMENTO_TELA;
   const fichasComLink = fichasLista.join("\n\n");
   const bruto = await geminiTexto(instrucoes,
-    (b.anterior ? "Conversa anterior:\n" + b.anterior + "\n\n" : "") + "PERGUNTA: " + b.pergunta + "\n\nREGISTRO DAS BUSCAS:\n" + registroBuscas + "\n\nDECISÕES ENCONTRADAS NO TST:\n" + fichasComLink);
+    (b.anterior ? "Conversa anterior:\n" + b.anterior + "\n\n" : "") + "PERGUNTA: " + b.pergunta + "\n\nREGISTRO DAS BUSCAS:\n" + registroBuscas + "\n\nDECISÕES ENCONTRADAS NO TST:\n" + fichasComLink, authHeader);
   const material = (fichasComLink + " " + (b.anterior || "")).replace(/\D/g, "");
   const { markdown, removidos } = filtrarMarkdown(bruto, new Set(achados.map((g) => g.id)), material);
   const citados = new Set([...markdown.matchAll(/#tst-([^)\s]+)/g)].map((m) => m[1]));

@@ -1,9 +1,14 @@
 """User-facing additions to the official manuals, verified against release features."""
 
-VERSION = "10.5.55"
+VERSION = "10.5.57"
 RELEASE_DATE = "16 de dezembro de 2026"
 
 CHAPTERS = [
+    ("Novidades da versão 10.5.57", "Cada pessoa pode manter o Gemini do escritório ou usar a própria IA, por chave de API, em todas as funções de IA que aciona.", [
+        ("Minha conta — Inteligência artificial", ["Clique no seu nome, no alto da tela, e abra Inteligência artificial. O Gemini do escritório é o padrão; quem não alterar nada continua como antes.", "Para usar a sua IA, escolha Minha IA pessoal, selecione o fornecedor (Google Gemini, OpenAI ou Anthropic), cole a chave de API da sua conta e clique em Conferir chave e listar modelos.", "Escolha o modelo do dia a dia e, se quiser, um modelo para análises mais pesadas. Confirme o aviso de sigilo e clique em Testar e salvar: a chave só é gravada se a IA responder ao teste.", "A chave de API é criada na sua conta do fornecedor e é cobrada à parte da assinatura do aplicativo (ChatGPT Plus, Claude Pro ou Gemini Advanced não incluem chave de API)."]),
+        ("Segurança e sigilo", ["Depois de salva, a chave não é mais exibida: aparecem só o fornecedor, o modelo e os quatro últimos caracteres. Ela fica cifrada no servidor e ninguém, nem administradores, consegue vê-la ou usá-la.", "Com a IA pessoal ativa, os textos das suas consultas (publicações, documentos e dados de processos) são enviados para a sua conta no fornecedor escolhido.", "Rotinas automáticas do sistema continuam sempre no Gemini do escritório."]),
+        ("Quando a IA pessoal falha", ["Se a chave for revogada, ficar sem saldo ou atingir o limite, o sistema mostra o motivo e oferece o botão Usar o Gemini do escritório. Ele não troca sozinho.", "Em Inteligência artificial, use Testar para conferir a chave, Trocar chave ou modelo para atualizar e Remover para apagar a chave e voltar ao padrão.", "Nas telas de jurisprudência, um aviso ao lado do botão de pesquisa mostra qual IA vai responder."]),
+    ]),
     ("Novidades da versão 10.5.55", "Jurisprudência do STJ pelos Dados Abertos oficiais, com acervo diário e as mesmas ferramentas dos demais tribunais.", [
         ("STJ em Jurisprudência — Demais Tribunais", ["Selecione STJ na tela Jurisprudência — Demais Tribunais. A pesquisa usa os Dados Abertos oficiais do Diário da Justiça, com carga inicial desde 16/12/2025 e atualização diária acumulativa.", "Pesquise acórdãos ou decisões terminativas por palavras, expressão exata, processo, ministro e data de publicação. O conjunto oficial não oferece filtros por data de julgamento ou órgão julgador.", "O botão Inteiro teor fica disponível quando o arquivo oficial inclui o texto da decisão. Quando o ZIP traz somente os metadados, a tela informa a limitação e mantém os dados da pesquisa.", "IA, Word, planilha e vínculo ao processo funcionam como nos demais tribunais. A IA só analisa e cita íntegras efetivamente recuperadas do acervo oficial."]),
     ]),

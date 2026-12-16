@@ -6,6 +6,8 @@ import { Copy, FileDown, History, Link2, Loader2, Sparkles, Trash2 } from "lucid
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
+import { useIaPessoal } from "@/hooks/useIaPessoal";
+import { SeloIaUsada } from "@/components/comum/SeloIaUsada";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -27,6 +29,7 @@ const ETAPAS = ["Planejando as buscas", "Consultando a fonte oficial", "Lendo as
 
 export function ConsultaIaTribunais({ tribunal, bases, onAbrir, onVincular }: { tribunal: TribunalCodigo; bases: { codigo: BaseTribunal; nome: string }[]; onAbrir: (d: DecisaoTribunal) => void; onVincular: (d: DecisaoTribunal) => void }) {
   const { user } = useAuth();
+  const { avisarFalhaIa } = useIaPessoal();
   const userId = user?.id;
   const qc = useQueryClient();
   const [pergunta, setPergunta] = useState("");
@@ -78,7 +81,7 @@ export function ConsultaIaTribunais({ tribunal, bases, onAbrir, onVincular }: { 
       }
       setConversa((c) => (aprofundar ? [...c, nova] : [nova]));
       setPergunta("");
-    } catch (e) { toast.error((e as Error).message); }
+    } catch (e) { avisarFalhaIa((e as Error).message); }
     finally { clearInterval(t); setCarregando(false); }
   };
 
@@ -103,9 +106,10 @@ export function ConsultaIaTribunais({ tribunal, bases, onAbrir, onVincular }: { 
             <div className="space-y-1"><Label className="text-xs">{tribunal === "STJ" ? "Publicação de" : "Julgados de"}</Label><Input aria-label={tribunal === "STJ" ? "Publicação de" : "Julgados de"} type="date" value={ini} onChange={(e) => setIni(e.target.value)} className="h-8 w-40" /></div>
             <div className="space-y-1"><Label className="text-xs">{tribunal === "STJ" ? "Publicação até" : "até"}</Label><Input aria-label={tribunal === "STJ" ? "Publicação até" : "Julgados até"} type="date" value={fim} onChange={(e) => setFim(e.target.value)} className="h-8 w-40" /></div>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button onClick={() => perguntar(false)} disabled={carregando}>{carregando ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}Pesquisar com IA</Button>
             {conversa.length > 0 && <Button variant="outline" onClick={() => perguntar(true)} disabled={carregando}>Aprofundar na mesma conversa</Button>}
+            <SeloIaUsada className="ml-auto" />
           </div>
           {carregando && <p className="text-sm text-muted-foreground">{ETAPAS[etapa]}… (pode levar até 1 minuto)</p>}
         </CardContent></Card>

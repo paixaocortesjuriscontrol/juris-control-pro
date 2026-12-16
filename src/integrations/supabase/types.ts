@@ -166,10 +166,12 @@ export type Database = {
           duracao_ms: number | null
           edge_function: string
           erro: string | null
+          fornecedor: string | null
           id: string
           metadata: Json | null
           model: string
           origem: string | null
+          origem_credencial: string
           prompt_tokens: number | null
           status: string
           total_tokens: number | null
@@ -184,10 +186,12 @@ export type Database = {
           duracao_ms?: number | null
           edge_function: string
           erro?: string | null
+          fornecedor?: string | null
           id?: string
           metadata?: Json | null
           model: string
           origem?: string | null
+          origem_credencial?: string
           prompt_tokens?: number | null
           status?: string
           total_tokens?: number | null
@@ -201,10 +205,12 @@ export type Database = {
           duracao_ms?: number | null
           edge_function?: string
           erro?: string | null
+          fornecedor?: string | null
           id?: string
           metadata?: Json | null
           model?: string
           origem?: string | null
+          origem_credencial?: string
           prompt_tokens?: number | null
           status?: string
           total_tokens?: number | null
@@ -7891,6 +7897,52 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      ia_pessoal_usuario: {
+        Row: {
+          aceite_sigilo_em: string
+          ativo: boolean
+          chave_cifrada: string
+          chave_final: string
+          created_at: string
+          fornecedor: string
+          modelo: string
+          modelo_avancado: string | null
+          testado_em: string | null
+          ultimo_erro: string | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          aceite_sigilo_em?: string
+          ativo?: boolean
+          chave_cifrada: string
+          chave_final: string
+          created_at?: string
+          fornecedor: string
+          modelo: string
+          modelo_avancado?: string | null
+          testado_em?: string | null
+          ultimo_erro?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          aceite_sigilo_em?: string
+          ativo?: boolean
+          chave_cifrada?: string
+          chave_final?: string
+          created_at?: string
+          fornecedor?: string
+          modelo?: string
+          modelo_avancado?: string | null
+          testado_em?: string | null
+          ultimo_erro?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
       }
       intimacoes_detectadas: {
         Row: {

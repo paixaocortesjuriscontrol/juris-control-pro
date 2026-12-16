@@ -20,6 +20,8 @@ import { NotificacoesDropdown } from "./NotificacoesDropdown";
 import { useAcompanhamentoEspecialNovidades } from "@/hooks/useAcompanhamentoEspecialNovidades";
 import { AlterarSenhaDialog } from "./AlterarSenhaDialog";
 import { MeuPerfilDialog } from "./MeuPerfilDialog";
+import { MinhaIaSecao } from "./MinhaIaSecao";
+import { AvisoFalhaIaPessoal } from "@/hooks/useIaPessoal";
 import { ConfigNotificacoesUsuarioCard } from "@/components/configuracoes/ConfigNotificacoesUsuarioCard";
 import { Badge } from "@/components/ui/badge";
 import { BuscaGlobalPainel } from "@/components/painel/BuscaGlobalPainel";
@@ -39,7 +41,7 @@ export function Header({ title, subtitle, headerActions }: HeaderProps) {
   const { total: novidadesAcomp, temNovidades, marcarComoVistas } = useAcompanhamentoEspecialNovidades();
   const navigate = useNavigate();
   const [menuUsuarioOpen, setMenuUsuarioOpen] = useState(false);
-  const [secaoConta, setSecaoConta] = useState<"menu" | "perfil" | "senha" | "notificacoes">("menu");
+  const [secaoConta, setSecaoConta] = useState<"menu" | "perfil" | "senha" | "notificacoes" | "ia">("menu");
   const [profileNome, setProfileNome] = useState<string | null>(null);
   const [profileAvatarUrl, setProfileAvatarUrl] = useState<string | null>(null);
 
@@ -109,13 +111,17 @@ export function Header({ title, subtitle, headerActions }: HeaderProps) {
     ? "Meu Perfil"
     : secaoConta === "senha"
       ? "Alterar Senha"
-      : "Notificações";
+      : secaoConta === "ia"
+        ? "Inteligência artificial"
+        : "Notificações";
 
   const descricaoSecao = secaoConta === "perfil"
     ? "Atualize seus dados pessoais."
     : secaoConta === "senha"
       ? "Digite sua nova senha abaixo."
-      : "Escolha como e quando você quer receber os avisos.";
+      : secaoConta === "ia"
+        ? "Escolha entre o Gemini do escritório e a sua IA pessoal."
+        : "Escolha como e quando você quer receber os avisos.";
 
   return (
     <header className="min-h-16 py-2 bg-card border-b border-border flex flex-wrap items-center justify-between gap-y-2 px-4 lg:px-6 print:hidden">
@@ -163,6 +169,7 @@ export function Header({ title, subtitle, headerActions }: HeaderProps) {
           </button>
         )}
 
+        <AvisoFalhaIaPessoal />
         {/* Notifications */}
         <NotificacoesDropdown />
 
@@ -258,6 +265,14 @@ export function Header({ title, subtitle, headerActions }: HeaderProps) {
                     <Bell className="mr-3 h-4 w-4" />
                     Notificações
                   </Button>
+                  <Button
+                    variant="ghost"
+                    className="h-11 w-full justify-start px-3"
+                    onClick={() => setSecaoConta("ia")}
+                  >
+                    <Sparkles className="mr-3 h-4 w-4" />
+                    Inteligência artificial
+                  </Button>
                 </nav>
 
                 <SheetFooter className="border-t p-4 sm:justify-start">
@@ -299,6 +314,8 @@ export function Header({ title, subtitle, headerActions }: HeaderProps) {
                 }}
               />
             )}
+
+            {secaoConta === "ia" && <MinhaIaSecao />}
 
             {secaoConta === "notificacoes" && (
               <div className="min-h-0 flex-1 overflow-y-auto p-4">

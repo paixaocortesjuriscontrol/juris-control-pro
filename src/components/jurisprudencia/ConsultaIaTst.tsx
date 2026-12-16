@@ -14,6 +14,8 @@ import ReactMarkdown from "react-markdown";
 import { supabase } from "@/integrations/supabase/client";
 import { chaveHistoricoIaTst, DecisaoTst, dataBr, tituloCaso } from "@/lib/jurisprudenciaTst";
 import { useAuth } from "@/contexts/AuthContext";
+import { useIaPessoal } from "@/hooks/useIaPessoal";
+import { SeloIaUsada } from "@/components/comum/SeloIaUsada";
 import { ParecerIaTst, gerarWordParecerIa, parecerIaTexto } from "@/lib/exportarJurisprudenciaTst";
 
 type Orgao = { codigo: number; descricao: string };
@@ -23,6 +25,7 @@ const ETAPAS = ["Planejando a busca", "Consultando o TST", "Lendo os acórdãos"
 
 export function ConsultaIaTst({ orgaos, onAbrir, onVincular }: { orgaos: Orgao[]; onAbrir: (d: DecisaoTst) => void; onVincular: (d: DecisaoTst) => void }) {
   const { user } = useAuth();
+  const { avisarFalhaIa } = useIaPessoal();
   const userId = user?.id;
   const qc = useQueryClient();
   const [pergunta, setPergunta] = useState("");
@@ -62,7 +65,7 @@ export function ConsultaIaTst({ orgaos, onAbrir, onVincular }: { orgaos: Orgao[]
       setConversa((c) => (aprofundar ? [...c, nova] : [nova]));
       setPergunta("");
       await qc.invalidateQueries({ queryKey: chaveHistoricoIaTst(userId) });
-    } catch (e) { toast.error((e as Error).message); }
+    } catch (e) { avisarFalhaIa((e as Error).message); }
     finally { clearInterval(t); setCarregando(false); }
   };
 
@@ -97,9 +100,10 @@ export function ConsultaIaTst({ orgaos, onAbrir, onVincular }: { orgaos: Orgao[]
                       onCheckedChange={(v) => setOrgaosSel((s) => v ? [...s, { codigo: o.codigo, descricao: o.descricao }] : s.filter((x) => x.codigo !== o.codigo))} />{o.descricao}
                   </label>))}
               </div></details>)}
-          <div className="flex gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button onClick={() => perguntar(false)} disabled={carregando}>{carregando ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}Pesquisar com IA</Button>
             {conversa.length > 0 && <Button variant="outline" onClick={() => perguntar(true)} disabled={carregando}>Aprofundar na mesma conversa</Button>}
+            <SeloIaUsada className="ml-auto" />
           </div>
           {carregando && <p className="text-sm text-muted-foreground">{ETAPAS[etapa]}… (pode levar até 1 minuto)</p>}
         </CardContent></Card>

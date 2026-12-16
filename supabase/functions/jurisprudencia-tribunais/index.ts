@@ -158,7 +158,7 @@ Deno.serve(async (req) => {
     if (!body.pergunta || body.pergunta.trim().length < 5) return json({ error: "Escreva a pergunta com um pouco mais de detalhe." }, 400);
     const filtros = filtrosValidos(body.filtros);
     const resultado = await consultaIaTribunal({
-      tribunal: body.tribunal, pergunta: body.pergunta.trim(), filtros,
+      tribunal: body.tribunal, pergunta: body.pergunta.trim(), filtros, authHeader: auth,
       anterior: body.anterior, pesquisar: (f) => pesquisarTribunal(body.tribunal, f, admin), lerInteiroTeor: async (id, recuperada) => {
         const r = await inteiroTeorComCache(id, recuperada);
         return { decisao: r.decisao, html: r.html };
@@ -168,6 +168,8 @@ Deno.serve(async (req) => {
   } catch (e) {
     if (e instanceof z.ZodError) return json({ error: "Revise os filtros informados.", campos: e.flatten() }, 400);
     if (e instanceof FonteTribunalError) return json({ error: e.message }, e.status);
+    const pessoal = String(e).match(/((?:Sua IA pessoal|Não foi possível abrir a chave da sua IA pessoal)[\s\S]*)/);
+    if (pessoal) return json({ error: pessoal[1], ia_pessoal: true }, 502);
     if (String(e).includes("gemini")) return json({ error: "A IA não respondeu agora. Tente de novo em alguns minutos." }, 502);
     console.error("jurisprudencia-tribunais", e);
     return json({ error: "Não foi possível concluir a pesquisa agora." }, 500);

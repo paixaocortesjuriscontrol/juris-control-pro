@@ -234,3 +234,6 @@ verify_jwt = true
 
 [functions.jurisprudencia-stj-importar]
 verify_jwt = true
+
+[functions.ia-pessoal]
+verify_jwt = true

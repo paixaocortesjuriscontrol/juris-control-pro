@@ -1,8 +1,9 @@
 // Versão do sistema - atualizar a cada release
-export const APP_VERSION = "10.5.56";
+export const APP_VERSION = "10.5.57";
 
 // Changelog resumido (opcional, para referência interna)
 export const VERSION_HISTORY = [
+  { version: "10.5.57", date: "2026-12-16", notes: "IA pessoal: em Minha conta > Inteligência artificial, cada pessoa pode manter o Gemini do escritório (padrão) ou cadastrar a própria chave de API (Google Gemini, OpenAI ou Anthropic) para todas as funções de IA que ela aciona; a chave fica cifrada no servidor, rotinas automáticas seguem no escritório, falha da IA pessoal não troca sozinha e o consumo pessoal não entra no custo do escritório." },
   { version: "10.5.56", date: "2026-12-16", notes: "Pergunte à IA (Jurisprudência TST e Demais Tribunais): corrigido o erro que impedia a consulta de começar; quando o servidor recusa, a tela mostra o motivo em vez de um aviso genérico." },
   { version: "10.5.55", date: "2026-12-16", notes: "Jurisprudência — Demais Tribunais passa a incluir o STJ pelos Dados Abertos oficiais, com acervo desde 16/12/2025, atualização diária, pesquisa, íntegra quando disponível, IA, Word, planilha e vínculo ao processo." },
   { version: "10.5.54", date: "2026-12-16", notes: "Nova tela Jurisprudência — Demais Tribunais com STF, TRF4 e TRF2: pesquisa oficial com filtros e paginação, íntegra lateral, IA Gemini com histórico privado, Word, planilha e vínculo separado na ficha do processo. IA da Jurisprudência TST migrada de gpt-4o-mini para a API Gemini do escritório." },
