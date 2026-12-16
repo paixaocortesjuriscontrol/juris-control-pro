@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import ReactMarkdown from "react-markdown";
 import { Copy, FileDown, History, Link2, Loader2, Sparkles, Trash2 } from "lucide-react";
@@ -11,7 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { BaseTribunal, DecisaoTribunal, ParecerIaTribunal, TribunalCodigo } from "@/lib/jurisprudenciaTribunais";
+import { BaseTribunal, chaveHistoricoIaTribunal, DecisaoTribunal, ParecerIaTribunal, TribunalCodigo } from "@/lib/jurisprudenciaTribunais";
 import { gerarWordParecerIaTribunal, parecerIaTribunalTexto } from "@/lib/exportarJurisprudenciaTribunais";
 
 type Consulta = {
@@ -26,6 +26,7 @@ const ETAPAS = ["Planejando as buscas", "Consultando a fonte oficial", "Lendo as
 
 export function ConsultaIaTribunais({ tribunal, bases, onAbrir, onVincular }: { tribunal: TribunalCodigo; bases: { codigo: BaseTribunal; nome: string }[]; onAbrir: (d: DecisaoTribunal) => void; onVincular: (d: DecisaoTribunal) => void }) {
   const { user } = useAuth();
+  const userId = user?.id;
   const qc = useQueryClient();
   const [pergunta, setPergunta] = useState("");
   const [base, setBase] = useState<BaseTribunal>("acordaos");
@@ -35,11 +36,15 @@ export function ConsultaIaTribunais({ tribunal, bases, onAbrir, onVincular }: { 
   const [etapa, setEtapa] = useState(0);
   const [conversa, setConversa] = useState<Consulta[]>([]);
 
+  useEffect(() => { setConversa([]); setPergunta(""); }, [userId]);
+
   const historico = useQuery({
-    queryKey: ["jurisprudencia-tribunais-ia-historico", tribunal],
+    queryKey: chaveHistoricoIaTribunal(userId, tribunal),
+    enabled: Boolean(userId),
     queryFn: async () => {
+      if (!userId) return [];
       const { data, error } = await supabase.from("jurisprudencia_tribunais_consultas_ia")
-        .select("id,pergunta,resposta,precedentes,created_at").eq("tribunal", tribunal)
+        .select("id,pergunta,resposta,precedentes,created_at").eq("user_id", userId).eq("tribunal", tribunal)
         .order("created_at", { ascending: false }).limit(30);
       if (error) throw error;
       return data || [];
@@ -68,7 +73,7 @@ export function ConsultaIaTribunais({ tribunal, bases, onAbrir, onVincular }: { 
       if (erroHistorico) toast.warning("A resposta foi concluída, mas não foi possível salvar o histórico.");
       else {
         nova.id = salvo.id;
-        await qc.invalidateQueries({ queryKey: ["jurisprudencia-tribunais-ia-historico", tribunal] });
+        await qc.invalidateQueries({ queryKey: chaveHistoricoIaTribunal(userId, tribunal) });
       }
       setConversa((c) => (aprofundar ? [...c, nova] : [nova]));
       setPergunta("");
@@ -79,7 +84,7 @@ export function ConsultaIaTribunais({ tribunal, bases, onAbrir, onVincular }: { 
   const apagar = async (id: string) => {
     const { error } = await supabase.from("jurisprudencia_tribunais_consultas_ia").delete().eq("id", id);
     if (error) { toast.error("Não foi possível apagar."); return; }
-    await qc.invalidateQueries({ queryKey: ["jurisprudencia-tribunais-ia-historico", tribunal] });
+    await qc.invalidateQueries({ queryKey: chaveHistoricoIaTribunal(userId, tribunal) });
   };
 
   return (

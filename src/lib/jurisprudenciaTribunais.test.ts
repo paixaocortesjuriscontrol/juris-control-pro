@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
-import { FILTROS_INICIAIS_TRIBUNAL, filtrosTribunalDaUrl, filtrosTribunalVazios, referenciaDecisaoTribunal } from "./jurisprudenciaTribunais";
+import { chaveHistoricoIaTribunal, FILTROS_INICIAIS_TRIBUNAL, filtrosTribunalDaUrl, filtrosTribunalVazios, referenciaDecisaoTribunal } from "./jurisprudenciaTribunais";
 
 test("filtros e página da jurisprudência permanecem na URL", () => {
   const f = { ...FILTROS_INICIAIS_TRIBUNAL, termo: "horas extras", base: "decisoes" as const, pagina: 4 };
@@ -27,4 +27,10 @@ test("referência da decisão identifica o tribunal", () => {
   const r = referenciaDecisaoTribunal({ id: "a", tribunal: "STF", fonte: "STF", base: "acordaos", tipo: "Acórdãos", numero_formatado: "ARE 1", link_oficial: "https://jurisprudencia.stf.jus.br/" });
   assert.match(r, /STF/);
   assert.match(r, /ARE 1/);
+});
+
+test("histórico de IA dos demais tribunais é separado por conta e tribunal", () => {
+  assert.notDeepEqual(chaveHistoricoIaTribunal("conta-a", "STF"), chaveHistoricoIaTribunal("conta-b", "STF"));
+  assert.notDeepEqual(chaveHistoricoIaTribunal("conta-a", "STF"), chaveHistoricoIaTribunal("conta-a", "TRF2"));
+  assert.equal(chaveHistoricoIaTribunal(undefined, "STF")[1], undefined);
 });

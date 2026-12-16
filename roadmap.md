@@ -5,7 +5,8 @@
 - [x] Criar armazenamento seguro e integração própria para os demais tribunais
 - [x] Integrar pesquisa e íntegra oficiais do STF, TRF4 e TRF2, com filtros, paginação e cache por tribunal
 - [x] Criar a tela separada com IA, histórico, Word, planilha e vínculo aos processos
-- [x] Testar regras e regressão do TST: 24 testes; consultas reais de STF, TRF4 e TRF2; 11 verificações visuais com sessão simulada; caminhos autenticados reais não verificados
+- [x] Testar regras e regressão do TST: 27 testes das funções e 9 da tela; consultas reais de STF, TRF4 e TRF2; 12 verificações visuais, inclusive troca de conta sem vazamento do histórico; caminhos autenticados reais não verificados
+- [x] Corrigir revisão independente: histórico por conta no TST e demais tribunais, citações STF conferidas e metadados dos TRFs preservados no cache da IA
 - [x] Verificar demais fontes oficiais: STJ, TSE, STM e JT bloquearam o acesso; TRF3 respondeu Access Denied; TRFs 1, 5 e 6 não resolveram os endereços; CJF excedeu o tempo; STJ dados abertos não oferecem pesquisa por decisão
 
 ## Pedidos da Isabela (Santander Cível)

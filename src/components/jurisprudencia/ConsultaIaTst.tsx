@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -11,7 +11,8 @@ import { Copy, FileDown, History, Link2, Loader2, Sparkles, Trash2 } from "lucid
 import { toast } from "sonner";
 import ReactMarkdown from "react-markdown";
 import { supabase } from "@/integrations/supabase/client";
-import { DecisaoTst, dataBr, tituloCaso } from "@/lib/jurisprudenciaTst";
+import { chaveHistoricoIaTst, DecisaoTst, dataBr, tituloCaso } from "@/lib/jurisprudenciaTst";
+import { useAuth } from "@/contexts/AuthContext";
 import { ParecerIaTst, gerarWordParecerIa, parecerIaTexto } from "@/lib/exportarJurisprudenciaTst";
 
 type Orgao = { codigo: number; descricao: string };
@@ -20,6 +21,8 @@ type Consulta = { id?: string | null; pergunta: string; resposta: ParecerIaTst |
 const ETAPAS = ["Planejando a busca", "Consultando o TST", "Lendo os acórdãos", "Escrevendo a resposta"];
 
 export function ConsultaIaTst({ orgaos, onAbrir, onVincular }: { orgaos: Orgao[]; onAbrir: (d: DecisaoTst) => void; onVincular: (d: DecisaoTst) => void }) {
+  const { user } = useAuth();
+  const userId = user?.id;
   const qc = useQueryClient();
   const [pergunta, setPergunta] = useState("");
   const [clientePolo, setClientePolo] = useState("");
@@ -29,16 +32,21 @@ export function ConsultaIaTst({ orgaos, onAbrir, onVincular }: { orgaos: Orgao[]
   const [etapa, setEtapa] = useState(0);
   const [conversa, setConversa] = useState<Consulta[]>([]);
 
+  useEffect(() => { setConversa([]); setPergunta(""); }, [userId]);
+
   const historico = useQuery({
-    queryKey: ["jurisprudencia-ia-historico"],
+    queryKey: chaveHistoricoIaTst(userId),
+    enabled: Boolean(userId),
     queryFn: async () => {
-      const { data, error } = await supabase.from("jurisprudencia_tst_consultas_ia").select("id,pergunta,resposta,precedentes,created_at").order("created_at", { ascending: false }).limit(30);
+      if (!userId) return [];
+      const { data, error } = await supabase.from("jurisprudencia_tst_consultas_ia").select("id,pergunta,resposta,precedentes,created_at").eq("user_id", userId).order("created_at", { ascending: false }).limit(30);
       if (error) throw error; return data || [];
     },
   });
 
   const perguntar = async (aprofundar: boolean) => {
     if (pergunta.trim().length < 5) { toast.error("Escreva a pergunta com um pouco mais de detalhe."); return; }
+    if (!userId) { toast.error("Sua sessão expirou. Entre novamente."); return; }
     setCarregando(true); setEtapa(0);
     const t = setInterval(() => setEtapa((e) => Math.min(e + 1, ETAPAS.length - 1)), 6000);
     const ultima = aprofundar ? conversa[conversa.length - 1] : null;
@@ -52,7 +60,7 @@ export function ConsultaIaTst({ orgaos, onAbrir, onVincular }: { orgaos: Orgao[]
       const nova: Consulta = { id: data.id, pergunta: pergunta.trim(), resposta: data.resposta, precedentes: data.precedentes || [], aviso: data.aviso };
       setConversa((c) => (aprofundar ? [...c, nova] : [nova]));
       setPergunta("");
-      await qc.invalidateQueries({ queryKey: ["jurisprudencia-ia-historico"] });
+      await qc.invalidateQueries({ queryKey: chaveHistoricoIaTst(userId) });
     } catch (e) { toast.error((e as Error).message); }
     finally { clearInterval(t); setCarregando(false); }
   };
@@ -60,7 +68,7 @@ export function ConsultaIaTst({ orgaos, onAbrir, onVincular }: { orgaos: Orgao[]
   const apagar = async (id: string) => {
     const { error } = await supabase.from("jurisprudencia_tst_consultas_ia").delete().eq("id", id);
     if (error) { toast.error("Não foi possível apagar."); return; }
-    await qc.invalidateQueries({ queryKey: ["jurisprudencia-ia-historico"] });
+    await qc.invalidateQueries({ queryKey: chaveHistoricoIaTst(userId) });
   };
 
   return (

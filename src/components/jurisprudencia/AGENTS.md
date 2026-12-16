@@ -5,3 +5,4 @@
 - Full text opens in the right-side panel and is loaded on demand. Word and spreadsheet exports include court, official source and link.
 - Process links invalidate `processo-jurisprudencias` for TST or `processo-jurisprudencias-tribunais` for other courts, and the process card presents both origins in separate sections.
 - AI accepts only citations returned by the official source and recovered by the backend; failed full-text reads are shown as limitations, never as decisions read.
+- AI history query keys include the authenticated user ID (and court for non-TST), queries are disabled without a user, and conversation state resets on identity changes; never rely on RLS to protect a shared browser cache.

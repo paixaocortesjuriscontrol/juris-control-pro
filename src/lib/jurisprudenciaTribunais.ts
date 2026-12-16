@@ -3,6 +3,8 @@ import { supabase } from "@/integrations/supabase/client";
 export type TribunalCodigo = "STF" | "TRF4" | "TRF2";
 export type BaseTribunal = "acordaos" | "decisoes" | "sumulas" | "informativos";
 export const TAMANHO_JURISPRUDENCIA_TRIBUNAL = 20;
+export const chaveHistoricoIaTribunal = (userId: string | undefined, tribunal: TribunalCodigo) =>
+  ["jurisprudencia-tribunais-ia-historico", userId, tribunal] as const;
 
 export interface FiltrosTribunal {
   termo?: string;

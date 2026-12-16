@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { dataBr, referenciaDecisao, filtrosVazios } from "./jurisprudenciaTst";
+import { chaveHistoricoIaTst, dataBr, referenciaDecisao, filtrosVazios } from "./jurisprudenciaTst";
 
 test("data em formato brasileiro", () => {
   assert.equal(dataBr("2026-12-09"), "09/12/2026");
@@ -17,4 +17,9 @@ test("referência da decisão", () => {
 test("pesquisa sem nenhum critério é recusada", () => {
   assert.equal(filtrosVazios({ tipos: ["ACORDAO"] }), true);
   assert.equal(filtrosVazios({ todas: "horas extras" }), false);
+});
+
+test("histórico de IA do TST é separado por conta", () => {
+  assert.notDeepEqual(chaveHistoricoIaTst("conta-a"), chaveHistoricoIaTst("conta-b"));
+  assert.equal(chaveHistoricoIaTst(undefined)[1], undefined);
 });

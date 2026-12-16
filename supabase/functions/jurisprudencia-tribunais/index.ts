@@ -4,7 +4,7 @@ import { z } from "npm:zod@3.23.8";
 import { BASES_STF, buscarInteiroTeorStf, FonteTribunalError, pesquisarStf } from "./stf.ts";
 import { BASES_TRF4, buscarInteiroTeorTrf4, pesquisarTrf4 } from "./trf4.ts";
 import { BASES_TRF2, buscarInteiroTeorTrf2, pesquisarTrf2 } from "./trf2.ts";
-import { consultaIaTribunal } from "./ia.ts";
+import { consultaIaTribunal, mesclarDecisaoRecuperada } from "./ia.ts";
 import type { DecisaoTribunal, FiltrosTribunal, TribunalCodigo } from "./tipos.ts";
 
 const Body = z.object({
@@ -78,12 +78,21 @@ Deno.serve(async (req) => {
     if (!parsed.success) return json({ error: "Os dados enviados não são válidos.", campos: parsed.error.flatten() }, 400);
     const body = parsed.data;
 
-    const inteiroTeorComCache = async (id: string) => {
+    const inteiroTeorComCache = async (id: string, recuperada?: DecisaoTribunal) => {
       const { data: cache } = await admin.from("jurisprudencia_tribunais_cache")
         .select("decisao,inteiro_teor_html,buscado_em").eq("tribunal", body.tribunal).eq("id_externo", id).maybeSingle();
+      const cacheDecisao = cache?.decisao as DecisaoTribunal | undefined;
+      const decisao = mesclarDecisaoRecuperada(cacheDecisao, recuperada);
       const valido = cache?.buscado_em && Date.now() - new Date(cache.buscado_em).getTime() < 30 * 24 * 60 * 60 * 1000;
-      if (valido && cache.inteiro_teor_html) return { decisao: cache.decisao, html: cache.inteiro_teor_html, cache: true };
-      const r = await inteiroTeorNaFonte(body.tribunal, id, cache?.decisao as DecisaoTribunal | undefined);
+      if (valido && cache.inteiro_teor_html) {
+        if (recuperada && decisao && JSON.stringify(decisao) !== JSON.stringify(cacheDecisao)) {
+          const { error } = await admin.from("jurisprudencia_tribunais_cache").update({ decisao, link_oficial: decisao.link_oficial })
+            .eq("tribunal", body.tribunal).eq("id_externo", id);
+          if (error) console.error("metadados cache jurisprudencia", error.message);
+        }
+        return { decisao, html: cache.inteiro_teor_html, cache: true };
+      }
+      const r = await inteiroTeorNaFonte(body.tribunal, id, decisao);
       const { error } = await admin.from("jurisprudencia_tribunais_cache").upsert({
         tribunal: body.tribunal, id_externo: id, decisao: r.decisao,
         inteiro_teor_html: r.html, link_oficial: r.decisao.link_oficial, buscado_em: new Date().toISOString(),
@@ -133,8 +142,8 @@ Deno.serve(async (req) => {
     const filtros = filtrosValidos(body.filtros);
     const resultado = await consultaIaTribunal({
       tribunal: body.tribunal, pergunta: body.pergunta.trim(), filtros,
-      anterior: body.anterior, pesquisar: (f) => pesquisarTribunal(body.tribunal, f), lerInteiroTeor: async (id) => {
-        const r = await inteiroTeorComCache(id);
+      anterior: body.anterior, pesquisar: (f) => pesquisarTribunal(body.tribunal, f), lerInteiroTeor: async (id, recuperada) => {
+        const r = await inteiroTeorComCache(id, recuperada);
         return { decisao: r.decisao, html: r.html };
       },
     });

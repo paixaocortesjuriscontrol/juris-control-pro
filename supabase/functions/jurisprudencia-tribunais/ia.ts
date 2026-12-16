@@ -21,7 +21,44 @@ export function filtrarCitacoes(r: RespostaIaTribunal, ids: Set<string>): Respos
   }) };
 }
 
-export function filtrarMarkdown(md: string, ids: Set<string>, numerosDoMaterial: string, tribunal: TribunalCodigo = "STF") {
+export interface ReferenciasStf {
+  recuperadas: Set<string>;
+  citadasNosVotos: Set<string>;
+}
+
+const STF_REFERENCIA = /\b(?:ADI|ADPF|ADC|ADO|ARE|RE|AI|RMS|RCL|HC|RHC|CC|RC|MS|MI|MC|PSV|PET|RP|SLS)\s*(?:n[ºo°]\s*)?\d[\d.]{0,12}(?:\s*AgR)?\b/gi;
+
+function normalizarReferenciaStf(valor: string): string {
+  return valor.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+}
+
+function referenciasStfNoTexto(texto: string): Set<string> {
+  const referencias = new Set<string>();
+  for (const m of texto.matchAll(STF_REFERENCIA)) referencias.add(normalizarReferenciaStf(m[0]));
+  return referencias;
+}
+
+export function construirReferenciasStf(lidas: { decisao: DecisaoTribunal; html: string }[]): ReferenciasStf {
+  const recuperadas = new Set<string>();
+  const citadasNosVotos = new Set<string>();
+  for (const { decisao: d, html } of lidas) {
+    for (const valor of [d.numero_formatado, `${d.classe || ""} ${d.numero_formatado}`]) {
+      const normalizado = normalizarReferenciaStf(valor);
+      if (normalizado) recuperadas.add(normalizado);
+      for (const referencia of referenciasStfNoTexto(valor)) recuperadas.add(referencia);
+    }
+    for (const referencia of referenciasStfNoTexto(htmlParaTexto(html))) citadasNosVotos.add(referencia);
+  }
+  return { recuperadas, citadasNosVotos };
+}
+
+export function mesclarDecisaoRecuperada(cache?: DecisaoTribunal, recuperada?: DecisaoTribunal): DecisaoTribunal | undefined {
+  if (!cache) return recuperada;
+  if (!recuperada) return cache;
+  return { ...cache, ...recuperada };
+}
+
+export function filtrarMarkdown(md: string, ids: Set<string>, numerosDoMaterial: string, tribunal: TribunalCodigo = "STF", referencias?: ReferenciasStf) {
   let removidos = 0;
   const prefixo = `#${tribunal.toLowerCase()}-`;
   let texto = md.replace(/\[([^\]]+)\]\((#[a-z0-9]+-[^)]+)\)/gi, (tudo, rotulo, destino) => {
@@ -36,6 +73,16 @@ export function filtrarMarkdown(md: string, ids: Set<string>, numerosDoMaterial:
     removidos++;
     return `${n} [número não conferido no acervo]`;
   });
+  if (tribunal === "STF" && referencias) {
+    texto = texto.replace(STF_REFERENCIA, (referencia, offset: number) => {
+      const normalizada = normalizarReferenciaStf(referencia);
+      if (referencias.recuperadas.has(normalizada)) return referencia;
+      const contexto = texto.slice(Math.max(0, offset - 180), offset + referencia.length + 100);
+      if (referencias.citadasNosVotos.has(normalizada) && /citad[oa]s?|mencionad[oa]s?|referid[oa]s?|nos?\s+votos?|na\s+ementa/i.test(contexto)) return referencia;
+      removidos++;
+      return `${referencia} [referência não conferida no acervo]`;
+    });
+  }
   return { markdown: texto, removidos };
 }
 
@@ -96,7 +143,7 @@ interface ConsultaIaArgs {
   filtros: FiltrosTribunal;
   anterior?: string;
   pesquisar: (f: FiltrosTribunal) => Promise<ResultadoPesquisaTribunal>;
-  lerInteiroTeor: (id: string) => Promise<{ decisao: DecisaoTribunal; html: string }>;
+  lerInteiroTeor: (id: string, recuperada: DecisaoTribunal) => Promise<{ decisao: DecisaoTribunal; html: string }>;
 }
 
 export async function consultaIaTribunal(args: ConsultaIaArgs) {
@@ -138,7 +185,7 @@ export async function consultaIaTribunal(args: ConsultaIaArgs) {
   const falhas: { id: string; numero: string; erro: string }[] = [];
   for (const d of ordenadas.slice(0, 8)) {
     try {
-      const r = await args.lerInteiroTeor(d.id);
+      const r = await args.lerInteiroTeor(d.id, d);
       lidas.push(r);
     } catch (e) {
       falhas.push({ id: d.id, numero: d.numero_formatado, erro: e instanceof Error ? e.message : "A íntegra não foi recuperada." });
@@ -163,7 +210,13 @@ export async function consultaIaTribunal(args: ConsultaIaArgs) {
     anterior: args.anterior,
   });
   const bruto = await geminiTexto(INSTRUCOES_TRIBUNAL, prompt);
-  const filtrado = filtrarMarkdown(bruto, new Set(lidas.map((x) => x.decisao.id)), lidas.map((x) => `${x.decisao.numero_formatado}${htmlParaTexto(x.html)}`.replace(/\D/g, "")).join(" "), args.tribunal);
+  const filtrado = filtrarMarkdown(
+    bruto,
+    new Set(lidas.map((x) => x.decisao.id)),
+    lidas.map((x) => `${x.decisao.numero_formatado}${htmlParaTexto(x.html)}`.replace(/\D/g, "")).join(" "),
+    args.tribunal,
+    args.tribunal === "STF" ? construirReferenciasStf(lidas) : undefined,
+  );
   const ressalvas = falhas.map((f) => `A íntegra de ${f.numero} não foi recuperada; essa decisão não foi usada como leitura.`);
   return {
     resposta: {

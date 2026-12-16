@@ -1,4 +1,6 @@
 // Tipos e utilitários da pesquisa de jurisprudência do TST (tela + exportações).
+export const chaveHistoricoIaTst = (userId: string | undefined) => ["jurisprudencia-ia-historico", userId] as const;
+
 export interface DecisaoTst {
   id: string;
   tipo: string | null;
