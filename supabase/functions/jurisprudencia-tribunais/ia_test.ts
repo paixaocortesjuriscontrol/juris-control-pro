@@ -21,6 +21,12 @@ Deno.test("IA: aceita link real e remove identificador, link externo e CNJ inven
   assertEquals(r.removidos, 3);
 });
 
+Deno.test("IA: preserva somente links do tribunal consultado", () => {
+  const r = filtrarMarkdown("[Íntegra](#trf4-123) [Outro](#stf-123)", new Set(["123"]), "material", "TRF4");
+  assertEquals(r.markdown, "[Íntegra](#trf4-123) Outro");
+  assertEquals(r.removidos, 1);
+});
+
 Deno.test("IA: CNJ presente no material não é marcado", () => {
   const r = filtrarMarkdown("Processo 0001095-15.2025.5.23.0005 [Íntegra](#stf-a)", new Set(["a"]), "00010951520255230005");
   assertEquals(r.removidos, 0);

@@ -1,9 +1,14 @@
 """User-facing additions to the official manuals, verified against release features."""
 
-VERSION = "9.8.5"
-RELEASE_DATE = "3 de novembro de 2026"
+VERSION = "10.5.54"
+RELEASE_DATE = "16 de dezembro de 2026"
 
 CHAPTERS = [
+    ("Novidades da versão 10.5.54", "Pesquisa de jurisprudência do STF, TRF4 e TRF2 em tela própria, com íntegra, IA, documentos e vínculo ao processo.", [
+        ("Jurisprudência — Demais Tribunais", ["Abra Jurisprudência — Demais Tribunais no menu lateral. A pesquisa do TST continua em sua tela própria, com histórico e vínculos separados.", "Escolha STF, TRF4 ou TRF2. Os três oferecem acórdãos e decisões monocráticas; o STF também oferece súmulas e informativos. Somente tribunais e tipos cuja pesquisa oficial foi verificada aparecem como opções.", "Use palavras, expressão exata, número ou classe do processo, relator, órgão julgador e datas, conforme a fonte. Os resultados são paginados e identificam tribunal, fonte oficial, relator e datas.", "Inteiro teor abre o documento em painel lateral. Copiar ementa, Word, planilha e Vincular a processo usam a decisão escolhida; os documentos incluem tribunal, fonte e link oficial."]),
+        ("Pergunte à IA", ["Na aba Pergunte à IA, descreva a questão jurídica. A pesquisa é feita na fonte oficial do tribunal selecionado e a resposta usa o Gemini do escritório.", "A IA só pode citar decisões localizadas na pesquisa cuja íntegra foi recuperada. Falhas de leitura aparecem como limitações e não devem ser tratadas como conteúdo analisado.", "O histórico guarda as consultas da própria pessoa, separado por tribunal. Os links de Íntegra abrem somente precedentes que vieram da pesquisa."]),
+        ("Jurisprudência TST", ["A tela e o armazenamento do TST permanecem independentes dos demais tribunais.", "A análise por IA passou a usar a API Gemini do escritório, mantendo pesquisa, íntegra, histórico, Word, planilha e vínculo ao processo."]),
+    ]),
     ("Novidades da versão 9.8.5", "Workflows excluídos podem ser restaurados, etiquetas na criação do processo e exportações do Painel independentes do botão da agenda.", [
         ("Workflows — excluir e restaurar", ["Excluir um workflow o arquiva: ele sai da lista e da opção de iniciar, mas etapas e histórico ficam guardados.", "O filtro Excluídos mostra os workflows arquivados; o menu de cada um tem Restaurar, e ele volta desabilitado para conferência.", "Qualquer coordenador da coordenação dona do workflow, além dos administradores, pode excluir, restaurar e editar.", "Workflow com execução em andamento não pode ser excluído; o aviso informa quantas execuções estão abertas.", "O assistente de coordenador altera apenas os workflows da própria coordenação."]),
         ("Processos e Casos — etiquetas na criação", ["O campo Etiquetas aparece já ao criar o processo, abaixo de Outras coordenações responsáveis, e as etiquetas são gravadas ao salvar."]),

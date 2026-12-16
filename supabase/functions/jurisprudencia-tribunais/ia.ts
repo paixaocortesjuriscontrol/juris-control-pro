@@ -5,6 +5,7 @@ import type { DecisaoTribunal, FiltrosTribunal, RespostaIaTribunal, ResultadoPes
 const NOMES_TRIBUNAL: Record<TribunalCodigo, string> = {
   STF: "Supremo Tribunal Federal (STF)",
   TRF4: "Tribunal Regional Federal da 4ª Região (TRF4)",
+  TRF2: "Tribunal Regional Federal da 2ª Região (TRF2)",
 };
 
 export function ordenarMaisRecentes<T>(itens: T[], data: (x: T) => string | null | undefined): T[] {

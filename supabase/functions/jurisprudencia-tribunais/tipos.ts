@@ -1,4 +1,4 @@
-export type TribunalCodigo = "STF" | "TRF4";
+export type TribunalCodigo = "STF" | "TRF4" | "TRF2";
 
 export interface FiltrosTribunal {
   termo?: string;

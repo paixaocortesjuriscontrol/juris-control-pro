@@ -3,12 +3,13 @@ import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@3.23.8";
 import { BASES_STF, buscarInteiroTeorStf, FonteTribunalError, pesquisarStf } from "./stf.ts";
 import { BASES_TRF4, buscarInteiroTeorTrf4, pesquisarTrf4 } from "./trf4.ts";
+import { BASES_TRF2, buscarInteiroTeorTrf2, pesquisarTrf2 } from "./trf2.ts";
 import { consultaIaTribunal } from "./ia.ts";
 import type { DecisaoTribunal, FiltrosTribunal, TribunalCodigo } from "./tipos.ts";
 
 const Body = z.object({
   acao: z.enum(["pesquisar", "inteiro_teor", "listas", "consulta_ia"]),
-  tribunal: z.enum(["STF", "TRF4"]).default("STF"),
+  tribunal: z.enum(["STF", "TRF4", "TRF2"]).default("STF"),
   filtros: z.record(z.unknown()).default({}),
   id: z.string().max(200).optional(),
   pergunta: z.string().max(12_000).optional(),
@@ -49,11 +50,15 @@ function temCriterio(f: z.infer<typeof Filtros>): boolean {
 }
 
 function pesquisarTribunal(tribunal: TribunalCodigo, filtros: FiltrosTribunal) {
-  return tribunal === "TRF4" ? pesquisarTrf4(filtros) : pesquisarStf(filtros);
+  if (tribunal === "TRF4") return pesquisarTrf4(filtros);
+  if (tribunal === "TRF2") return pesquisarTrf2(filtros);
+  return pesquisarStf(filtros);
 }
 
 function inteiroTeorNaFonte(tribunal: TribunalCodigo, id: string, anterior?: DecisaoTribunal) {
-  return tribunal === "TRF4" ? buscarInteiroTeorTrf4(id, anterior) : buscarInteiroTeorStf(id);
+  if (tribunal === "TRF4") return buscarInteiroTeorTrf4(id, anterior);
+  if (tribunal === "TRF2") return buscarInteiroTeorTrf2(id, anterior);
+  return buscarInteiroTeorStf(id);
 }
 
 Deno.serve(async (req) => {
@@ -96,6 +101,10 @@ Deno.serve(async (req) => {
         }, {
           codigo: "TRF4", nome: "Tribunal Regional Federal da 4ª Região", fonte: "https://jurisprudencia.trf4.jus.br/",
           bases: Object.entries(BASES_TRF4).map(([codigo, nome]) => ({ codigo, nome })),
+          campos: ["termo", "expressaoExata", "qualquerTermo", "semTermos", "numeroProcesso", "relator", "orgaoJulgador", "datas"],
+        }, {
+          codigo: "TRF2", nome: "Tribunal Regional Federal da 2ª Região", fonte: "https://eproc.jfes.jus.br/eproc/",
+          bases: Object.entries(BASES_TRF2).map(([codigo, nome]) => ({ codigo, nome })),
           campos: ["termo", "expressaoExata", "qualquerTermo", "semTermos", "numeroProcesso", "relator", "orgaoJulgador", "datas"],
         }],
       });

@@ -3,10 +3,10 @@
 ## Jurisprudência TST e demais tribunais (16/12/2026)
 - [x] Migrar a IA da Jurisprudência TST para a API Gemini do escritório, sem gpt-4o-mini
 - [x] Criar armazenamento seguro e integração própria para os demais tribunais
-- [~] Integrar pesquisa e íntegra oficiais do STF e do STJ — STF integrado; STJ bloqueado por verificação de acesso e sem pesquisa direta nos dados abertos
+- [x] Integrar pesquisa e íntegra oficiais do STF, TRF4 e TRF2, com filtros, paginação e cache por tribunal
 - [x] Criar a tela separada com IA, histórico, Word, planilha e vínculo aos processos
-- [ ] Testar regras, permissões, fluxos na tela e regressão do TST
-- [ ] Verificar a ampliação para Justiça Federal, TRTs e demais fontes oficiais possíveis
+- [x] Testar regras e regressão do TST: 24 testes; consultas reais de STF, TRF4 e TRF2; 11 verificações visuais com sessão simulada; caminhos autenticados reais não verificados
+- [x] Verificar demais fontes oficiais: STJ, TSE, STM e JT bloquearam o acesso; TRF3 respondeu Access Denied; TRFs 1, 5 e 6 não resolveram os endereços; CJF excedeu o tempo; STJ dados abertos não oferecem pesquisa por decisão
 
 ## Pedidos da Isabela (Santander Cível)
 
