@@ -103,21 +103,31 @@ export function textoStjLimpo(valor: string): string {
     .replace(/\n{3,}/g, "\n\n").trim();
 }
 
-/** Extrai e entrega um TXT por vez, aguardando a gravação antes de avançar no ZIP. */
+/** Extrai uma faixa de TXT por vez; a posição gravada permite retomar sem repetir a faixa anterior. */
 export async function extrairTextosStjEmFluxo(
   conteudo: Uint8Array,
   receber: (seq: string, texto: string) => Promise<void>,
-): Promise<number> {
+  inicioFaixa = 0,
+  limiteFaixa = 1000,
+): Promise<{ proximo: number; terminou: boolean; textos: number }> {
   let fila = Promise.resolve();
   let falha: unknown = null;
-  let total = 0;
+  let posicaoAtual = 0;
+  let textos = 0;
+  let parar = false;
   const decoder = new TextDecoder("utf-8");
   const unzip = new Unzip((arquivo) => {
     const encontrado = arquivo.name.match(/(?:^|\/)(\d+)\.txt$/i);
     if (!encontrado) return;
+    const indice = posicaoAtual;
+    const ignorar = indice < inicioFaixa;
     const partes: Uint8Array[] = [];
     arquivo.ondata = (erro, dados, final) => {
       if (erro) { falha = erro; return; }
+      if (ignorar) {
+        if (final) posicaoAtual++;
+        return;
+      }
       partes.push(dados);
       if (!final || falha) return;
       const bytes = new Uint8Array(partes.reduce((soma, p) => soma + p.length, 0));
@@ -125,8 +135,10 @@ export async function extrairTextosStjEmFluxo(
       for (const parte of partes) { bytes.set(parte, posicao); posicao += parte.length; }
       const texto = textoStjLimpo(decoder.decode(bytes));
       partes.length = 0;
+      posicaoAtual++;
+      if (posicaoAtual >= inicioFaixa + limiteFaixa) parar = true;
       if (!texto) return;
-      total++;
+      textos++;
       const seq = encontrado[1];
       fila = fila.then(() => receber(seq, texto));
     };
@@ -134,7 +146,7 @@ export async function extrairTextosStjEmFluxo(
   });
   unzip.register(UnzipInflate);
   unzip.register(UnzipPassThrough);
-  for (let inicio = 0; inicio < conteudo.length; inicio += 256 * 1024) {
+  for (let inicio = 0; inicio < conteudo.length && !parar; inicio += 256 * 1024) {
     const fim = Math.min(conteudo.length, inicio + 256 * 1024);
     unzip.push(conteudo.subarray(inicio, fim), fim === conteudo.length);
     await fila;
@@ -142,7 +154,7 @@ export async function extrairTextosStjEmFluxo(
   }
   await fila;
   if (falha) throw falha;
-  return total;
+  return { proximo: posicaoAtual, terminou: !parar, textos };
 }
 
 export function linkDocumentoStj(seq: number, registro: string, publicacao: string, fallback = STJ_DATASET_URL): string {

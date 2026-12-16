@@ -49,7 +49,7 @@ export default function JurisprudenciaTribunais() {
     retry: false,
   });
   const infoTribunal = listas.data?.tribunais.find((t) => t.codigo === tribunal);
-  const campos = infoTribunal?.campos || ["orgaoJulgador", "datas"];
+  const campos = infoTribunal?.campos || (tribunal === "STJ" ? ["publicacao"] : ["orgaoJulgador", "datas"]);
   const permiteOrgao = campos.includes("orgaoJulgador");
   const permiteJulgamento = campos.includes("datas") || campos.includes("julgamento");
   const permitePublicacao = campos.includes("datas") || campos.includes("publicacao");
@@ -154,7 +154,7 @@ export default function JurisprudenciaTribunais() {
           <Card><CardContent className="p-4">
             <form className="space-y-4" onSubmit={pesquisar}>
               <div className="grid gap-3 md:grid-cols-2">
-                <div className="space-y-1"><Label>Tribunal integrado</Label><Select value={tribunal} onValueChange={(v) => mudarTribunal(v as TribunalCodigo)}><SelectTrigger aria-label="Tribunal integrado"><SelectValue /></SelectTrigger><SelectContent>{(listas.data?.tribunais || [{ codigo: "STF" as const, nome: "Supremo Tribunal Federal" }, { codigo: "TRF4" as const, nome: "Tribunal Regional Federal da 4ª Região" }, { codigo: "TRF2" as const, nome: "Tribunal Regional Federal da 2ª Região" }]).map((t) => <SelectItem key={t.codigo} value={t.codigo}>{t.codigo} — {t.nome}</SelectItem>)}</SelectContent></Select></div>
+                <div className="space-y-1"><Label>Tribunal integrado</Label><Select value={tribunal} onValueChange={(v) => mudarTribunal(v as TribunalCodigo)}><SelectTrigger aria-label="Tribunal integrado"><SelectValue /></SelectTrigger><SelectContent>{(listas.data?.tribunais || [{ codigo: "STF" as const, nome: "Supremo Tribunal Federal" }, { codigo: "STJ" as const, nome: "Superior Tribunal de Justiça" }, { codigo: "TRF4" as const, nome: "Tribunal Regional Federal da 4ª Região" }, { codigo: "TRF2" as const, nome: "Tribunal Regional Federal da 2ª Região" }]).map((t) => <SelectItem key={t.codigo} value={t.codigo}>{t.codigo} — {t.nome}</SelectItem>)}</SelectContent></Select></div>
                 <div className="space-y-1"><Label>Tipo de documento</Label><Select value={filtros.base} onValueChange={(v) => atualizar({ base: v as BaseTribunal })}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{bases.map((b) => <SelectItem key={b.codigo} value={b.codigo}>{b.nome}</SelectItem>)}</SelectContent></Select></div>
               </div>
               <div className="grid gap-3 md:grid-cols-2">

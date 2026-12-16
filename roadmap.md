@@ -10,10 +10,10 @@
 - [x] Verificar demais fontes oficiais: STJ, TSE, STM e JT bloquearam o acesso; TRF3 respondeu Access Denied; TRFs 1, 5 e 6 não resolveram os endereços; CJF excedeu o tempo; STJ dados abertos não oferecem pesquisa por decisão
 
 ## STJ por dados abertos e demais tribunais pela VPS (16/12/2026)
-- [ ] Criar acervo STJ indexado e controle de importação retomável, sem duplicar documentos
-- [ ] Importar publicações oficiais desde 16/12/2025 e manter atualização diária acumulativa
-- [ ] Integrar STJ à pesquisa, íntegra, IA, exportações e vínculos da tela de demais tribunais
-- [ ] Testar carga, pesquisa, íntegra, citações, permissões e regressões dos tribunais já integrados
+- [x] Criar acervo STJ indexado e controle de importação retomável, sem duplicar documentos
+- [ ] Importar publicações oficiais desde 16/12/2025 e manter atualização diária acumulativa — carga anual em andamento; rotina diária às 06h34 BRT já agendada
+- [x] Integrar STJ à pesquisa, íntegra, IA, exportações e vínculos da tela de demais tribunais
+- [ ] Testar carga, pesquisa, íntegra, citações, permissões e regressões dos tribunais já integrados — 29 testes das funções, 9 da tela e 3 verificações visuais passaram; falta concluir a carga e a conferência com conta real
 - [ ] Avaliar TSE, JT, CJF, TRF3, TRF1, TRF5, TRF6 e STM pela VPS após receber a saída do teste de conectividade
 
 ## Pedidos da Isabela (Santander Cível)

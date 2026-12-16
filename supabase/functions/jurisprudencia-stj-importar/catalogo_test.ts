@@ -61,9 +61,21 @@ Deno.test("STJ: metadados preservam íntegra anterior quando o ZIP some", () => 
 Deno.test("STJ: ZIP é lido em fluxo e entrega um texto por vez", async () => {
   const zip = zipSync({ "123.txt": strToU8("DECISÃO<br>Primeira"), "pasta/456.txt": strToU8("ACÓRDÃO<br>Segundo") });
   const recebidos: string[][] = [];
-  const total = await extrairTextosStjEmFluxo(zip, async (seq, texto) => { recebidos.push([seq, texto]); });
-  assertEquals(total, 2);
+  const resultado = await extrairTextosStjEmFluxo(zip, async (seq, texto) => { recebidos.push([seq, texto]); });
+  assertEquals(resultado, { proximo: 2, terminou: true, textos: 2 });
   assertEquals(recebidos, [["123", "DECISÃO\nPrimeira"], ["456", "ACÓRDÃO\nSegundo"]]);
+});
+
+Deno.test("STJ: faixa interrompida retoma no arquivo seguinte sem duplicar", async () => {
+  const zip = zipSync({ "1.txt": strToU8("um"), "2.txt": strToU8("dois"), "3.txt": strToU8("três") });
+  const primeira: string[] = [];
+  const segunda: string[] = [];
+  const parcial = await extrairTextosStjEmFluxo(zip, async (seq) => { primeira.push(seq); }, 0, 1);
+  const final = await extrairTextosStjEmFluxo(zip, async (seq) => { segunda.push(seq); }, parcial.proximo, 2);
+  assertEquals(parcial, { proximo: 1, terminou: false, textos: 1 });
+  assertEquals(final, { proximo: 3, terminou: true, textos: 2 });
+  assertEquals(primeira, ["1"]);
+  assertEquals(segunda, ["2", "3"]);
 });
 
 Deno.test("STJ: link documental usa identificadores oficiais", () => {
