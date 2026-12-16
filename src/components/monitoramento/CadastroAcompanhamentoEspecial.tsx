@@ -34,7 +34,7 @@ async function localizarProcesso(numero: string): Promise<{ id: string; numero: 
   return achado ? { id: achado.id, numero: achado.numero } : null;
 }
 
-async function ativarAcompanhamento(id: string, freq: number, anexos: boolean) {
+async function ativarAcompanhamento(id: string, freq: number, anexos: boolean, tribunaisSuperiores = false) {
   const { data, error } = await supabase
     .from("processos")
     .update({
@@ -42,6 +42,8 @@ async function ativarAcompanhamento(id: string, freq: number, anexos: boolean) {
       acompanhamento_ativado_em: new Date().toISOString(),
       acompanhamento_freq_diaria: freq,
       acompanhamento_com_anexos: anexos,
+      // Só liga quando pedido; nunca desliga uma escolha já feita na ficha.
+      ...(tribunaisSuperiores ? { acompanhamento_tribunais_superiores: true } : {}),
     } as any)
     .eq("id", id)
     .select("id");
@@ -123,6 +125,7 @@ export function CadastroAcompanhamentoEspecial() {
   const [numero, setNumero] = useState("");
   const [freq, setFreq] = useState(1);
   const [coordId, setCoordId] = useState("");
+  const [superiores, setSuperiores] = useState(false);
   const [salvando, setSalvando] = useState(false);
   const [perguntarCriar, setPerguntarCriar] = useState(false);
   const [progressoIndividual, setProgressoIndividual] = useState<ProgressoIndividual | null>(null);
@@ -180,7 +183,7 @@ export function CadastroAcompanhamentoEspecial() {
         detalhe: `Aplicando as configurações em ${p.numero}.`,
         status: "processando",
       });
-      await ativarAcompanhamento(p.id, freq, false);
+      await ativarAcompanhamento(p.id, freq, false, superiores);
       setProgressoIndividual({
         percentual: 90,
         etapa: "Atualizando a tela",
@@ -230,7 +233,7 @@ export function CadastroAcompanhamentoEspecial() {
           : "Processo cadastrado sem dados da Judit. Ativando o monitoramento.",
         status: "processando",
       });
-      await ativarAcompanhamento(novo.id, freq, false);
+      await ativarAcompanhamento(novo.id, freq, false, superiores);
       setProgressoIndividual({
         percentual: 90,
         etapa: "Atualizando a tela",
@@ -433,6 +436,15 @@ export function CadastroAcompanhamentoEspecial() {
                   <Label>Vezes ao dia</Label>
                   <Input type="number" min={1} max={3} value={freq} className="w-16 h-8"
                     onChange={(e) => setFreq(Math.max(1, Math.min(3, Number(e.target.value) || 1)))} />
+                </div>
+              </div>
+              <div className="flex items-start gap-2">
+                <Switch id="acomp-superiores" checked={superiores} onCheckedChange={setSuperiores} disabled={salvando} className="mt-0.5" />
+                <div>
+                  <Label htmlFor="acomp-superiores">Verificar também nos tribunais superiores</Label>
+                  <p className="text-xs text-muted-foreground">
+                    STJ, STF e TST. Cada verificação custa 30% a mais na Judit; um número novo no tribunal superior também é consultado, com cobrança própria.
+                  </p>
                 </div>
               </div>
               <p className="text-xs text-muted-foreground">Horários BRT: 1x=10h, 2x=10h/18h, 3x=10h/14h/18h. Cada checagem consome créditos Judit.</p>

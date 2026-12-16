@@ -69,7 +69,7 @@ export function ItemCalendarioResponsabilidade({ item, onClose, onUpdate, onItem
     queryFn: async () => {
       const { data, error } = await supabase
         .from("processos")
-        .select("id, numero, polo_ativo, polo_passivo, reclamante, reclamados, autor, requerido, acompanhamento_especial, acompanhamento_ativado_em, acompanhamento_freq_diaria, acompanhamento_com_anexos")
+        .select("id, numero, polo_ativo, polo_passivo, reclamante, reclamados, autor, requerido, acompanhamento_especial, acompanhamento_ativado_em, acompanhamento_freq_diaria, acompanhamento_com_anexos, acompanhamento_tribunais_superiores")
         .eq("id", processoId)
         .maybeSingle();
       if (error) throw error;

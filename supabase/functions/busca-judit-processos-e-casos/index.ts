@@ -19,6 +19,13 @@
 //   Extras p/ UI:    parties_detail, advogados, attachments, _judit_raw, _judit_meta
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "npm:@supabase/supabase-js@2";
+import {
+  corpoRequisicaoJudit,
+  relacionadosSuperiores,
+  resumirInstancias,
+  selecionarInstancia,
+} from "../_shared/judit-instancias.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -80,14 +87,11 @@ async function juditCache(apiKey: string, cnj: string): Promise<any | null> {
   } catch { return null; }
 }
 
-async function juditCriarRequest(apiKey: string, cnj: string, cacheTtl: number, withAttachments = false): Promise<string | null> {
+async function juditCriarRequest(apiKey: string, cnj: string, cacheTtl: number, withAttachments = false, tribunaisSuperiores = false): Promise<string | null> {
   const r = await fetch(REQUESTS_URL, {
     method: "POST",
     headers: { "api-key": apiKey, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      search: { search_type: "lawsuit_cnj", search_key: cnj, cache_ttl_in_days: cacheTtl },
-      with_attachments: withAttachments,
-    }),
+    body: JSON.stringify(corpoRequisicaoJudit(cnj, cacheTtl, withAttachments, tribunaisSuperiores)),
   });
   if (!r.ok) { console.error(`POST /requests ${r.status}: ${await r.text()}`); return null; }
   const data = await r.json();
@@ -398,7 +402,24 @@ serve(async (req) => {
     if (!numero) return json({ error: "numero_processo é obrigatório" }, 400);
     const forceRefresh = body?.force_refresh === true;
     const withAttachments = body?.with_attachments === true || body?.com_anexos === true;
-    const cacheTtl = forceRefresh ? 0 : CACHE_TTL_DAYS_DEFAULT;
+    // Busca em STF/STJ/TST: só quando a tela pede expressamente (30% a mais na
+    // Judit) e sempre como consulta nova, nunca pela cópia guardada.
+    if (body?.tribunais_superiores != null && typeof body.tribunais_superiores !== "boolean") {
+      return json({ error: "tribunais_superiores deve ser verdadeiro ou falso" }, 400);
+    }
+    const tribunaisSuperiores = body?.tribunais_superiores === true;
+    if (tribunaisSuperiores) {
+      // Consulta mais cara: só para quem está com acesso ativo no sistema.
+      const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "").trim();
+      const cliente = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!);
+      const { data: quem, error: erroQuem } = token
+        ? await cliente.auth.getUser(token)
+        : { data: null as any, error: new Error("sem token") };
+      if (erroQuem || !quem?.user?.id) {
+        return json({ error: "Entre no sistema para buscar nos tribunais superiores." }, 401);
+      }
+    }
+    const cacheTtl = forceRefresh || tribunaisSuperiores ? 0 : CACHE_TTL_DAYS_DEFAULT;
     const t0 = Date.now();
 
     const digitos = normalizarDigitosCnj(numero.replace(/\D/g, ""));
@@ -414,7 +435,7 @@ serve(async (req) => {
     // pediu atualização forçada nem anexos. Devolvemos na hora (~1-3s) e ainda
     // assim disparamos o crawler em segundo plano para renovar o cache da Judit
     // para a próxima consulta — sem bloquear a resposta.
-    const somenteCache = !!cached && !forceRefresh && !withAttachments;
+    const somenteCache = !!cached && !forceRefresh && !withAttachments && !tribunaisSuperiores;
     let parcial = false;
 
     if (somenteCache) {
@@ -423,7 +444,7 @@ serve(async (req) => {
       );
       console.log(`[busca-judit-processos-e-casos] caminho rápido (cache) para ${cnj}`);
     } else {
-      const reqId = await juditCriarRequest(apiKey, cnj, cacheTtl, withAttachments);
+      const reqId = await juditCriarRequest(apiKey, cnj, cacheTtl, withAttachments, tribunaisSuperiores);
       if (reqId) {
         const env = await juditPollar(apiKey, reqId);
         if (env) {
@@ -439,7 +460,15 @@ serve(async (req) => {
       }
     }
 
-    const rd = selecionarMelhorInstancia(raw.crawler?.page_data || [], cached);
+    const todasInstancias: any[] = [
+      ...(raw.crawler?.page_data || []).map((it: any) => it?.response_data).filter(Boolean),
+      ...(cached ? [cached] : []),
+    ];
+    const rd = tribunaisSuperiores
+      ? selecionarInstancia(todasInstancias, true)
+      : selecionarMelhorInstancia(raw.crawler?.page_data || [], cached);
+    const instancias = resumirInstancias(todasInstancias);
+    const relacionados_superiores = relacionadosSuperiores(todasInstancias, cnj);
     if (!rd) {
       return json({ error: "Judit não retornou dados para este processo", _judit_raw: raw }, 200);
     }
@@ -587,8 +616,13 @@ serve(async (req) => {
       tags: Array.isArray(rd?.tags) ? rd.tags : null,
       ultimo_andamento: rd?.last_step?.content || null,
       ultimo_andamento_data: isoToInput(rd?.last_step?.step_date),
+      // Todas as instâncias devolvidas e os números só referenciados em tribunal superior
+      instancias,
+      relacionados_superiores,
       _judit_meta: {
         fonte: "busca-judit-processos-e-casos",
+        tribunais_superiores: tribunaisSuperiores,
+        achou_tribunal_superior: instancias.some((i) => i.superior),
         origem: somenteCache ? "cache" : "crawler",
         parcial,
         tribunal_selecionado: tribAcr,

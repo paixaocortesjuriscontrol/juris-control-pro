@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Loader2, RefreshCw, Sparkles, Users } from "lucide-react";
 import { toast } from "sonner";
 import { obterVariantesCnjBusca } from "@/utils/cnjMask";
+import { InstanciasJuditCard } from "./InstanciasJuditCard";
 
 interface Props {
   processoId: string;
@@ -170,6 +171,13 @@ export function ProcessoJuditTab({ processoId, processoNumero }: Props) {
           Atualizar
         </Button>
       </div>
+
+      <InstanciasJuditCard
+        processoId={processoId}
+        processoNumero={processoNumero}
+        payload={rawPayload}
+        onDados={setLiveData}
+      />
 
       {/* Resumo de capa */}
       <Card>

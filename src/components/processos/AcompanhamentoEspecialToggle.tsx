@@ -5,6 +5,10 @@ import { Label } from "@/components/ui/label";
 import { Sparkles } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 interface Props {
   processoId: string | null | undefined;
@@ -13,6 +17,8 @@ interface Props {
   acompanhamentoEspecial?: boolean;
   frequenciaDiaria?: number;
   comAnexos?: boolean;
+  /** Verificação automática também em STJ, STF e TST (30% a mais por checagem). */
+  tribunaisSuperiores?: boolean;
 }
 
 export function AcompanhamentoEspecialToggle({
@@ -20,17 +26,21 @@ export function AcompanhamentoEspecialToggle({
   acompanhamentoEspecial = false,
   frequenciaDiaria = 1,
   comAnexos = false,
+  tribunaisSuperiores = false,
   onLocalChange,
 }: Props) {
   const { toast } = useToast();
   const [ativo, setAtivo] = useState(acompanhamentoEspecial);
   const [freq, setFreq] = useState<number>(frequenciaDiaria || 1);
   const [anexos, setAnexos] = useState<boolean>(comAnexos);
+  const [superiores, setSuperiores] = useState<boolean>(tribunaisSuperiores);
+  const [confirmarSuperiores, setConfirmarSuperiores] = useState(false);
   const [saving, setSaving] = useState(false);
   const lastSavedRef = useRef({
     ativo: acompanhamentoEspecial,
     freq: frequenciaDiaria || 1,
     anexos: comAnexos,
+    superiores: tribunaisSuperiores,
   });
 
   useEffect(() => {
@@ -51,7 +61,11 @@ export function AcompanhamentoEspecialToggle({
       setAnexos(comAnexos);
       lastSavedRef.current.anexos = comAnexos;
     }
-  }, [acompanhamentoEspecial, frequenciaDiaria, comAnexos]);
+    if (tribunaisSuperiores !== lastSavedRef.current.superiores) {
+      setSuperiores(tribunaisSuperiores);
+      lastSavedRef.current.superiores = tribunaisSuperiores;
+    }
+  }, [acompanhamentoEspecial, frequenciaDiaria, comAnexos, tribunaisSuperiores]);
 
   const save = async (patch: Record<string, unknown>) => {
     if (!processoId) {
@@ -114,6 +128,19 @@ export function AcompanhamentoEspecialToggle({
     else setAnexos(!checked);
   };
 
+  const salvarSuperiores = async (checked: boolean) => {
+    setSuperiores(checked);
+    const ok = await save({ acompanhamento_tribunais_superiores: checked });
+    if (ok) lastSavedRef.current.superiores = checked;
+    else setSuperiores(!checked);
+  };
+
+  // Ligar custa mais em cada verificação: pede confirmação. Desligar é direto.
+  const handleSuperiores = (checked: boolean) => {
+    if (checked) setConfirmarSuperiores(true);
+    else void salvarSuperiores(false);
+  };
+
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center gap-2">
@@ -141,11 +168,43 @@ export function AcompanhamentoEspecialToggle({
             <span>Baixar anexos</span>
             <Switch checked={anexos} onCheckedChange={handleAnexos} disabled={saving} />
           </div>
+          <div className="flex items-center gap-1">
+            <span>Verificar também nos tribunais superiores</span>
+            <Switch
+              checked={superiores}
+              onCheckedChange={handleSuperiores}
+              disabled={saving}
+              aria-label="Verificar também nos tribunais superiores"
+            />
+          </div>
           <span className="italic text-[11px]">
             Execução em horário fixo BRT: 1x=10h, 2x=10h/18h, 3x=10h/14h/18h. Cada checagem consome créditos Judit.
           </span>
         </div>
       )}
+      <AlertDialog open={confirmarSuperiores} onOpenChange={setConfirmarSuperiores}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Verificar também nos tribunais superiores?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Cada verificação automática deste processo passará a procurar também no STJ, STF e TST, com 30% a
+              mais na Judit. Se a Judit informar um número novo no tribunal superior, esse número também será
+              consultado a cada verificação, com cobrança própria.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                setConfirmarSuperiores(false);
+                void salvarSuperiores(true);
+              }}
+            >
+              Ativar
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { custoConsultaJudit } from "@/lib/juditCusto";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { resumirConsultasPorCoordenacao } from "@/lib/consumoJuditCoordenacao";
@@ -134,7 +135,7 @@ export default function ConsumoJudit() {
     queryFn: async () => {
       // A API devolve no máximo 1.000 linhas por chamada: lê em páginas.
       // A API devolve no máximo 1.000 linhas por chamada: conta o total e lê as páginas em paralelo.
-      const SEL = "id, created_at, created_by, processo_numero, tribunal, com_anexos:request_payload->com_anexos, with_attachments:request_payload->with_attachments, on_demand:request_payload->on_demand, force_refresh:request_payload->force_refresh, status, error_message, origem, user_email, tipo_cobranca";
+      const SEL = "id, created_at, created_by, processo_numero, tribunal, com_anexos:request_payload->com_anexos, with_attachments:request_payload->with_attachments, on_demand:request_payload->on_demand, force_refresh:request_payload->force_refresh, superiores:request_payload->tribunais_superiores, status, error_message, origem, user_email, tipo_cobranca";
       const pagina = (ini: number, contar = false) =>
         supabase
           .from("judit_logs" as any)
@@ -161,6 +162,7 @@ export default function ConsumoJudit() {
           with_attachments: r.with_attachments,
           on_demand: r.on_demand,
           force_refresh: r.force_refresh,
+          tribunais_superiores: r.superiores,
         },
       })) as Row[];
     },
@@ -247,8 +249,10 @@ export default function ConsumoJudit() {
       const nome = perfil?.nome || email || "(desconhecido)";
       // Reaproveitamento do resultado do mesmo dia não gera chamada à Judit.
       const cobrado = r.status === "sucesso" && tipo !== "cache_local";
-      const custo = cobrado ? PRECOS_BRL[tipo] : 0;
-      return { ...r, tipo, email, nome, cobrado, custo };
+      // Busca em STJ/STF/TST: a Judit cobra 30% a mais.
+      const superiores = r.request_payload?.tribunais_superiores === true;
+      const custo = cobrado ? custoConsultaJudit(PRECOS_BRL[tipo], superiores) : 0;
+      return { ...r, tipo, email, nome, cobrado, custo, superiores };
     });
   }, [rows, perfilMap]);
 
@@ -287,7 +291,7 @@ export default function ConsumoJudit() {
   const { data: ciclo } = useQuery({
     queryKey: ["judit_ciclo_franquia", inicioCiclo],
     queryFn: async () => {
-      const SEL = "id, status, tipo_cobranca, com_anexos:request_payload->com_anexos, with_attachments:request_payload->with_attachments, on_demand:request_payload->on_demand, force_refresh:request_payload->force_refresh";
+      const SEL = "id, status, tipo_cobranca, com_anexos:request_payload->com_anexos, with_attachments:request_payload->with_attachments, on_demand:request_payload->on_demand, force_refresh:request_payload->force_refresh, superiores:request_payload->tribunais_superiores";
       const pagina = (ini: number, contar = false) =>
         supabase.from("judit_logs" as any).select(SEL, contar ? { count: "exact" } : undefined)
           .gte("created_at", `${inicioCiclo}T00:00:00-03:00`).eq("status", "sucesso")
@@ -306,7 +310,7 @@ export default function ConsumoJudit() {
       for (const r of data) {
         const tipo = detectarTipo({ com_anexos: r.com_anexos, with_attachments: r.with_attachments, on_demand: r.on_demand, force_refresh: r.force_refresh }, r.tipo_cobranca);
         if (tipo === "cache_local") continue;
-        qtd += 1; valor += PRECOS_BRL[tipo];
+        qtd += 1; valor += custoConsultaJudit(PRECOS_BRL[tipo], r.superiores === true);
       }
       return { qtd, valor };
     },
@@ -547,7 +551,7 @@ export default function ConsumoJudit() {
 
         {/* KPIs */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <KpiCard icon={<Activity className="w-4 h-4" />} label="Chamadas cobradas" value={fmtInt(kpis.totalCobrado)} sub={`${fmtInt(kpis.total)} no total`} />
+          <KpiCard icon={<Activity className="w-4 h-4" />} label="Chamadas cobradas" value={fmtInt(kpis.totalCobrado)} sub={`${fmtInt(kpis.total)} no total · ${fmtInt(filtered.filter((r) => r.cobrado && r.superiores).length)} em tribunais superiores (+30%)`} />
           <KpiCard icon={<Paperclip className="w-4 h-4" />} label="Com anexos" value={fmtInt(kpis.porTipo["com_anexos"]?.qtd ?? 0)} sub={fmtBrl(kpis.porTipo["com_anexos"]?.custo ?? 0)} />
           <KpiCard icon={<Hash className="w-4 h-4" />} label="Sem anexos (datalake/on demand)" value={fmtInt((kpis.porTipo["datalake"]?.qtd ?? 0) + (kpis.porTipo["on_demand"]?.qtd ?? 0))} sub={`${fmtBrl((kpis.porTipo["datalake"]?.custo ?? 0) + (kpis.porTipo["on_demand"]?.custo ?? 0))} · ${fmtInt(enriched.filter((r) => r.tipo === "cache_local").length)} reaproveitadas do dia`} />
           <KpiCard icon={<DollarSign className="w-4 h-4" />} label="Custo total BRL" value={fmtBrl(kpis.custoTotal)} sub="estimado (tabela Judit)" />
@@ -740,7 +744,7 @@ export default function ConsumoJudit() {
                           <TableCell className="text-xs">{r.tribunal || "—"}</TableCell>
                           <TableCell className="text-xs">
                             <Badge variant="outline" className="text-[10px]">
-                              {ROTULO_TIPO[r.tipo] ?? r.tipo}
+                              {ROTULO_TIPO[r.tipo] ?? r.tipo}{r.superiores ? " · tribunais superiores (+30%)" : ""}
                             </Badge>
                           </TableCell>
                           <TableCell className="text-xs text-right font-mono">{fmtBrl(r.custo)}</TableCell>

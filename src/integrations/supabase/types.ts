@@ -10647,6 +10647,7 @@ export type Database = {
           acompanhamento_com_anexos: boolean
           acompanhamento_especial: boolean
           acompanhamento_freq_diaria: number
+          acompanhamento_tribunais_superiores: boolean
           acompanhamento_ultima_checagem_em: string | null
           acompanhamento_ultimo_step_date: string | null
           adicao_baixa: string | null
@@ -10736,6 +10737,7 @@ export type Database = {
           nit_fiscalizado: string | null
           nome_cliente_envolvido: string | null
           numero: string
+          numeros_tribunais_superiores: NonNullable<Json>
           objeto: string | null
           observacao_advogado: string | null
           observacao_cobranca: string | null
@@ -10859,6 +10861,7 @@ export type Database = {
           acompanhamento_com_anexos?: boolean
           acompanhamento_especial?: boolean
           acompanhamento_freq_diaria?: number
+          acompanhamento_tribunais_superiores?: boolean
           acompanhamento_ultima_checagem_em?: string | null
           acompanhamento_ultimo_step_date?: string | null
           adicao_baixa?: string | null
@@ -10948,6 +10951,7 @@ export type Database = {
           nit_fiscalizado?: string | null
           nome_cliente_envolvido?: string | null
           numero: string
+          numeros_tribunais_superiores?: NonNullable<Json>
           objeto?: string | null
           observacao_advogado?: string | null
           observacao_cobranca?: string | null
@@ -11070,6 +11074,7 @@ export type Database = {
           acompanhamento_com_anexos?: boolean
           acompanhamento_especial?: boolean
           acompanhamento_freq_diaria?: number
+          acompanhamento_tribunais_superiores?: boolean
           acompanhamento_ultima_checagem_em?: string | null
           acompanhamento_ultimo_step_date?: string | null
           adicao_baixa?: string | null
@@ -11159,6 +11164,7 @@ export type Database = {
           nit_fiscalizado?: string | null
           nome_cliente_envolvido?: string | null
           numero?: string
+          numeros_tribunais_superiores?: NonNullable<Json>
           objeto?: string | null
           observacao_advogado?: string | null
           observacao_cobranca?: string | null

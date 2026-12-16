@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { corpoRequisicaoJudit, numeroConsultavel, relacionadosSuperiores } from "../_shared/judit-instancias.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import {
   extrairCamposDoJuditRaw,
@@ -231,6 +232,8 @@ const JUDIT_REQUESTS_URL = "https://requests.prod.judit.io/requests";
 const JUDIT_RESPONSES_URL = "https://requests.prod.judit.io/responses";
 const CRAWLER_POLL_TIMEOUT_MS = 15_000;
 const CRAWLER_POLL_INTERVAL_MS = 3_000;
+// Limite de números em tribunal superior consultados por processo a cada verificação.
+const MAX_NUMEROS_SUPERIORES = 3;
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -245,15 +248,13 @@ async function juditCrawler(
   apiKey: string,
   cnj: string,
   withAttachments: boolean,
+  tribunaisSuperiores = false,
 ): Promise<any | null> {
   try {
     const r = await fetch(JUDIT_REQUESTS_URL, {
       method: "POST",
       headers: { "api-key": apiKey, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        search: { search_type: "lawsuit_cnj", search_key: cnj, cache_ttl_in_days: 0 },
-        with_attachments: withAttachments,
-      }),
+      body: JSON.stringify(corpoRequisicaoJudit(cnj, 0, withAttachments, tribunaisSuperiores)),
     });
     if (!r.ok) {
       console.warn(`[acomp-especial] POST /requests ${r.status}: ${await r.text()}`);
@@ -262,8 +263,11 @@ async function juditCrawler(
     const requestId = (await r.json())?.request_id;
     if (!requestId) return null;
 
-    const deadline = Date.now() + CRAWLER_POLL_TIMEOUT_MS;
+    // A busca complementar nos tribunais superiores demora mais para concluir.
+    const deadline = Date.now() + CRAWLER_POLL_TIMEOUT_MS + (tribunaisSuperiores ? 10_000 : 0);
     let melhor: any = null;
+    let todas: any[] = [];
+    let brutas: any[] = [];
     while (Date.now() < deadline) {
       await sleep(CRAWLER_POLL_INTERVAL_MS);
       const url = new URL(JUDIT_RESPONSES_URL);
@@ -272,14 +276,22 @@ async function juditCrawler(
       const rr = await fetch(url.toString(), { headers: { "api-key": apiKey } });
       if (!rr.ok) { await rr.text(); continue; }
       const data = await rr.json();
-      const candidatos: any[] = (data?.page_data || data?.data || [])
-        .map((it: any) => it?.response_data)
-        .filter(temDadosUteis);
+      brutas = (data?.page_data || data?.data || []).map((it: any) => it?.response_data).filter(Boolean);
+      const candidatos: any[] = brutas.filter(temDadosUteis);
+      if (candidatos.length) todas = [...candidatos];
       candidatos.sort((a, b) => (b?.steps?.length || 0) - (a?.steps?.length || 0));
       if (candidatos[0]) melhor = candidatos[0];
       if (data?.request_status === "completed" || data?.request_status === "cancelled") break;
     }
-    return melhor ? { response_data: melhor, _origem: "crawler" } : null;
+    return melhor
+      ? {
+          response_data: melhor,
+          _origem: "crawler",
+          // Só preenchidos para uso da verificação com tribunais superiores.
+          _todas: todas,
+          _relacionados: relacionadosSuperiores(brutas, cnj),
+        }
+      : null;
   } catch (e) {
     console.warn("[acomp-especial] crawler falhou:", (e as Error).message);
     return null;
@@ -537,7 +549,7 @@ serve(async (req) => {
   let query = supabase
     .from("processos")
     .select(
-      "id, numero, coordenacao_id, polo_ativo, polo_passivo, reclamante, reclamados, acompanhamento_freq_diaria, acompanhamento_com_anexos, acompanhamento_ultima_checagem_em, acompanhamento_ultimo_step_date, acompanhamento_ativado_em"
+      "id, numero, coordenacao_id, polo_ativo, polo_passivo, reclamante, reclamados, acompanhamento_freq_diaria, acompanhamento_com_anexos, acompanhamento_tribunais_superiores, numeros_tribunais_superiores, acompanhamento_ultima_checagem_em, acompanhamento_ultimo_step_date, acompanhamento_ativado_em"
     )
     .eq("acompanhamento_especial", true);
   if (forcedProcessoId) query = query.eq("id", forcedProcessoId);
@@ -628,7 +640,15 @@ serve(async (req) => {
       const inicioReq = Date.now();
       const comAnexosProc = !!p.acompanhamento_com_anexos;
       let origemDado = "crawler";
-      const viaCrawler = await juditCrawler(juditApiKey!, cnj, comAnexosProc);
+      // Tribunais superiores: opção por processo, desligada por padrão. Quando o
+      // número no tribunal superior já é conhecido, ele é consultado direto e a
+      // busca complementar (30% a mais) deixa de ser pedida.
+      const querSuperiores = !!p.acompanhamento_tribunais_superiores;
+      const numerosSuperiores: any[] = Array.isArray(p.numeros_tribunais_superiores)
+        ? p.numeros_tribunais_superiores.filter((n: any) => n?.numero)
+        : [];
+      const pedirBuscaSuperior = querSuperiores && numerosSuperiores.length === 0;
+      const viaCrawler = await juditCrawler(juditApiKey!, cnj, comAnexosProc, pedirBuscaSuperior);
       if (viaCrawler) {
         payload = viaCrawler;
         statusHttp = 200;
@@ -719,6 +739,7 @@ serve(async (req) => {
             slot,
             origem: "acompanhamento-especial",
             origem_dado: origemDado,
+            tribunais_superiores: pedirBuscaSuperior && origemDado === "crawler",
           },
           raw_response: resumoPayload,
           status: logStatus,
@@ -740,9 +761,79 @@ serve(async (req) => {
       }
 
       const rd = payload.response_data || payload;
-      const steps: any[] = rd.steps || payload.steps || [];
+      let steps: any[] = rd.steps || payload.steps || [];
       const tribunal = rd.tribunal_acronym || rd.tribunal || rd.court || null;
       const instancia = rd.instance || rd.instancia || null;
+
+      // ── Tribunais superiores ──────────────────────────────────────────────
+      // Junta os andamentos das outras instâncias devolvidas e, quando a Judit
+      // só informou o número no tribunal superior, consulta esse número (outra
+      // cobrança, autorizada pelo escritório) e guarda-o no processo.
+      if (querSuperiores) {
+        try {
+          const marcar = (lista: any[], t: any, i: any) =>
+            (lista || []).map((s: any) => ({ ...s, _tribunal: t ?? null, _instancia: i ?? null }));
+          const extras: any[] = [];
+          for (const outra of (payload._todas || []) as any[]) {
+            if (outra === rd) continue;
+            extras.push(...marcar(outra.steps, outra.tribunal_acronym, outra.instance));
+          }
+          const conhecidos = new Map<string, any>(
+            numerosSuperiores.map((n: any) => [String(n.numero).replace(/\D/g, ""), { ...n }]),
+          );
+          for (const rel of (payload._relacionados || []) as any[]) {
+            const dig = String(rel.numero).replace(/\D/g, "");
+            if (conhecidos.has(dig) || conhecidos.size >= MAX_NUMEROS_SUPERIORES) continue;
+            conhecidos.set(dig, {
+              numero: rel.numero,
+              tribunal: rel.tribunal,
+              instancia: rel.instancia,
+              descoberto_em: new Date().toISOString(),
+            });
+          }
+          const lista = Array.from(conhecidos.values());
+          for (const n of lista) {
+            if (!numeroConsultavel(n.numero)) continue;
+            const inicioRel = Date.now();
+            const resp = await juditCrawler(juditApiKey!, n.numero, false, false);
+            const rdRel = resp?.response_data || null;
+            if (rdRel) {
+              n.tribunal = rdRel.tribunal_acronym || n.tribunal || null;
+              n.instancia = rdRel.instance || n.instancia || null;
+              extras.push(...marcar(rdRel.steps, n.tribunal, n.instancia));
+            }
+            await supabase.from("judit_logs").insert({
+              processo_numero: n.numero,
+              tribunal: n.tribunal || null,
+              request_payload: {
+                numero_processo: n.numero,
+                with_attachments: false,
+                slot,
+                origem: "acompanhamento-especial",
+                origem_dado: "crawler",
+                relacionado_de: cnj,
+                processo_relacionado_superior: true,
+              },
+              raw_response: rdRel
+                ? { tribunal: n.tribunal, instancia: n.instancia, steps: (rdRel.steps || []).length, relacionado_de: cnj }
+                : null,
+              status: rdRel ? "sucesso" : "erro_api",
+              error_message: rdRel ? null : "sem dados na Judit para o número do tribunal superior",
+              created_by: null,
+              origem: "acompanhamento-especial",
+              tipo_cobranca: "sem_anexos",
+              user_email: "cron",
+              duracao_ms: Date.now() - inicioRel,
+            } as any);
+          }
+          if (lista.length !== numerosSuperiores.length || JSON.stringify(lista) !== JSON.stringify(numerosSuperiores)) {
+            await supabase.from("processos").update({ numeros_tribunais_superiores: lista } as any).eq("id", p.id);
+          }
+          if (extras.length) steps = [...steps, ...extras];
+        } catch (e) {
+          console.warn("[acomp-especial] tribunais superiores falhou:", (e as Error).message);
+        }
+      }
 
       // Grava tudo como se o botão Judit tivesse sido clicado (sem sobrescrever
       // o que o advogado digitou) e detecta divergências para aviso no painel.
@@ -811,8 +902,8 @@ serve(async (req) => {
             step_id: String(stepId),
             step_date: new Date(dataStr).toISOString(),
             conteudo: typeof conteudo === "string" ? conteudo : JSON.stringify(conteudo),
-            instancia,
-            tribunal,
+            instancia: step._instancia ?? instancia,
+            tribunal: step._tribunal ?? tribunal,
             anexos_count: anexosCount,
             retroativo,
             lido_em: silencioso ? new Date().toISOString() : null,
@@ -835,7 +926,7 @@ serve(async (req) => {
 
         // Notificar responsáveis do processo + coordenadores da coordenação
         await notificarUsuarios(supabase, await destinatariosDoProcesso(supabase, p.id), {
-          titulo: `Novidade${retroativo ? " (retroativa)" : ""} em ${cnj}`,
+          titulo: `Novidade${retroativo ? " (retroativa)" : ""} em ${cnj}${step._tribunal ? ` (${step._tribunal})` : ""}`,
           mensagem: conteudoStr.slice(0, 280),
           tipo: "info",
           link: `/processos/${p.id}`,

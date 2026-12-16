@@ -149,6 +149,10 @@ export function AcompanhamentoEspecialItemResponsabilidade({ processo, active }:
             <dt className="text-xs text-muted-foreground">Download de anexos</dt>
             <dd className="mt-1 font-medium">{processo?.acompanhamento_com_anexos ? "Ativado" : "Desativado"}</dd>
           </div>
+          <div>
+            <dt className="text-xs text-muted-foreground">Tribunais superiores</dt>
+            <dd className="mt-1 font-medium">{processo?.acompanhamento_tribunais_superiores ? "Ativado" : "Desativado"}</dd>
+          </div>
         </dl>
         <p className="mt-4 border-t pt-3 text-xs text-muted-foreground">
           Esta aba mostra somente registros já armazenados e não solicita uma nova pesquisa à Judit.

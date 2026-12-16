@@ -29,7 +29,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
-import { Save, Loader2, Sparkles, Copy, Bell, Users, Scale, FileText, Building2, DollarSign, Activity, Paperclip, Plus, Flame, ListTodo, Clock, CalendarDays, Gavel, CheckCircle, Pencil } from "lucide-react";
+import { Save, Loader2, Sparkles, Copy, Bell, Users, Scale, FileText, Building2, DollarSign, Activity, Paperclip, Plus, Flame, ListTodo, Clock, CalendarDays, Gavel, CheckCircle, Pencil, Landmark } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -43,6 +43,8 @@ import { NovaTarefaDialog } from "@/components/delegacao/NovaTarefaDialog";
 import { SelecionarResponsaveisProcesso } from "./SelecionarResponsaveisProcesso";
 import { MonitoramentoToggle } from "./MonitoramentoToggle";
 import { AcompanhamentoEspecialToggle } from "./AcompanhamentoEspecialToggle";
+import { AVISO_CUSTO_SUPERIORES } from "@/lib/juditCusto";
+import { motivoFalhaFuncao } from "@/lib/motivoFalhaFuncao";
 import { PendenciasProcessoCard } from "./PendenciasProcessoCard";
 import { DepositosRecursaisCard } from "./DepositosRecursaisCard";
 import { CustasProcessuaisCard } from "./CustasProcessuaisCard";
@@ -237,6 +239,7 @@ export const ProcessoVisaoGeralForm = forwardRef<ProcessoVisaoGeralFormHandle, P
   const [syncing, setSyncing] = useState(false);
   const [syncingAnexos, setSyncingAnexos] = useState(false);
   const [syncingInterno, setSyncingInterno] = useState(false);
+  const [confirmarSuperiores, setConfirmarSuperiores] = useState(false);
   const [comAnexosJudit, setComAnexosJudit] = useState(false);
   const [juditNovoCardVisible, setJuditNovoCardVisible] = useState(false);
   // Diálogo "número já cadastrado" (modo criação)
@@ -909,7 +912,11 @@ export const ProcessoVisaoGeralForm = forwardRef<ProcessoVisaoGeralFormHandle, P
    * `processos_partes`. O preenchimento do formulário só acontece quando o
    * usuário clicar em "Preencher formulário" dentro da Análise Judit.
    */
-  const handleFetchJuditOnly = async (comAnexos: boolean = false, forceRefresh: boolean = false) => {
+  const handleFetchJuditOnly = async (
+    comAnexos: boolean = false,
+    forceRefresh: boolean = false,
+    tribunaisSuperiores: boolean = false,
+  ) => {
     const numeroLimpo = getNumeroProcessoAtual();
     if (!numeroLimpo) {
       toast.warning("Processo sem número CNJ cadastrado.");
@@ -921,15 +928,33 @@ export const ProcessoVisaoGeralForm = forwardRef<ProcessoVisaoGeralFormHandle, P
         body: {
           numero_processo: numeroLimpo,
           with_attachments: comAnexos,
-          force_refresh: forceRefresh || comAnexos,
+          force_refresh: forceRefresh || comAnexos || tribunaisSuperiores,
+          ...(tribunaisSuperiores ? { tribunais_superiores: true } : {}),
         },
       });
-      if (error) throw error;
+      if (error) throw new Error(await motivoFalhaFuncao(error, error.message));
       if (data?.error) { toast.error(data.error); return; }
 
       const meta: any = (data as any)?._judit_meta || {};
       const segundos = meta.elapsed_ms ? ` (${(meta.elapsed_ms / 1000).toFixed(1)}s)` : "";
-      if (meta.origem === "cache") {
+      const relacionadosSup: any[] = Array.isArray((data as any)?.relacionados_superiores)
+        ? (data as any).relacionados_superiores
+        : [];
+      if (tribunaisSuperiores) {
+        const superiores = (Array.isArray((data as any)?.instancias) ? (data as any).instancias : [])
+          .filter((i: any) => i?.superior)
+          .map((i: any) => i.tribunal)
+          .filter(Boolean);
+        if (superiores.length) {
+          toast.success(`Processo encontrado em ${[...new Set(superiores)].join(", ")}${segundos}.`);
+        } else if (relacionadosSup.length) {
+          toast.info(
+            `A Judit informou o número no tribunal superior: ${relacionadosSup.map((r) => r.numero).join(", ")}. Veja a aba Análise Judit para consultar os dados completos.`,
+          );
+        } else {
+          toast.info("A Judit não encontrou este processo nos tribunais superiores.");
+        }
+      } else if (meta.origem === "cache") {
         toast.success(`Judit (cache) — resposta imediata${segundos}. Atualizando em segundo plano.`);
       } else if (meta.parcial) {
         toast.warning(`Judit atualizada pelo crawler${segundos} — resultado parcial, tente novamente em instantes.`);
@@ -958,13 +983,39 @@ export const ProcessoVisaoGeralForm = forwardRef<ProcessoVisaoGeralFormHandle, P
           origem: "processos-e-casos",
           processo_numero: numeroLimpo,
           tribunal: (data as any)?.tribunal || null,
-          request_payload: { numero_processo: numeroLimpo, fonte: "busca-judit-processos-e-casos", with_attachments: comAnexos, force_refresh: true },
+          // Registra o que de fato aconteceu: cópia guardada da Judit ou consulta nova.
+          request_payload: {
+            numero_processo: numeroLimpo,
+            fonte: "busca-judit-processos-e-casos",
+            with_attachments: comAnexos,
+            force_refresh: meta.origem !== "cache",
+            origem_dado: meta.origem === "cache" ? "copia_guardada" : "consulta_nova",
+            ...(tribunaisSuperiores ? { tribunais_superiores: true } : {}),
+          },
           raw_response: data,
           status: "sucesso",
           error_message: null,
           created_by: uid,
       });
       } catch (_) { /* noop */ }
+
+      // Guarda o número do tribunal superior no processo, para o Acompanhamento
+      // Especial não pagar de novo para descobri-lo.
+      if (tribunaisSuperiores && processo?.id && relacionadosSup.length) {
+        const atuais: any[] = Array.isArray((processo as any).numeros_tribunais_superiores)
+          ? (processo as any).numeros_tribunais_superiores
+          : [];
+        const vistos = new Set(atuais.map((n: any) => String(n?.numero || "").replace(/\D/g, "")));
+        const novos = relacionadosSup
+          .filter((r) => !vistos.has(String(r.numero).replace(/\D/g, "")))
+          .map((r) => ({ numero: r.numero, tribunal: r.tribunal, instancia: r.instancia, descoberto_em: new Date().toISOString() }));
+        if (novos.length) {
+          await supabase
+            .from("processos")
+            .update({ numeros_tribunais_superiores: [...atuais, ...novos].slice(0, 3) } as any)
+            .eq("id", processo.id);
+        }
+      }
 
       // Grava os andamentos retornados na aba "Andamentos" (sem custo adicional).
       if (processo?.id) {
@@ -1506,6 +1557,18 @@ export const ProcessoVisaoGeralForm = forwardRef<ProcessoVisaoGeralFormHandle, P
                   ? (juditElapsed < 3 ? "Judit…" : `${juditElapsed}s`)
                   : "Judit"}
               </Button>
+              {!isNovo && (
+                <Button
+                  variant="outline"
+                  onClick={() => setConfirmarSuperiores(true)}
+                  disabled={juditBusy || saving}
+                  className="h-7 px-2.5 text-xs gap-1 border-emerald-600/40 text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800 dark:text-emerald-400 dark:hover:bg-emerald-950/30"
+                  title="Procurar este processo também no STJ, STF e TST (30% a mais na Judit)"
+                >
+                  <Landmark className="w-3.5 h-3.5" />
+                  Tribunais superiores
+                </Button>
+              )}
               {podeUsarAnexosJudit && (
                 <label className="flex items-center gap-1 text-[11px] text-muted-foreground cursor-pointer select-none" title="Inclui a lista de anexos do processo (consulta Judit mais cara).">
                   <Checkbox
@@ -2258,6 +2321,7 @@ export const ProcessoVisaoGeralForm = forwardRef<ProcessoVisaoGeralFormHandle, P
               acompanhamentoEspecial={!!(processo as any).acompanhamento_especial}
               frequenciaDiaria={(processo as any).acompanhamento_freq_diaria ?? 1}
               comAnexos={!!(processo as any).acompanhamento_com_anexos}
+              tribunaisSuperiores={!!(processo as any).acompanhamento_tribunais_superiores}
               onLocalChange={(patch) => Object.assign(acompNovoRef.current, patch)}
             />
           </div>
@@ -2314,6 +2378,30 @@ export const ProcessoVisaoGeralForm = forwardRef<ProcessoVisaoGeralFormHandle, P
           if (processo?.id) queryClient.invalidateQueries({ queryKey: ["processo", processo.id] });
         }}
       />
+      <AlertDialog open={confirmarSuperiores} onOpenChange={setConfirmarSuperiores}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Buscar nos tribunais superiores?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {AVISO_CUSTO_SUPERIORES} A consulta é sempre nova e não altera o formulário; o resultado aparece na
+              aba Análise Judit.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={async () => {
+                setConfirmarSuperiores(false);
+                await handleFetchJuditOnly(false, true, true);
+                onNavigate?.("analise-judit");
+              }}
+            >
+              Buscar e pagar o adicional
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
       <AlertDialog open={!!processoExistente} onOpenChange={(o) => { if (!o) setProcessoExistente(null); }}>
         <AlertDialogContent>
           <AlertDialogHeader>
