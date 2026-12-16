@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { motivoFalhaFuncao } from "@/lib/motivoFalhaFuncao";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -56,7 +57,7 @@ export function ConsultaIaTst({ orgaos, onAbrir, onVincular }: { orgaos: Orgao[]
         julgamentoInicial: ini || null, julgamentoFinal: fim || null,
         anterior: ultima?.resposta ? parecerIaTexto(ultima.pergunta, ultima.resposta).slice(0, 7500) : undefined,
       } });
-      if (error || data?.error) throw new Error(typeof data?.error === "string" ? data.error : "A consulta não respondeu, tente de novo.");
+      if (error || data?.error) throw new Error(typeof data?.error === "string" ? data.error : await motivoFalhaFuncao(error, "A consulta não respondeu, tente de novo."));
       const nova: Consulta = { id: data.id, pergunta: pergunta.trim(), resposta: data.resposta, precedentes: data.precedentes || [], aviso: data.aviso };
       setConversa((c) => (aprofundar ? [...c, nova] : [nova]));
       setPergunta("");

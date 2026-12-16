@@ -112,6 +112,28 @@ function toolsToGemini(tools: any[] | undefined, toolChoice: any) {
   return { tools: [{ functionDeclarations }], toolConfig };
 }
 
+/**
+ * O Gemini recusa a requisição inteira (erro 400) quando o esquema de resposta
+ * traz campos do padrão OpenAI que ele não conhece.
+ */
+const CAMPOS_ESQUEMA_RECUSADOS = new Set(["additionalProperties", "strict", "$schema", "$id", "$defs", "definitions"]);
+
+export function esquemaParaGemini(esquema: unknown): unknown {
+  if (Array.isArray(esquema)) return esquema.map(esquemaParaGemini);
+  if (!esquema || typeof esquema !== "object") return esquema;
+  const limpo: Record<string, unknown> = {};
+  for (const [chave, valor] of Object.entries(esquema as Record<string, unknown>)) {
+    if (chave === "properties" && valor && typeof valor === "object" && !Array.isArray(valor)) {
+      // aqui as chaves são nomes de campos da resposta, não palavras do esquema
+      limpo[chave] = Object.fromEntries(Object.entries(valor as Record<string, unknown>).map(([k, v]) => [k, esquemaParaGemini(v)]));
+      continue;
+    }
+    if (CAMPOS_ESQUEMA_RECUSADOS.has(chave)) continue;
+    limpo[chave] = esquemaParaGemini(valor);
+  }
+  return limpo;
+}
+
 export async function geminiChatCompletionsFetch(body: any): Promise<Response> {
   const t0 = Date.now();
   const ctx: AiUsageCtx | undefined = body?._ai_usage;
@@ -150,7 +172,7 @@ export async function geminiChatCompletionsFetch(body: any): Promise<Response> {
   if (rf?.type === "json_object" || rf?.type === "json_schema") {
     generationConfig.responseMimeType = "application/json";
     if (rf?.json_schema?.schema) {
-      generationConfig.responseSchema = rf.json_schema.schema;
+      generationConfig.responseSchema = esquemaParaGemini(rf.json_schema.schema);
     }
   }
 

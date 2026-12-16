@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { motivoFalhaFuncao } from "@/lib/motivoFalhaFuncao";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import ReactMarkdown from "react-markdown";
 import { Copy, FileDown, History, Link2, Loader2, Sparkles, Trash2 } from "lucide-react";
@@ -63,7 +64,7 @@ export function ConsultaIaTribunais({ tribunal, bases, onAbrir, onVincular }: { 
         acao: "consulta_ia", tribunal, pergunta: pergunta.trim(), filtros,
         anterior: ultima?.resposta ? parecerIaTribunalTexto(ultima.pergunta, ultima.resposta).slice(0, 7500) : undefined,
       } });
-      if (error || data?.error) throw new Error(typeof data?.error === "string" ? data.error : "A consulta não respondeu. Tente de novo.");
+      if (error || data?.error) throw new Error(typeof data?.error === "string" ? data.error : await motivoFalhaFuncao(error, "A consulta não respondeu. Tente de novo."));
       const nova: Consulta = { pergunta: pergunta.trim(), resposta: data.resposta, precedentes: data.precedentes || [], aviso: data.aviso, falhas: data.falhas || [] };
       const { data: salvo, error: erroHistorico } = await supabase.from("jurisprudencia_tribunais_consultas_ia").insert({
         user_id: user.id, tribunal, pergunta: nova.pergunta, filtros,
