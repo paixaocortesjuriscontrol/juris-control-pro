@@ -8152,6 +8152,140 @@ export type Database = {
         }
         Relationships: []
       }
+      jurisprudencia_stj_documentos: {
+        Row: {
+          assuntos: string | null
+          busca: unknown
+          created_at: string
+          data_distribuicao: string | null
+          data_publicacao: string
+          data_recebimento: string | null
+          descricao_monocratica: string | null
+          fonte_url: string
+          importado_em: string
+          inteiro_teor: string | null
+          metadados_url: string
+          ministro: string | null
+          ministro_normalizado: string | null
+          numero_registro: string | null
+          processo: string | null
+          processo_normalizado: string | null
+          recurso: string | null
+          seq_documento: number
+          teor: string | null
+          textos_url: string | null
+          tipo_documento: string
+          tipo_normalizado: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          assuntos?: string | null
+          busca?: unknown
+          created_at?: string
+          data_distribuicao?: string | null
+          data_publicacao: string
+          data_recebimento?: string | null
+          descricao_monocratica?: string | null
+          fonte_url: string
+          importado_em?: string
+          inteiro_teor?: string | null
+          metadados_url: string
+          ministro?: string | null
+          ministro_normalizado?: string | null
+          numero_registro?: string | null
+          processo?: string | null
+          processo_normalizado?: string | null
+          recurso?: string | null
+          seq_documento: number
+          teor?: string | null
+          textos_url?: string | null
+          tipo_documento: string
+          tipo_normalizado?: string | null
+          updated_at?: string
+        }
+        Update: {
+          assuntos?: string | null
+          busca?: unknown
+          created_at?: string
+          data_distribuicao?: string | null
+          data_publicacao?: string
+          data_recebimento?: string | null
+          descricao_monocratica?: string | null
+          fonte_url?: string
+          importado_em?: string
+          inteiro_teor?: string | null
+          metadados_url?: string
+          ministro?: string | null
+          ministro_normalizado?: string | null
+          numero_registro?: string | null
+          processo?: string | null
+          processo_normalizado?: string | null
+          recurso?: string | null
+          seq_documento?: number
+          teor?: string | null
+          textos_url?: string | null
+          tipo_documento?: string
+          tipo_normalizado?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      jurisprudencia_stj_importacoes: {
+        Row: {
+          concluido_em: string | null
+          created_at: string
+          data_publicacao: string
+          fonte_metadados_url: string | null
+          fonte_textos_url: string | null
+          hash_metadados: string | null
+          hash_textos: string | null
+          iniciado_em: string | null
+          status: string
+          tentativas: number
+          total_documentos: number
+          total_metadados: number
+          total_textos: number
+          ultimo_erro: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          concluido_em?: string | null
+          created_at?: string
+          data_publicacao: string
+          fonte_metadados_url?: string | null
+          fonte_textos_url?: string | null
+          hash_metadados?: string | null
+          hash_textos?: string | null
+          iniciado_em?: string | null
+          status?: string
+          tentativas?: number
+          total_documentos?: number
+          total_metadados?: number
+          total_textos?: number
+          ultimo_erro?: string | null
+          updated_at?: string
+        }
+        Update: {
+          concluido_em?: string | null
+          created_at?: string
+          data_publicacao?: string
+          fonte_metadados_url?: string | null
+          fonte_textos_url?: string | null
+          hash_metadados?: string | null
+          hash_textos?: string | null
+          iniciado_em?: string | null
+          status?: string
+          tentativas?: number
+          total_documentos?: number
+          total_metadados?: number
+          total_textos?: number
+          ultimo_erro?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       jurisprudencia_tribunais_cache: {
         Row: {
           buscado_em: string
@@ -15423,6 +15557,11 @@ export type Database = {
       }
       is_user_active: { Args: { _user_id: string }; Returns: boolean }
       jsonb_text_array: { Args: { j: Json }; Returns: string[] }
+      jurisprudencia_stj_norm: { Args: { valor: string }; Returns: string }
+      jurisprudencia_stj_tsquery: {
+        Args: { modo: string; valor: string }
+        Returns: unknown
+      }
       kurier_normalize_conteudo_sem_parte_intimacao: {
         Args: { p_text: string }
         Returns: string
@@ -15549,6 +15688,39 @@ export type Database = {
         Args: { _dias_atras?: number }
         Returns: number
       }
+      pesquisar_jurisprudencia_stj: {
+        Args: {
+          _base?: string
+          _expressao_exata?: string
+          _numero_processo?: string
+          _ordenacao?: string
+          _pagina?: number
+          _publicacao_final?: string
+          _publicacao_inicial?: string
+          _qualquer_termo?: string
+          _relator?: string
+          _sem_termos?: string
+          _tamanho?: number
+          _termo?: string
+        }
+        Returns: {
+          assuntos: string
+          data_distribuicao: string
+          data_publicacao: string
+          data_recebimento: string
+          descricao_monocratica: string
+          fonte_url: string
+          ministro: string
+          numero_registro: string
+          processo: string
+          recurso: string
+          seq_documento: number
+          tem_inteiro_teor: boolean
+          teor: string
+          tipo_documento: string
+          total: number
+        }[]
+      }
       pode_alterar_participantes: {
         Args: { _item: string; _tabela: string }
         Returns: boolean
@@ -15602,6 +15774,10 @@ export type Database = {
       recuperar_complementos_projuris: {
         Args: { _fontes: Json; _migracao_id: string }
         Returns: Json
+      }
+      reivindicar_jurisprudencia_stj_lote: {
+        Args: { _data: string }
+        Returns: boolean
       }
       relatorio_publicacoes_lidas: {
         Args: { p_coord?: string; p_fim: string; p_ini: string }
