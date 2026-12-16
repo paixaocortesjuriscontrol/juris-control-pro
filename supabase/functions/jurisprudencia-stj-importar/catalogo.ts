@@ -1,3 +1,5 @@
+import { Unzip, UnzipInflate, UnzipPassThrough } from "npm:fflate@0.8.2";
+
 export const STJ_CATALOGO_API = "https://dadosabertos.web.stj.jus.br/api/3/action/package_show?id=integras-de-decisoes-terminativas-e-acordaos-do-diario-da-justica";
 export const STJ_DATASET_URL = "https://dadosabertos.web.stj.jus.br/dataset/integras-de-decisoes-terminativas-e-acordaos-do-diario-da-justica";
 export const STJ_INICIO_ACERVO = "2025-12-16";
@@ -99,6 +101,47 @@ export function textoStjLimpo(valor: string): string {
     .replace(/\r\n?/g, "\n").replace(/\u00a0/g, " ")
     .replace(/[ \t]+/g, " ").replace(/ *\n */g, "\n")
     .replace(/\n{3,}/g, "\n\n").trim();
+}
+
+/** Extrai e entrega um TXT por vez, aguardando a gravação antes de avançar no ZIP. */
+export async function extrairTextosStjEmFluxo(
+  conteudo: Uint8Array,
+  receber: (seq: string, texto: string) => Promise<void>,
+): Promise<number> {
+  let fila = Promise.resolve();
+  let falha: unknown = null;
+  let total = 0;
+  const decoder = new TextDecoder("utf-8");
+  const unzip = new Unzip((arquivo) => {
+    const encontrado = arquivo.name.match(/(?:^|\/)(\d+)\.txt$/i);
+    if (!encontrado) return;
+    const partes: Uint8Array[] = [];
+    arquivo.ondata = (erro, dados, final) => {
+      if (erro) { falha = erro; return; }
+      partes.push(dados);
+      if (!final || falha) return;
+      const bytes = new Uint8Array(partes.reduce((soma, p) => soma + p.length, 0));
+      let posicao = 0;
+      for (const parte of partes) { bytes.set(parte, posicao); posicao += parte.length; }
+      const texto = textoStjLimpo(decoder.decode(bytes));
+      if (!texto) return;
+      total++;
+      const seq = encontrado[1];
+      fila = fila.then(() => receber(seq, texto));
+    };
+    arquivo.start();
+  });
+  unzip.register(UnzipInflate);
+  unzip.register(UnzipPassThrough);
+  for (let inicio = 0; inicio < conteudo.length; inicio += 64 * 1024) {
+    const fim = Math.min(conteudo.length, inicio + 64 * 1024);
+    unzip.push(conteudo.subarray(inicio, fim), fim === conteudo.length);
+    await fila;
+    if (falha) throw falha;
+  }
+  await fila;
+  if (falha) throw falha;
+  return total;
 }
 
 export function linkDocumentoStj(seq: number, registro: string, publicacao: string, fallback = STJ_DATASET_URL): string {

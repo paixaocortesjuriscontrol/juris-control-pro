@@ -1,6 +1,7 @@
 import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
+import { strToU8, zipSync } from "npm:fflate@0.8.2";
 import {
-  agruparRecursosStj, dataStj, escolherLoteStj, linkDocumentoStj,
+  agruparRecursosStj, dataStj, escolherLoteStj, extrairTextosStjEmFluxo, linkDocumentoStj,
   metadadoStjParaDocumento, STJ_INICIO_ACERVO, textoStjLimpo,
 } from "./catalogo.ts";
 
@@ -55,6 +56,14 @@ Deno.test("STJ: metadados preservam íntegra anterior quando o ZIP some", () => 
   assertEquals(d?.inteiro_teor, "ÍNTEGRA JÁ IMPORTADA");
   assertEquals(d?.processo, "REsp 2236727");
   assertEquals(d?.data_publicacao, "2026-12-11");
+});
+
+Deno.test("STJ: ZIP é lido em fluxo e entrega um texto por vez", async () => {
+  const zip = zipSync({ "123.txt": strToU8("DECISÃO<br>Primeira"), "pasta/456.txt": strToU8("ACÓRDÃO<br>Segundo") });
+  const recebidos: string[][] = [];
+  const total = await extrairTextosStjEmFluxo(zip, async (seq, texto) => { recebidos.push([seq, texto]); });
+  assertEquals(total, 2);
+  assertEquals(recebidos, [["123", "DECISÃO\nPrimeira"], ["456", "ACÓRDÃO\nSegundo"]]);
 });
 
 Deno.test("STJ: link documental usa identificadores oficiais", () => {
