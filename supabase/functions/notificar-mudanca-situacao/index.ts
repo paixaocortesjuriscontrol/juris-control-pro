@@ -616,7 +616,8 @@ serve(async (req) => {
 
           if (canalPermitido(cfg, "email", item.tipo_evento, ctx.criacao === true) && p.email && !(consolidavel && jaAvisados.has(chaveEmail))) {
             const r = await enviarEmail(p.email, assunto, corpo, html);
-            if (r.ok && item.entidade_id) jaAvisados.add(chaveEmail);
+            // Menção e cobrança não contam como aviso do item: os demais eventos saem à parte.
+            if (r.ok && item.entidade_id && consolidavel) jaAvisados.add(chaveEmail);
             await supabase.from("historico_alertas_enviados").insert({
               tipo_alerta: item.tipo_evento, canal: "email", destinatario: p.email,
               coordenacao_id: item.coordenacao_id ?? null,
@@ -625,7 +626,7 @@ serve(async (req) => {
           }
           if (canalPermitido(cfg, "whatsapp", item.tipo_evento, ctx.criacao === true) && p.telefone && !(consolidavel && jaAvisados.has(chaveZap))) {
             const r = await enviarWhatsApp(supabase, p.telefone, corpo);
-            if (r.ok && item.entidade_id) jaAvisados.add(chaveZap);
+            if (r.ok && item.entidade_id && consolidavel) jaAvisados.add(chaveZap);
             await supabase.from("historico_alertas_enviados").insert({
               tipo_alerta: item.tipo_evento, canal: "whatsapp", destinatario: p.telefone,
               coordenacao_id: item.coordenacao_id ?? null,

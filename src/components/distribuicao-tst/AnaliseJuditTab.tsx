@@ -7,9 +7,12 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Loader2, RefreshCw, AlertCircle, CheckCircle2, Database, Cloud, Building2, ChevronRight, History, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { obterVariantesCnjBusca } from "@/utils/cnjMask";
+import { InstanciasJuditCard } from "@/components/processos/InstanciasJuditCard";
 
 interface Props {
   processoNumero: string;
+  /** Processo vinculado, quando houver (ficha de Processos e Casos). */
+  processoId?: string | null;
   onPreencherFormulario?: (presetData?: any) => Promise<void> | void;
 }
 
@@ -367,7 +370,7 @@ function SourceCard({ name, value }: { name: string; value: any }) {
 
 /* ───────────── Componente principal ───────────── */
 
-export function AnaliseJuditTab({ processoNumero, onPreencherFormulario }: Props) {
+export function AnaliseJuditTab({ processoNumero, processoId, onPreencherFormulario }: Props) {
   const [logs, setLogs] = useState<JuditLog[]>([]);
   const [loading, setLoading] = useState(false);
   const [preenchendo, setPreenchendo] = useState(false);
@@ -449,6 +452,15 @@ export function AnaliseJuditTab({ processoNumero, onPreencherFormulario }: Props
           </Button>
         </div>
       </div>
+
+      {log?.raw_response && (
+        <InstanciasJuditCard
+          processoId={processoId}
+          processoNumero={processoNumero}
+          payload={log.raw_response}
+          onDados={() => void fetchLogs()}
+        />
+      )}
 
       {loading && !log ? (
         <div className="flex justify-center py-12"><Loader2 className="w-6 h-6 animate-spin text-muted-foreground" /></div>

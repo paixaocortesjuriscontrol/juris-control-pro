@@ -829,7 +829,8 @@ serve(async (req) => {
           if (lista.length !== numerosSuperiores.length || JSON.stringify(lista) !== JSON.stringify(numerosSuperiores)) {
             await supabase.from("processos").update({ numeros_tribunais_superiores: lista } as any).eq("id", p.id);
           }
-          if (extras.length) steps = [...steps, ...extras];
+          // Com a opção ligada, todo andamento leva o seu tribunal nos avisos.
+          steps = [...marcar(steps, tribunal, instancia), ...extras];
         } catch (e) {
           console.warn("[acomp-especial] tribunais superiores falhou:", (e as Error).message);
         }
@@ -921,7 +922,11 @@ serve(async (req) => {
 
         novos++;
         const conteudoStr = typeof conteudo === "string" ? conteudo : JSON.stringify(conteudo);
-        novosResumo.push({ data: dataStr, conteudo: conteudoStr.slice(0, 500), retroativo });
+        novosResumo.push({
+          data: dataStr,
+          conteudo: `${step._tribunal ? `[${step._tribunal}] ` : ""}${conteudoStr.slice(0, 500)}`,
+          retroativo,
+        });
         if (evento?.id) idsParaEmail.push(evento.id);
 
         // Notificar responsáveis do processo + coordenadores da coordenação
@@ -948,7 +953,7 @@ serve(async (req) => {
       // (ex.: rodada anterior interrompida antes do envio).
       const { data: pendentesEmail } = await supabase
         .from("acompanhamento_especial_eventos")
-        .select("id, step_date, conteudo, retroativo")
+        .select("id, step_date, conteudo, retroativo, tribunal")
         .eq("processo_id", p.id)
         .not("notificou_em", "is", null)
         .is("email_enviado_em", null)
@@ -958,7 +963,11 @@ serve(async (req) => {
         if (idsParaEmail.includes(pe.id)) continue;
         idsParaEmail.push(pe.id);
         novos++;
-        novosResumo.push({ data: pe.step_date, conteudo: String(pe.conteudo ?? "").slice(0, 500), retroativo: !!pe.retroativo });
+        novosResumo.push({
+          data: pe.step_date,
+          conteudo: `${querSuperiores && pe.tribunal ? `[${pe.tribunal}] ` : ""}${String(pe.conteudo ?? "").slice(0, 500)}`,
+          retroativo: !!pe.retroativo,
+        });
       }
 
       // Envio consolidado (1 email + 1 WhatsApp por processo, listando todos os novos)

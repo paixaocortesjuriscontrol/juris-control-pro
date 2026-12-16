@@ -24,7 +24,8 @@ type Instancia = {
 type Relacionado = { numero: string; instancia: number | null; tribunal: string | null };
 
 interface Props {
-  processoId: string;
+  /** Sem processo vinculado, o resultado fica só no histórico de consultas do número. */
+  processoId?: string | null;
   processoNumero?: string | null;
   /** Última resposta da Judit exibida na aba. */
   payload: any;
@@ -59,17 +60,20 @@ export function InstanciasJuditCard({ processoId, processoNumero, payload, onDad
         _judit_meta: { ...((data as any)?._judit_meta || {}), numero_consultado: rel.numero, relacionado_de: processoNumero || null },
       };
       const { data: u } = await supabase.auth.getUser();
-      await supabase.from("consultas_judit").insert({
-        processo_id: processoId,
-        requisitada_em: new Date().toISOString(),
-        status_http: 200,
-        payload_resposta: dados,
-        erro: null,
-      });
+      if (processoId) {
+        await supabase.from("consultas_judit").insert({
+          processo_id: processoId,
+          requisitada_em: new Date().toISOString(),
+          status_http: 200,
+          payload_resposta: dados,
+          erro: null,
+        });
+      }
       try {
         await supabase.from("judit_logs" as any).insert({
           origem: "processos-e-casos",
-          processo_numero: rel.numero,
+          // Fica no histórico do processo de origem, para aparecer na Análise Judit dele.
+          processo_numero: processoNumero || rel.numero,
           tribunal: dados?.tribunal || rel.tribunal || null,
           request_payload: {
             numero_processo: rel.numero,
@@ -85,7 +89,8 @@ export function InstanciasJuditCard({ processoId, processoNumero, payload, onDad
           created_by: u?.user?.id || null,
         });
       } catch { /* registro de consumo é complementar */ }
-      await queryClient.invalidateQueries({ queryKey: ["consultas_judit", processoId] });
+      if (processoId) await queryClient.invalidateQueries({ queryKey: ["consultas_judit", processoId] });
+      await queryClient.invalidateQueries({ queryKey: ["judit_logs"] });
       onDados(dados);
       toast.success(`Dados de ${rel.numero} carregados${dados?.tribunal ? ` (${dados.tribunal})` : ""}.`);
     } catch (e: any) {

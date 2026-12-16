@@ -2290,6 +2290,7 @@ export function ProcessoDetalhesCompletos({
                   <TabsContent value="analise" className="mt-3">
                     <AnaliseJuditTab
                       processoNumero={processo.numero}
+                      processoId={processo.id}
                       onPreencherFormulario={async (presetData?: any) => {
                         // O formulário só existe quando a aba "Visão Geral" está
                         // montada. Navega para lá e aguarda o mount do form
