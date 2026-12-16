@@ -1,6 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 
-export type TribunalCodigo = "STF" | "TRF4" | "TRF2";
+export type TribunalCodigo = "STF" | "STJ" | "TRF4" | "TRF2";
 export type BaseTribunal = "acordaos" | "decisoes" | "sumulas" | "informativos";
 export const TAMANHO_JURISPRUDENCIA_TRIBUNAL = 20;
 export const chaveHistoricoIaTribunal = (userId: string | undefined, tribunal: TribunalCodigo) =>
@@ -40,6 +40,7 @@ export interface DecisaoTribunal {
   dispositivo?: string;
   link_oficial: string;
   documento_url?: string;
+  tem_inteiro_teor?: boolean;
 }
 
 export interface ResultadoPesquisaTribunal {

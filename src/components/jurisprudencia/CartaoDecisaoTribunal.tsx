@@ -59,7 +59,7 @@ export function CartaoDecisaoTribunal({ decisao: d, selecionada, onSelecionar, o
           {verDispositivo && <p className="text-sm mt-1 whitespace-pre-line text-muted-foreground">{d.dispositivo}</p>}
         </div>}
         <div className="flex flex-wrap gap-2 pt-1">
-          <Button size="sm" onClick={onInteiroTeor}><BookOpen className="h-4 w-4 mr-1" />Inteiro teor</Button>
+          <Button size="sm" onClick={onInteiroTeor} disabled={d.tem_inteiro_teor === false} title={d.tem_inteiro_teor === false ? "O arquivo oficial de dados abertos não incluiu esta íntegra" : undefined}><BookOpen className="h-4 w-4 mr-1" />{d.tem_inteiro_teor === false ? "Sem íntegra no arquivo oficial" : "Inteiro teor"}</Button>
           <Button size="sm" variant="outline" onClick={copiar} disabled={!d.ementa}><Copy className="h-4 w-4 mr-1" />Copiar ementa</Button>
           <Button size="sm" variant="outline" onClick={onWord}><FileDown className="h-4 w-4 mr-1" />Word</Button>
           <Button size="sm" variant="outline" onClick={onVincular}><Link2 className="h-4 w-4 mr-1" />Vincular a processo</Button>

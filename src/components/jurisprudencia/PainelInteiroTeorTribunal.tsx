@@ -39,7 +39,7 @@ export function PainelInteiroTeorTribunal({ decisao, onClose, onWord, onVincular
           {q.isLoading && <div className="flex items-center gap-2 text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Carregando o inteiro teor no {decisao?.tribunal}...</div>}
           {q.error && <p className="text-destructive">{(q.error as Error).message}</p>}
           {q.data && <>
-            <p className="mb-4 text-xs text-muted-foreground">{q.data.cache ? "Íntegra recuperada do cache de 30 dias." : "Íntegra recuperada agora na fonte oficial e guardada no cache de 30 dias."}</p>
+            <p className="mb-4 text-xs text-muted-foreground">{decisao?.tribunal === "STJ" ? "Íntegra recuperada do acervo oficial de dados abertos do STJ." : q.data.cache ? "Íntegra recuperada do cache de 30 dias." : "Íntegra recuperada agora na fonte oficial e guardada no cache de 30 dias."}</p>
             <div className="text-sm leading-relaxed text-justify [&_p]:mb-4 [&_p]:!ml-0 [&_p]:!indent-0" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(q.data.html) }} />
           </>}
         </div>

@@ -1,4 +1,4 @@
-export type TribunalCodigo = "STF" | "TRF4" | "TRF2";
+export type TribunalCodigo = "STF" | "STJ" | "TRF4" | "TRF2";
 
 export interface FiltrosTribunal {
   termo?: string;
@@ -34,6 +34,7 @@ export interface DecisaoTribunal {
   dispositivo?: string;
   link_oficial: string;
   documento_url?: string;
+  tem_inteiro_teor?: boolean;
 }
 
 export interface ResultadoPesquisaTribunal {

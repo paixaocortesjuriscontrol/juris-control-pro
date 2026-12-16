@@ -231,3 +231,6 @@ verify_jwt = true
 
 [functions.jurisprudencia-tribunais]
 verify_jwt = true
+
+[functions.jurisprudencia-stj-importar]
+verify_jwt = true

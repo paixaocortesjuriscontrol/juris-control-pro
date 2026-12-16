@@ -1,0 +1,2 @@
+REVOKE EXECUTE ON FUNCTION public.reivindicar_jurisprudencia_stj_lote(date) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.reivindicar_jurisprudencia_stj_lote(date) TO service_role;

@@ -26,6 +26,7 @@ export function montarPromptTribunal(v: {
   buscas: string;
   material: string;
   anterior?: string;
+  corte?: string;
 }): string {
-  return `TRIBUNAL SELECIONADO: ${v.tribunal}\nDATA DE CORTE: data desta consulta, pois a pesquisa acontece ao vivo na fonte oficial.\n\nPERGUNTA DO ADVOGADO:\n${v.pergunta}\n\nFILTROS INICIAIS:\n${v.filtros}\n\nBUSCAS REALIZADAS:\n${v.buscas}\n\n${v.anterior ? `RESPOSTA ANTERIOR PARA APROFUNDAMENTO:\n${v.anterior}\n\n` : ""}DOCUMENTOS RECUPERADOS (somente estes podem ser citados):\n${v.material}`;
+  return `TRIBUNAL SELECIONADO: ${v.tribunal}\nDATA DE CORTE: ${v.corte || "data desta consulta, pois a pesquisa acontece ao vivo na fonte oficial"}.\n\nPERGUNTA DO ADVOGADO:\n${v.pergunta}\n\nFILTROS INICIAIS:\n${v.filtros}\n\nBUSCAS REALIZADAS:\n${v.buscas}\n\n${v.anterior ? `RESPOSTA ANTERIOR PARA APROFUNDAMENTO:\n${v.anterior}\n\n` : ""}DOCUMENTOS RECUPERADOS (somente estes podem ser citados):\n${v.material}`;
 }

@@ -1,5 +1,5 @@
 import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
-import { construirReferenciasStf, filtrarCitacoes, filtrarMarkdown, mesclarDecisaoRecuperada, ordenarMaisRecentes } from "./ia.ts";
+import { construirReferenciasStf, construirReferenciasStj, filtrarCitacoes, filtrarMarkdown, mesclarDecisaoRecuperada, ordenarMaisRecentes } from "./ia.ts";
 import type { DecisaoTribunal } from "./tipos.ts";
 import type { RespostaIaTribunal } from "./tipos.ts";
 
@@ -56,6 +56,15 @@ Deno.test("IA: monta referências do STF e preserva citação expressa de voto",
   assertEquals(citado.removidos, 0);
   const solto = filtrarMarkdown("ADI 1234.", new Set(), "", "STF", referencias);
   assertEquals(solto.markdown, "ADI 1234 [referência não conferida no acervo].");
+});
+
+Deno.test("IA: referência STJ precisa vir do acervo lido", () => {
+  const decisao: DecisaoTribunal = { id: "416600532", tribunal: "STJ", fonte: "STJ", base: "decisoes", tipo: "DECISÃO", numero_formatado: "REsp 2236727", classe: "REsp", link_oficial: "https://processo.stj.jus.br/" };
+  const referencias = construirReferenciasStj([{ decisao, html: "<p>DECISÃO</p>" }]);
+  const valida = filtrarMarkdown("REsp 2236727 [Íntegra](#stj-416600532)", new Set(["416600532"]), "", "STJ", referencias);
+  assertEquals(valida.removidos, 0);
+  const inventada = filtrarMarkdown("REsp 9999999 [Íntegra](#stj-416600532)", new Set(["416600532"]), "", "STJ", referencias);
+  assertEquals(inventada.markdown, "REsp 9999999 [referência não conferida no acervo] [Íntegra](#stj-416600532)");
 });
 
 Deno.test("IA: metadados recuperados na pesquisa substituem cache degradado", () => {

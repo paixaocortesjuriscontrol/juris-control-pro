@@ -20,15 +20,21 @@ import {
   ResultadoPesquisaTribunal, TAMANHO_JURISPRUDENCIA_TRIBUNAL, TribunalCodigo,
 } from "@/lib/jurisprudenciaTribunais";
 import { gerarPlanilhaDecisoesTribunais, gerarWordDecisoesTribunais } from "@/lib/exportarJurisprudenciaTribunais";
+import { dataBr } from "@/lib/jurisprudenciaTst";
 
-type ListaTribunais = { tribunais: { codigo: TribunalCodigo; nome: string; fonte: string; bases: { codigo: BaseTribunal; nome: string }[] }[] };
+type ListaTribunais = { tribunais: {
+  codigo: TribunalCodigo; nome: string; fonte: string;
+  bases: { codigo: BaseTribunal; nome: string }[];
+  campos?: string[];
+  cobertura?: { inicio?: string | null; fim?: string | null; atualizado_em?: string | null };
+}[] };
 
 export default function JurisprudenciaTribunais() {
   const [sp, setSp] = useSearchParams();
   const chaveUrl = sp.toString();
   const filtros = useMemo(() => filtrosTribunalDaUrl(new URLSearchParams(chaveUrl)), [chaveUrl]);
   const tribunalUrl = sp.get("tribunal");
-  const tribunal: TribunalCodigo = tribunalUrl === "TRF4" || tribunalUrl === "TRF2" ? tribunalUrl : "STF";
+  const tribunal: TribunalCodigo = tribunalUrl === "STJ" || tribunalUrl === "TRF4" || tribunalUrl === "TRF2" ? tribunalUrl : "STF";
   const aba = sp.get("aba") === "ia" ? "ia" : "pesquisa";
   const executar = sp.get("executar") === "1";
   const [selecionadas, setSelecionadas] = useState<Record<string, DecisaoTribunal>>({});
@@ -42,7 +48,14 @@ export default function JurisprudenciaTribunais() {
     staleTime: 24 * 3600_000,
     retry: false,
   });
-  const bases = listas.data?.tribunais.find((t) => t.codigo === tribunal)?.bases || (tribunal === "TRF4" ? [
+  const infoTribunal = listas.data?.tribunais.find((t) => t.codigo === tribunal);
+  const campos = infoTribunal?.campos || ["orgaoJulgador", "datas"];
+  const permiteOrgao = campos.includes("orgaoJulgador");
+  const permiteJulgamento = campos.includes("datas") || campos.includes("julgamento");
+  const permitePublicacao = campos.includes("datas") || campos.includes("publicacao");
+  const bases = infoTribunal?.bases || (tribunal === "STJ" ? [
+    { codigo: "acordaos" as const, nome: "Acórdãos" }, { codigo: "decisoes" as const, nome: "Decisões terminativas" },
+  ] : tribunal === "TRF4" ? [
     { codigo: "acordaos" as const, nome: "Acórdãos" }, { codigo: "decisoes" as const, nome: "Decisões monocráticas" },
   ] : tribunal === "TRF2" ? [
     { codigo: "acordaos" as const, nome: "Acórdãos" }, { codigo: "decisoes" as const, nome: "Decisões monocráticas" },
@@ -134,7 +147,7 @@ export default function JurisprudenciaTribunais() {
   const pagina = filtros.pagina;
 
   return (
-    <MainLayout title="Jurisprudência — Demais Tribunais" subtitle="Pesquisa ao vivo nas fontes oficiais, com íntegra, IA, Word, planilha e vínculo aos processos." headerActions={<Button asChild variant="outline" size="sm"><Link to="/jurisprudencia-tst">Abrir Jurisprudência TST</Link></Button>}>
+    <MainLayout title="Jurisprudência — Demais Tribunais" subtitle="Pesquisa nas fontes oficiais, com íntegra, IA, Word, planilha e vínculo aos processos." headerActions={<Button asChild variant="outline" size="sm"><Link to="/jurisprudencia-tst">Abrir Jurisprudência TST</Link></Button>}>
       <Tabs value={aba} onValueChange={(v) => setSp((anterior) => { const p = new URLSearchParams(anterior); p.set("aba", v); return p; })}>
         <TabsList className="mb-3"><TabsTrigger value="pesquisa">Pesquisa</TabsTrigger><TabsTrigger value="ia">Pergunte à IA</TabsTrigger></TabsList>
         <TabsContent value="pesquisa"><div className="space-y-4">
@@ -153,18 +166,19 @@ export default function JurisprudenciaTribunais() {
               <div className="grid gap-3 md:grid-cols-4">
                 <div className="space-y-1"><Label htmlFor="jtr-numero">Número ou classe do processo</Label><Input id="jtr-numero" value={filtros.numeroProcesso || ""} onChange={(e) => atualizar({ numeroProcesso: e.target.value })} placeholder={tribunal === "STF" ? "ex.: ARE 1336085" : "ex.: 5003445-43.2025.4.04.7104"} /></div>
                 <div className="space-y-1"><Label htmlFor="jtr-relator">Relator</Label><Input id="jtr-relator" value={filtros.relator || ""} onChange={(e) => atualizar({ relator: e.target.value })} placeholder={tribunal === "STF" ? "Nome do ministro" : "Nome do relator"} /></div>
-                <div className="space-y-1"><Label htmlFor="jtr-orgao">Órgão julgador</Label><Input id="jtr-orgao" value={filtros.orgaoJulgador || ""} onChange={(e) => atualizar({ orgaoJulgador: e.target.value })} placeholder="ex.: Tribunal Pleno" /></div>
+                {permiteOrgao && <div className="space-y-1"><Label htmlFor="jtr-orgao">Órgão julgador</Label><Input id="jtr-orgao" value={filtros.orgaoJulgador || ""} onChange={(e) => atualizar({ orgaoJulgador: e.target.value })} placeholder="ex.: Tribunal Pleno" /></div>}
                 <div className="space-y-1"><Label>Ordenar por</Label><Select value={filtros.ordenacao} onValueChange={(v) => atualizar({ ordenacao: v as FiltrosTribunal["ordenacao"] })}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="relevancia">Relevância</SelectItem><SelectItem value="data_desc">Mais recentes</SelectItem><SelectItem value="data_asc">Mais antigos</SelectItem></SelectContent></Select></div>
               </div>
               <div className="grid gap-3 md:grid-cols-4">
-                <div className="space-y-1"><Label htmlFor="jtr-pi">Publicação de</Label><Input id="jtr-pi" type="date" value={filtros.publicacaoInicial || ""} onChange={(e) => atualizar({ publicacaoInicial: e.target.value || null })} /></div>
-                <div className="space-y-1"><Label htmlFor="jtr-pf">Publicação até</Label><Input id="jtr-pf" type="date" value={filtros.publicacaoFinal || ""} onChange={(e) => atualizar({ publicacaoFinal: e.target.value || null })} /></div>
-                <div className="space-y-1"><Label htmlFor="jtr-ji">Julgamento de</Label><Input id="jtr-ji" type="date" value={filtros.julgamentoInicial || ""} onChange={(e) => atualizar({ julgamentoInicial: e.target.value || null })} /></div>
-                <div className="space-y-1"><Label htmlFor="jtr-jf">Julgamento até</Label><Input id="jtr-jf" type="date" value={filtros.julgamentoFinal || ""} onChange={(e) => atualizar({ julgamentoFinal: e.target.value || null })} /></div>
+                {permitePublicacao && <><div className="space-y-1"><Label htmlFor="jtr-pi">Publicação de</Label><Input id="jtr-pi" type="date" value={filtros.publicacaoInicial || ""} onChange={(e) => atualizar({ publicacaoInicial: e.target.value || null })} /></div>
+                <div className="space-y-1"><Label htmlFor="jtr-pf">Publicação até</Label><Input id="jtr-pf" type="date" value={filtros.publicacaoFinal || ""} onChange={(e) => atualizar({ publicacaoFinal: e.target.value || null })} /></div></>}
+                {permiteJulgamento && <><div className="space-y-1"><Label htmlFor="jtr-ji">Julgamento de</Label><Input id="jtr-ji" type="date" value={filtros.julgamentoInicial || ""} onChange={(e) => atualizar({ julgamentoInicial: e.target.value || null })} /></div>
+                <div className="space-y-1"><Label htmlFor="jtr-jf">Julgamento até</Label><Input id="jtr-jf" type="date" value={filtros.julgamentoFinal || ""} onChange={(e) => atualizar({ julgamentoFinal: e.target.value || null })} /></div></>}
               </div>
               <div className="flex flex-wrap justify-end gap-2"><Button type="button" variant="ghost" onClick={limpar}>Limpar filtros</Button><Button type="submit" disabled={pesquisa.isFetching}>{pesquisa.isFetching ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Search className="h-4 w-4 mr-1" />}Pesquisar no {tribunal}</Button></div>
             </form>
           </CardContent></Card>
+          {tribunal === "STJ" && <p className="text-xs text-muted-foreground">Dados abertos oficiais, com carga inicial desde 16/12/2025 e atualização diária.{infoTribunal?.cobertura?.fim ? ` Documentos importados até ${dataBr(infoTribunal.cobertura.fim)}.` : " A carga inicial ainda não foi concluída."} A íntegra aparece quando incluída no arquivo oficial.</p>}
           {listas.error && <p className="text-xs text-muted-foreground">Não foi possível atualizar a lista de fontes; os tribunais já conhecidos continuam disponíveis.</p>}
           {pesquisa.error && <Card><CardContent className="p-4 text-destructive">{(pesquisa.error as Error).message}</CardContent></Card>}
           {pesquisa.data && <div className="flex flex-wrap items-center gap-2">

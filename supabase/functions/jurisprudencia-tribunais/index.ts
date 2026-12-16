@@ -1,7 +1,8 @@
-import { createClient } from "npm:@supabase/supabase-js@2";
+import { createClient, SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@3.23.8";
 import { BASES_STF, buscarInteiroTeorStf, FonteTribunalError, pesquisarStf } from "./stf.ts";
+import { BASES_STJ, buscarInteiroTeorStj, pesquisarStj } from "./stj.ts";
 import { BASES_TRF4, buscarInteiroTeorTrf4, pesquisarTrf4 } from "./trf4.ts";
 import { BASES_TRF2, buscarInteiroTeorTrf2, pesquisarTrf2 } from "./trf2.ts";
 import { consultaIaTribunal, mesclarDecisaoRecuperada } from "./ia.ts";
@@ -9,7 +10,7 @@ import type { DecisaoTribunal, FiltrosTribunal, TribunalCodigo } from "./tipos.t
 
 const Body = z.object({
   acao: z.enum(["pesquisar", "inteiro_teor", "listas", "consulta_ia"]),
-  tribunal: z.enum(["STF", "TRF4", "TRF2"]).default("STF"),
+  tribunal: z.enum(["STF", "STJ", "TRF4", "TRF2"]).default("STF"),
   filtros: z.record(z.unknown()).default({}),
   id: z.string().max(200).optional(),
   pergunta: z.string().max(12_000).optional(),
@@ -49,13 +50,15 @@ function temCriterio(f: z.infer<typeof Filtros>): boolean {
     .some((v) => !!v?.trim());
 }
 
-function pesquisarTribunal(tribunal: TribunalCodigo, filtros: FiltrosTribunal) {
+function pesquisarTribunal(tribunal: TribunalCodigo, filtros: FiltrosTribunal, admin: SupabaseClient) {
+  if (tribunal === "STJ") return pesquisarStj(admin, filtros);
   if (tribunal === "TRF4") return pesquisarTrf4(filtros);
   if (tribunal === "TRF2") return pesquisarTrf2(filtros);
   return pesquisarStf(filtros);
 }
 
-function inteiroTeorNaFonte(tribunal: TribunalCodigo, id: string, anterior?: DecisaoTribunal) {
+function inteiroTeorNaFonte(tribunal: TribunalCodigo, id: string, admin: SupabaseClient, anterior?: DecisaoTribunal) {
+  if (tribunal === "STJ") return buscarInteiroTeorStj(admin, id);
   if (tribunal === "TRF4") return buscarInteiroTeorTrf4(id, anterior);
   if (tribunal === "TRF2") return buscarInteiroTeorTrf2(id, anterior);
   return buscarInteiroTeorStf(id);
@@ -79,6 +82,10 @@ Deno.serve(async (req) => {
     const body = parsed.data;
 
     const inteiroTeorComCache = async (id: string, recuperada?: DecisaoTribunal) => {
+      if (body.tribunal === "STJ") {
+        const r = await buscarInteiroTeorStj(admin, id);
+        return { ...r, cache: true };
+      }
       const { data: cache } = await admin.from("jurisprudencia_tribunais_cache")
         .select("decisao,inteiro_teor_html,buscado_em").eq("tribunal", body.tribunal).eq("id_externo", id).maybeSingle();
       const cacheDecisao = cache?.decisao as DecisaoTribunal | undefined;
@@ -92,7 +99,7 @@ Deno.serve(async (req) => {
         }
         return { decisao, html: cache.inteiro_teor_html, cache: true };
       }
-      const r = await inteiroTeorNaFonte(body.tribunal, id, decisao);
+      const r = await inteiroTeorNaFonte(body.tribunal, id, admin, decisao);
       const { error } = await admin.from("jurisprudencia_tribunais_cache").upsert({
         tribunal: body.tribunal, id_externo: id, decisao: r.decisao,
         inteiro_teor_html: r.html, link_oficial: r.decisao.link_oficial, buscado_em: new Date().toISOString(),
@@ -102,11 +109,21 @@ Deno.serve(async (req) => {
     };
 
     if (body.acao === "listas") {
+      const [{ data: stjPrimeira }, { data: stjUltima }, { data: stjCarga }] = await Promise.all([
+        admin.from("jurisprudencia_stj_documentos").select("data_publicacao").order("data_publicacao", { ascending: true }).limit(1).maybeSingle(),
+        admin.from("jurisprudencia_stj_documentos").select("data_publicacao").order("data_publicacao", { ascending: false }).limit(1).maybeSingle(),
+        admin.from("jurisprudencia_stj_importacoes").select("concluido_em").eq("status", "concluido").order("data_publicacao", { ascending: false }).limit(1).maybeSingle(),
+      ]);
       return json({
         tribunais: [{
           codigo: "STF", nome: "Supremo Tribunal Federal", fonte: "https://jurisprudencia.stf.jus.br/",
           bases: Object.entries(BASES_STF).map(([codigo, nome]) => ({ codigo, nome })),
           campos: ["termo", "expressaoExata", "qualquerTermo", "semTermos", "numeroProcesso", "relator", "orgaoJulgador", "datas"],
+        }, {
+          codigo: "STJ", nome: "Superior Tribunal de Justiça", fonte: "https://dadosabertos.web.stj.jus.br/dataset/integras-de-decisoes-terminativas-e-acordaos-do-diario-da-justica",
+          bases: Object.entries(BASES_STJ).map(([codigo, nome]) => ({ codigo, nome })),
+          campos: ["termo", "expressaoExata", "qualquerTermo", "semTermos", "numeroProcesso", "relator", "publicacao"],
+          cobertura: { inicio: stjPrimeira?.data_publicacao || null, fim: stjUltima?.data_publicacao || null, atualizado_em: stjCarga?.concluido_em || null },
         }, {
           codigo: "TRF4", nome: "Tribunal Regional Federal da 4ª Região", fonte: "https://jurisprudencia.trf4.jus.br/",
           bases: Object.entries(BASES_TRF4).map(([codigo, nome]) => ({ codigo, nome })),
@@ -122,8 +139,8 @@ Deno.serve(async (req) => {
     if (body.acao === "pesquisar") {
       const filtros = filtrosValidos(body.filtros);
       if (!temCriterio(filtros)) return json({ error: "Informe um termo, número de processo, relator ou órgão julgador." }, 400);
-      const resultado = await pesquisarTribunal(body.tribunal, filtros);
-      if (resultado.decisoes.length) {
+      const resultado = await pesquisarTribunal(body.tribunal, filtros, admin);
+      if (resultado.decisoes.length && body.tribunal !== "STJ") {
         const { error } = await admin.from("jurisprudencia_tribunais_cache").upsert(resultado.decisoes.map((d) => ({
           tribunal: body.tribunal, id_externo: d.id, decisao: d, link_oficial: d.link_oficial,
         })), { onConflict: "tribunal,id_externo" });
@@ -142,7 +159,7 @@ Deno.serve(async (req) => {
     const filtros = filtrosValidos(body.filtros);
     const resultado = await consultaIaTribunal({
       tribunal: body.tribunal, pergunta: body.pergunta.trim(), filtros,
-      anterior: body.anterior, pesquisar: (f) => pesquisarTribunal(body.tribunal, f), lerInteiroTeor: async (id, recuperada) => {
+      anterior: body.anterior, pesquisar: (f) => pesquisarTribunal(body.tribunal, f, admin), lerInteiroTeor: async (id, recuperada) => {
         const r = await inteiroTeorComCache(id, recuperada);
         return { decisao: r.decisao, html: r.html };
       },

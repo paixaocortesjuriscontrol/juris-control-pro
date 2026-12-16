@@ -32,5 +32,6 @@ test("referência da decisão identifica o tribunal", () => {
 test("histórico de IA dos demais tribunais é separado por conta e tribunal", () => {
   assert.notDeepEqual(chaveHistoricoIaTribunal("conta-a", "STF"), chaveHistoricoIaTribunal("conta-b", "STF"));
   assert.notDeepEqual(chaveHistoricoIaTribunal("conta-a", "STF"), chaveHistoricoIaTribunal("conta-a", "TRF2"));
+  assert.notDeepEqual(chaveHistoricoIaTribunal("conta-a", "STF"), chaveHistoricoIaTribunal("conta-a", "STJ"));
   assert.equal(chaveHistoricoIaTribunal(undefined, "STF")[1], undefined);
 });
