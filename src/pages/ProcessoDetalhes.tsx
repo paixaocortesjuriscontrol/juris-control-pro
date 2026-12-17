@@ -454,7 +454,7 @@ export default function ProcessoDetalhes() {
           .order("data_publicacao", { ascending: false })
           .limit(1000);
         if (errPubs) throw errPubs;
-        dasBuscas = (pubs || []).filter((p: any) => p.status !== "duplicada");
+        dasBuscas = (pubs || []).filter((p: any) => !p.status || p.status === "encontrada");
       }
       return mesclarPublicacoesProcesso(data || [], dasBuscas);
     },

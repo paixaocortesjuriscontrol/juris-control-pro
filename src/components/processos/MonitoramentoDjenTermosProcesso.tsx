@@ -98,6 +98,8 @@ export function MonitoramentoDjenTermosProcesso({ processoId, numero, coordenaca
   useEffect(() => {
     if (!aberto) return;
     if (buscaDaCoord?.tribunais?.length) setTribunais(buscaDaCoord.tribunais);
+    // Busca existente sem tribunal vale para todos: não pré-marca nada para não restringir.
+    else if (buscaDaCoord) setTribunais([]);
     else {
       const sugerido = tribunalSugeridoDoCnj(numero);
       setTribunais(sugerido && TRIBUNAIS.some((t) => t.id === sugerido) ? [sugerido] : []);
@@ -115,7 +117,8 @@ export function MonitoramentoDjenTermosProcesso({ processoId, numero, coordenaca
   const salvar = async () => {
     if (!termo || !user?.id) return;
     if (!coordEscolhida) return void toast.error("Escolha a coordenação da busca.");
-    if (tribunais.length === 0) return void toast.error("Escolha pelo menos um tribunal.");
+    const mantemTodos = !!buscaDaCoord && !(buscaDaCoord.tribunais?.length) && tribunais.length === 0;
+    if (tribunais.length === 0 && !mantemTodos) return void toast.error("Escolha pelo menos um tribunal.");
     setSalvando(true);
     try {
       const plano = planejarCadastroBusca(buscas, coordEscolhida, tribunais);
@@ -138,7 +141,7 @@ export function MonitoramentoDjenTermosProcesso({ processoId, numero, coordenaca
         // Aqui a lista da tela substitui a gravada: a pessoa vê e pode desmarcar.
         const { data, error } = await supabase
           .from("monitoramentos_djen")
-          .update({ tribunais, ativo: true } as any)
+          .update((mantemTodos ? { ativo: true } : { tribunais, ativo: true }) as any)
           .eq("id", plano.id)
           .select("id");
         if (error) throw error;
@@ -164,7 +167,7 @@ export function MonitoramentoDjenTermosProcesso({ processoId, numero, coordenaca
 
   const resumo = buscas
     .filter(buscaEstaLigada)
-    .map((b) => `${nomesCoord[b.coordenacao_id || ""] || "Coordenação"}: ${(b.tribunais || []).join(", ") || "sem tribunal"}`)
+    .map((b) => `${nomesCoord[b.coordenacao_id || ""] || "Coordenação"}: ${(b.tribunais || []).join(", ") || "todos os tribunais"}`)
     .join(" · ");
 
   return (
@@ -234,6 +237,7 @@ export function MonitoramentoDjenTermosProcesso({ processoId, numero, coordenaca
                 <p className="text-xs text-muted-foreground">
                   Esta coordenação já tem a busca deste processo{buscaDaCoord.ativo ? "" : " (pausada)"}. Salvar atualiza os
                   tribunais{buscaDaCoord.ativo ? "" : " e religa a busca"}, sem criar outra.
+                  {!buscaDaCoord.tribunais?.length && " Hoje ela vale para todos os tribunais; marcar algum restringe a busca a eles."}
                 </p>
               )}
             </div>
@@ -287,7 +291,7 @@ export function MonitoramentoDjenTermosProcesso({ processoId, numero, coordenaca
                 {buscas.map((b) => (
                   <div key={b.id} className="flex items-start justify-between gap-2 text-sm">
                     <span className="min-w-0 break-words">
-                      {nomesCoord[b.coordenacao_id || ""] || "Coordenação"} — {(b.tribunais || []).join(", ") || "sem tribunal"}
+                      {nomesCoord[b.coordenacao_id || ""] || "Coordenação"} — {(b.tribunais || []).join(", ") || "todos os tribunais"}
                     </span>
                     <Badge variant={buscaEstaLigada(b) ? "default" : "secondary"} className="shrink-0">
                       {b.arquivado ? "Arquivada" : b.ativo ? "Ativa" : "Pausada"}
