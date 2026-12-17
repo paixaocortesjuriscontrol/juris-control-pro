@@ -49,6 +49,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { IniciarWorkflowDialog } from "@/components/workflow/IniciarWorkflowDialog";
 import { supabase } from "@/integrations/supabase/client";
 import { buscarAndamentosExternos } from "@/hooks/useBuscarAndamentos";
+import { carregarBuscasDjenProcesso } from "@/hooks/useBuscasDjenProcesso";
+import { mesclarPublicacoesProcesso } from "@/lib/buscaDjenProcesso";
 import { useToast } from "@/hooks/use-toast";
 import { 
   ArrowLeft, 
@@ -430,7 +432,7 @@ export default function ProcessoDetalhes() {
 
   // Publicações DJEN query - lazy load
   const { data: publicacoesDjen = [], isLoading: loadingPublicacoes } = useQuery({
-    queryKey: ["publicacoes-djen-processo", id],
+    queryKey: ["publicacoes-djen-processo", id, processo?.numero || ""],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("publicacoes_djen_processos")
@@ -439,7 +441,22 @@ export default function ProcessoDetalhes() {
         .order("data_publicacao", { ascending: false });
 
       if (error) throw error;
-      return data || [];
+
+      // Publicações achadas pelas buscas por processo do DJEN Termos também
+      // ficam nesta aba (lidas direto da tabela unificada, sem cópia).
+      const buscas = await carregarBuscasDjenProcesso(processo?.numero);
+      let dasBuscas: any[] = [];
+      if (buscas.length > 0) {
+        const { data: pubs, error: errPubs } = await supabase
+          .from("publicacoes_djen")
+          .select("id, processo_id, processo_numero, conteudo, data_publicacao, data_disponibilizacao, fonte, lida, created_at, polo_ativo, polo_passivo, tribunal, dedup_key, id_djen, hash_conteudo, status")
+          .in("monitoramento_id", buscas.map((b) => b.id))
+          .order("data_publicacao", { ascending: false })
+          .limit(1000);
+        if (errPubs) throw errPubs;
+        dasBuscas = (pubs || []).filter((p: any) => p.status !== "duplicada");
+      }
+      return mesclarPublicacoesProcesso(data || [], dasBuscas);
     },
     enabled: !!id && !isNovo,
   });

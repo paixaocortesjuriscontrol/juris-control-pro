@@ -53,6 +53,8 @@ interface PublicacaoDjen {
   dedup_key?: string | null;
   id_djen?: string | null;
   hash_conteudo?: string | null;
+  /** "termo" = achada por busca do DJEN Termos (publicacoes_djen); padrão "processo". */
+  origem_tabela?: "processo" | "termo";
 }
 
 interface PublicacoesDjenListProps {
@@ -146,11 +148,17 @@ export function PublicacoesDjenList({
     try {
       const ids = Array.from(selectedIds);
 
-      // 1) Flag global (retrocompat)
-      await supabase
-        .from("publicacoes_djen_processos")
-        .update({ lida: true })
-        .in("id", ids);
+      const origemDe = new Map(publicacoes.map((p) => [p.id, p.origem_tabela === "termo" ? "termo" : "processo"]));
+      const idsTermo = ids.filter((id) => origemDe.get(id) === "termo");
+      const idsProcesso = ids.filter((id) => origemDe.get(id) !== "termo");
+
+      // 1) Flag global (retrocompat), na tabela de onde a publicação veio
+      if (idsProcesso.length > 0) {
+        await supabase.from("publicacoes_djen_processos").update({ lida: true }).in("id", idsProcesso);
+      }
+      if (idsTermo.length > 0) {
+        await supabase.from("publicacoes_djen").update({ lida: true }).in("id", idsTermo);
+      }
 
       // 2) Per-user em publicacoes_djen_leituras (fonte da verdade da UI)
       if (user?.id) {
@@ -162,7 +170,7 @@ export function PublicacoesDjenList({
         const userName = profileData?.nome || user.email || "Desconhecido";
         const rows = ids.map((id) => ({
           publicacao_id: id,
-          tabela_origem: "processo",
+          tabela_origem: origemDe.get(id) || "processo",
           usuario_id: user.id,
           usuario_nome: userName,
         }));

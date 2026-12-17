@@ -1159,6 +1159,7 @@ export function ProcessoDetalhesCompletos({
       label: "Andamentos",
       items: [
         { id: "andamentos", label: "Andamentos", icon: Activity, count: movimentacoes.length },
+        { id: "anexos-judit", label: "Anexos", icon: Paperclip },
         { id: "publicacoes", label: "Pub. DJEN", icon: Newspaper, count: publicacoesDjen.length },
         { id: "redistribuicoes", label: "Redistribuições", icon: Shuffle, count: redistribuicoes.length },
       ],
@@ -1953,6 +1954,15 @@ export function ProcessoDetalhesCompletos({
                   loading={loadingPublicacoes}
                   processoId={processo?.id}
                 />
+              )}
+
+              {/* Anexos encontrados pela Judit (mesma lista da Análise Judit) */}
+              {activeSection === "anexos-judit" && (
+                processo?.numero ? (
+                  <ProcessoAnexosJuditTab processoNumero={processo.numero} processoId={processo.id} />
+                ) : (
+                  <p className="text-sm text-muted-foreground">Processo sem número: não há anexos da Judit.</p>
+                )
               )}
 
               {/* Andamentos Section */}

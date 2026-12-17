@@ -43,6 +43,7 @@ import { NovaTarefaDialog } from "@/components/delegacao/NovaTarefaDialog";
 import { SelecionarResponsaveisProcesso } from "./SelecionarResponsaveisProcesso";
 import { MonitoramentoToggle } from "./MonitoramentoToggle";
 import { AcompanhamentoEspecialToggle } from "./AcompanhamentoEspecialToggle";
+import { MonitoramentoDjenTermosProcesso } from "./MonitoramentoDjenTermosProcesso";
 import { AVISO_CUSTO_SUPERIORES } from "@/lib/juditCusto";
 import { motivoFalhaFuncao } from "@/lib/motivoFalhaFuncao";
 import { PendenciasProcessoCard } from "./PendenciasProcessoCard";
@@ -2325,6 +2326,15 @@ export const ProcessoVisaoGeralForm = forwardRef<ProcessoVisaoGeralFormHandle, P
               onLocalChange={(patch) => Object.assign(acompNovoRef.current, patch)}
             />
           </div>
+          {processo?.id && (
+            <div className="w-full border-t pt-3">
+              <MonitoramentoDjenTermosProcesso
+                processoId={processo.id}
+                numero={numeroCorrigido ?? processo.numero}
+                coordenacaoId={form.coordenacao_id || processo.coordenacao_id || null}
+              />
+            </div>
+          )}
         </div>
       )}
       {!onAddItem && processo?.id && processo?.numero && (

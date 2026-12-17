@@ -1,9 +1,13 @@
 """User-facing additions to the official manuals, verified against release features."""
 
-VERSION = "10.5.59"
+VERSION = "10.5.60"
 RELEASE_DATE = "17 de dezembro de 2026"
 
 CHAPTERS = [
+    ("Novidades da versão 10.5.60", "Busca por processo no DJEN Termos cadastrada pela ficha, publicações dessas buscas na aba Pub. DJEN e menu Anexos na ficha do processo.", [
+        ("Ficha do processo — Monitorar no DJEN Termos", ["Na Visão Geral, abaixo do Acompanhamento Especial, fica o indicador Busca por processo no DJEN Termos. Ele aparece ligado sempre que existe uma busca ativa com o número do processo em uma coordenação que você acessa.", "Clique em Monitorar no DJEN Termos para abrir o painel lateral: o número já vem preenchido, o tribunal de origem já vem marcado e você escolhe a coordenação (quando participa de mais de uma) e os tribunais.", "Se a coordenação já tiver a busca daquele processo, Salvar atualiza os tribunais e religa a busca pausada, sem criar outra. Busca arquivada só é reaberta por administrador.", "A opção vale para processos com número CNJ completo; é preciso escolher pelo menos um tribunal."]),
+        ("Ficha do processo — Pub. DJEN e Anexos", ["A aba Pub. DJEN mostra também as publicações encontradas pelas buscas por processo do DJEN Termos, junto com as que já apareciam, sem repetir a mesma publicação.", "Abaixo de Andamentos há o menu Anexos, com os anexos encontrados pela Judit. A mesma lista continua disponível em Análise Judit, na aba Anexos."]),
+    ]),
     ("Novidades da versão 10.5.59", "Criação de atividades com escolha entre processo Judicial, Administrativo ou Outro, sem impor o formato CNJ.", [
         ("Atividades — tipo e número do processo", ["Ao criar Tarefa, Ata, Prazo, Evento ou Audiência, o campo Tipo de Processo fica junto da busca do processo. A página Nova Tarefa tem a mesma opção.", "Escolha Judicial para usar a máscara CNJ, Administrativo para números como 14152.127256/2023-39 ou Outro para preservar letras, barras, pontos e hífens em qualquer formato.", "A busca localiza o processo já cadastrado e mostra o número original. A escolha feita na atividade não cria outro processo nem muda o tipo gravado no cadastro dele.", "Ao abrir pela ficha do processo, por uma publicação ou para editar uma atividade, o vínculo e o número originais são preservados."]),
     ]),

@@ -1,5 +1,10 @@
 # Roadmap
 
+## Busca DJEN Termos pela ficha do processo (17/12/2026)
+- [x] Indicador e painel lateral para cadastrar busca por processo (coordenação e tribunais), sem repetir (5 testes)
+- [x] Aba Pub. DJEN mostra também as publicações das buscas por processo
+- [x] Menu Anexos abaixo de Andamentos, mantendo a aba em Análise Judit
+
 ## Fila do Acompanhamento Especial (17/12/2026)
 
 - [x] Uma consulta por período; "sem dados" uma vez por dia; falha passageira até 3 vezes; fila por espera (9 testes).
