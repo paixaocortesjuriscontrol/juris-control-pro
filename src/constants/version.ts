@@ -1,8 +1,9 @@
 // Versão do sistema - atualizar a cada release
-export const APP_VERSION = "10.5.58";
+export const APP_VERSION = "10.5.59";
 
 // Changelog resumido (opcional, para referência interna)
 export const VERSION_HISTORY = [
+  { version: "10.5.59", date: "2026-12-17", notes: "Tarefa, Ata, Prazo, Evento e Audiência ganham Tipo de Processo (Judicial, Administrativo ou Outro) junto à busca; números administrativos e formatos livres são preservados, sem alterar o cadastro do processo. A página Nova Tarefa recebe a mesma opção." },
   { version: "10.5.58", date: "2026-12-16", notes: "Judit em tribunais superiores: novo botão Tribunais superiores na ficha do processo procura também no STJ, STF e TST (30% a mais, com confirmação) e mostra todas as instâncias na Análise Judit; no Acompanhamento Especial, opção por processo para verificar também os tribunais superiores, desligada por padrão; Consumo Judit separa essas consultas e o registro passa a distinguir cópia guardada de consulta nova." },
   { version: "10.5.57", date: "2026-12-16", notes: "IA pessoal: em Minha conta > Inteligência artificial, cada pessoa pode manter o Gemini do escritório (padrão) ou cadastrar a própria chave de API (Google Gemini, OpenAI ou Anthropic) para todas as funções de IA que ela aciona; a chave fica cifrada no servidor, rotinas automáticas seguem no escritório, falha da IA pessoal não troca sozinha e o consumo pessoal não entra no custo do escritório." },
   { version: "10.5.56", date: "2026-12-16", notes: "Pergunte à IA (Jurisprudência TST e Demais Tribunais): corrigido o erro que impedia a consulta de começar; quando o servidor recusa, a tela mostra o motivo em vez de um aviso genérico." },

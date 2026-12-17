@@ -42,7 +42,12 @@ import { cn } from "@/lib/utils";
 import { BotaoPreencherIA } from "@/components/tarefas/BotaoPreencherIA";
 import { PublicacaoUnificada } from "@/hooks/usePublicacoesDjenUnificadas";
 import { formatConteudoParaExibicao, conteudoDisplayClasses } from "@/utils/formatConteudo";
-import { aplicarMascaraCnj } from "@/utils/cnjMask";
+import { SeletorTipoProcesso } from "@/components/shared/SeletorTipoProcesso";
+import {
+  formatarBuscaProcessoDigitacao,
+  placeholderBuscaProcesso,
+  type TipoProcessoNumero,
+} from "@/lib/tipoProcessoNumero";
 import { useCreateEvento, useUpdateEvento, EventoAgenda } from "@/hooks/useEventosAgenda";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -191,6 +196,7 @@ export function EventoDialog({ open, onOpenChange, evento, defaultProcessoId, pu
 
   const [processoId, setProcessoId] = useState("");
   const [processoSearch, setProcessoSearch] = useState("");
+  const [tipoProcessoBusca, setTipoProcessoBusca] = useState<TipoProcessoNumero>("judicial");
   const [situacao, setSituacao] = useState<string>("pendente");
   const [situacaoInicial, setSituacaoInicial] = useState<string>("pendente");
   const [comentarioSituacao, setComentarioSituacao] = useState("");
@@ -234,17 +240,22 @@ export function EventoDialog({ open, onOpenChange, evento, defaultProcessoId, pu
   };
 
   const { data: processos } = useQuery({
-    queryKey: ["processos-evento-dialog", processoSearch],
+    queryKey: ["processos-evento-dialog", processoSearch, tipoProcessoBusca],
     queryFn: async () => {
       let query = supabase
         .from("processos")
         .select("id, numero, polo_ativo, polo_passivo")
         .order("numero")
         .limit(20);
-      if (processoSearch) {
-        query = query.or(
-          `numero.ilike.%${processoSearch}%,polo_ativo.ilike.%${processoSearch}%,polo_passivo.ilike.%${processoSearch}%`
-        );
+      if (processoSearch.trim()) {
+        const { data: achados, error: erroBusca } = await (supabase.rpc as any)("buscar_processos_global", {
+          _termo: processoSearch.trim(),
+          _limite: 20,
+        });
+        if (erroBusca) throw erroBusca;
+        const ids = ((achados as any[]) || []).map((p) => p.id).filter(Boolean);
+        if (ids.length === 0) return [];
+        query = query.in("id", ids);
       }
       const { data, error } = await query;
       if (error) throw error;
@@ -987,12 +998,13 @@ export function EventoDialog({ open, onOpenChange, evento, defaultProcessoId, pu
                 </div>
               ) : (
                 <>
+                  <SeletorTipoProcesso value={tipoProcessoBusca} onChange={setTipoProcessoBusca} />
                   <div className="relative">
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                     <Input
-                      placeholder="Buscar por número ou partes..."
+                      placeholder={placeholderBuscaProcesso(tipoProcessoBusca)}
                       value={processoSearch}
-                      onChange={(e) => setProcessoSearch(e.target.value)}
+                      onChange={(e) => setProcessoSearch(formatarBuscaProcessoDigitacao(e.target.value, tipoProcessoBusca))}
                       className="pl-9"
                     />
                   </div>

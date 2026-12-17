@@ -1,9 +1,12 @@
 """User-facing additions to the official manuals, verified against release features."""
 
-VERSION = "10.5.58"
-RELEASE_DATE = "16 de dezembro de 2026"
+VERSION = "10.5.59"
+RELEASE_DATE = "17 de dezembro de 2026"
 
 CHAPTERS = [
+    ("Novidades da versão 10.5.59", "Criação de atividades com escolha entre processo Judicial, Administrativo ou Outro, sem impor o formato CNJ.", [
+        ("Atividades — tipo e número do processo", ["Ao criar Tarefa, Ata, Prazo, Evento ou Audiência, o campo Tipo de Processo fica junto da busca do processo. A página Nova Tarefa tem a mesma opção.", "Escolha Judicial para usar a máscara CNJ, Administrativo para números como 14152.127256/2023-39 ou Outro para preservar letras, barras, pontos e hífens em qualquer formato.", "A busca localiza o processo já cadastrado e mostra o número original. A escolha feita na atividade não cria outro processo nem muda o tipo gravado no cadastro dele.", "Ao abrir pela ficha do processo, por uma publicação ou para editar uma atividade, o vínculo e o número originais são preservados."]),
+    ]),
     ("Novidades da versão 10.5.58", "Busca da Judit também no STJ, STF e TST, por comando próprio na ficha e por opção no Acompanhamento Especial.", [
         ("Ficha do processo — Tribunais superiores", ["Ao lado do botão Judit há o botão Tribunais superiores. Ele procura o processo também no STJ, STF e TST. O botão Judit comum continua igual.", "Essa busca custa 30% a mais que a consulta comum; o sistema pede confirmação antes de consultar e a consulta é sempre nova.", "O resultado aparece na aba Análise Judit, no quadro Instâncias encontradas, com o tribunal de cada instância. A capa mostra o tribunal mais alto encontrado e o formulário só muda se você usar Preencher formulário.", "Quando a Judit informa apenas o número do processo no tribunal superior, o quadro mostra esse número e o botão Consultar dados completos, que faz uma nova consulta, cobrada à parte, após confirmação."]),
         ("Acompanhamento Especial — tribunais superiores", ["Cada processo acompanhado tem a opção Verificar também nos tribunais superiores, desligada por padrão. Ela fica na ficha do processo e no cadastro do acompanhamento.", "Com a opção ligada, cada verificação automática custa 30% a mais e os andamentos novos de qualquer instância geram o aviso normal, com o nome do tribunal.", "Se a Judit informar um número novo no tribunal superior, esse número fica guardado no processo e passa a ser consultado a cada verificação, com cobrança própria.", "Processos sem a opção ligada continuam exatamente como antes."]),

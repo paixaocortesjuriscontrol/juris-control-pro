@@ -73,6 +73,12 @@ import { BotaoPreencherIA } from "@/components/tarefas/BotaoPreencherIA";
 import { AlertasConfigCard } from "@/components/shared/AlertasConfigCard";
 import type { PublicacaoUnificada } from "@/hooks/usePublicacoesDjenUnificadas";
 import { aplicarMascaraCnj } from "@/utils/cnjMask";
+import { SeletorTipoProcesso } from "@/components/shared/SeletorTipoProcesso";
+import {
+  formatarBuscaProcessoDigitacao,
+  placeholderBuscaProcesso,
+  type TipoProcessoNumero,
+} from "@/lib/tipoProcessoNumero";
 import { parseDataPublicacaoLocal } from "@/utils/formatConteudo";
 import { calcularDataFatalISO, calcularDataPrevistaISO, fatalAcompanhando } from "@/lib/datasBase";
 import { ensureProcessoFromPublicacao } from "@/lib/ensureProcessoFromPublicacao";
@@ -223,6 +229,7 @@ export function NovaTarefaDialog({
   const [searchProcesso, setSearchProcesso] = useState("");
   // Espera a pessoa parar de digitar: antes cada tecla disparava uma busca pesada.
   const buscaProcesso = useDebouncedValue(searchProcesso.trim(), 400);
+  const [tipoProcessoBusca, setTipoProcessoBusca] = useState<TipoProcessoNumero>("judicial");
   const [anexos, setAnexos] = useState<AnexoComAnalise[]>([]);
   const [uploadingAnexos, setUploadingAnexos] = useState(false);
   const [responsaveisIds, setResponsaveisIds] = useState<string[]>([]);
@@ -382,7 +389,7 @@ export function NovaTarefaDialog({
 
   // Fetch processos based on coordination and search
   const { data: processos, isLoading: loadingProcessos } = useQuery({
-    queryKey: ["processos-nova-tarefa", coordenacaoId, buscaProcesso, form.watch("processo_id")],
+    queryKey: ["processos-nova-tarefa", coordenacaoId, buscaProcesso, tipoProcessoBusca, form.watch("processo_id")],
     queryFn: async () => {
       if (!coordenacaoId && buscaProcesso.length < 3 && !form.getValues("processo_id")) return [];
 
@@ -414,9 +421,9 @@ export function NovaTarefaDialog({
             .limit(50);
 
       const digitosBusca = buscaProcesso.replace(/\D/g, "");
-      if (digitosBusca.length >= 6) {
-        // Número (com ou sem máscara): a busca global usa o índice por dígitos;
-        // o curinga entre cada dígito obrigava a varrer a tabela inteira.
+      if (digitosBusca.length >= 6 || (tipoProcessoBusca !== "judicial" && buscaProcesso.length >= 3)) {
+        // Número (com ou sem máscara): a busca global aceita o texto original e
+        // os dígitos; o curinga entre cada dígito obrigava a varrer a tabela inteira.
         const { data: achados, error: eBusca } = await (supabase.rpc as any)("buscar_processos_global", { _termo: buscaProcesso, _limite: 200 });
         if (eBusca) throw eBusca;
         const ids = ((achados as any[]) || []).map((r) => r.id).filter(Boolean);
@@ -664,7 +671,7 @@ export function NovaTarefaDialog({
   }, [rascunhoAtivo, chaveRascunho]);
   const instantaneoRascunho = JSON.stringify({
     form: valoresForm, responsaveisIds, envolvidosIds, situacao, prazoDias, prazoUnidade,
-    recorrenciaTipo, recorrenciaIntervalo, recorrenciaOcorrencias, recorrenciaFim, searchProcesso,
+    recorrenciaTipo, recorrenciaIntervalo, recorrenciaOcorrencias, recorrenciaFim, searchProcesso, tipoProcessoBusca,
   });
   useEffect(() => {
     if (!rascunhoAtivo || rascunhoPendente || !temConteudo) return;
@@ -695,6 +702,7 @@ export function NovaTarefaDialog({
     setRecorrenciaOcorrencias(v.recorrenciaOcorrencias || "");
     setRecorrenciaFim(v.recorrenciaFim || "");
     setSearchProcesso(v.searchProcesso || "");
+    if (v.tipoProcessoBusca) setTipoProcessoBusca(v.tipoProcessoBusca);
     setRascunhoPendente(null);
   };
   const descartarRascunho = () => { apagarRascunho(chaveRascunho); setRascunhoPendente(null); setRascunhoSalvoEm(null); };
@@ -1501,10 +1509,11 @@ export function NovaTarefaDialog({
                         {!coordenacaoId && "Selecione uma coordenação ou digite pelo menos 3 caracteres"}
                       </FormDescription>
                       <div className="space-y-2">
+                        <SeletorTipoProcesso value={tipoProcessoBusca} onChange={setTipoProcessoBusca} />
                         <Input
-                          placeholder="Buscar por número ou parte..."
+                          placeholder={placeholderBuscaProcesso(tipoProcessoBusca)}
                           value={searchProcesso}
-                          onChange={(e) => setSearchProcesso(e.target.value)}
+                          onChange={(e) => setSearchProcesso(formatarBuscaProcessoDigitacao(e.target.value, tipoProcessoBusca))}
                         />
                         <Select onValueChange={field.onChange} value={field.value}>
                           <FormControl>

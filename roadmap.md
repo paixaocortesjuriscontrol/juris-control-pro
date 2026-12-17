@@ -1,5 +1,10 @@
 # Roadmap
 
+## Tipo de processo ao criar atividades (17/12/2026)
+- [x] Criar regra compartilhada para Judicial, Administrativo e Outro, com testes
+- [x] Aplicar o seletor em Tarefa/Ata, Prazo, Evento, Audiência e `/nova-tarefa`, sem alterar o banco
+- [x] Verificar busca, vínculo e preservação do número em computador e celular; atualizar manuais e versão 10.5.59 — 6 testes e 9 verificações com respostas simuladas passaram, sem gravação real
+
 ## Jurisprudência TST e demais tribunais (16/12/2026)
 - [x] Migrar a IA da Jurisprudência TST para a API Gemini do escritório, sem gpt-4o-mini
 - [x] Criar armazenamento seguro e integração própria para os demais tribunais

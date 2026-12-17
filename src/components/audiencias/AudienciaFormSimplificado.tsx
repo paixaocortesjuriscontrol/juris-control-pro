@@ -37,6 +37,15 @@ import { PeoplePicker } from "@/components/shared/PeoplePicker";
 import { useCoordenadoresDaCoordenacao, useEnvolvidosFixosDaCoordenacao } from "@/hooks/useCoordenadoresDaCoordenacao";
 import { supabase } from "@/integrations/supabase/client";
 import { formatProcessoNumero } from "@/lib/utils";
+import { SeletorTipoProcesso } from "@/components/shared/SeletorTipoProcesso";
+import {
+  formatarBuscaProcessoAoSair,
+  formatarBuscaProcessoDigitacao,
+  placeholderNumeroProcesso,
+  tipoProcessoNumeroValido,
+  variantesBuscaNumeroProcesso,
+  type TipoProcessoNumero,
+} from "@/lib/tipoProcessoNumero";
 import { useCoordenacoesDoUsuario } from "@/hooks/useCoordenacoesDoUsuario";
 import { CoordenacaoSelect } from "@/components/shared/CoordenacaoSelect";
 import { AlertasConfigCard } from "@/components/shared/AlertasConfigCard";
@@ -174,6 +183,7 @@ export function AudienciaFormSimplificado({
       : defaultProcessoNumero ? formatProcessoNumero(defaultProcessoNumero) : ""
   );
   const [processoId, setProcessoId] = useState<string | undefined>(audienciaParaEditar?.processo_id ?? defaultProcessoId);
+  const [tipoProcessoBusca, setTipoProcessoBusca] = useState<TipoProcessoNumero>("judicial");
   const [responsaveisIds, setResponsaveisIds] = useState<string[]>([]);
   const [originadaDe, setOriginadaDe] = useState<string>(
     (audienciaParaEditar as any)?.originada_de ?? "",
@@ -285,15 +295,11 @@ export function AudienciaFormSimplificado({
   const buscarProcesso = async (numero: string, withToast = true) => {
     setBuscando(true);
     try {
-      const numeroDigits = numero.replace(/\D/g, "");
-      const numeroMasked = formatProcessoNumero(numero);
-      const candidatos = Array.from(
-        new Set([numeroMasked, numero, numeroDigits].filter(Boolean))
-      );
+      const candidatos = variantesBuscaNumeroProcesso(numero, tipoProcessoBusca);
       const orExpr = candidatos.map((c) => `numero.ilike.%${c}%`).join(",");
       const { data } = await supabase
         .from("processos")
-        .select("id, numero, vara, comarca, coordenacao_id")
+        .select("id, numero, vara, comarca, coordenacao_id, tipo_processo")
         .or(orExpr)
         .limit(1)
         .maybeSingle();
@@ -301,8 +307,9 @@ export function AudienciaFormSimplificado({
         if (withToast) toast.error("Processo não encontrado");
         return;
       }
-      setProcessoNumero(formatProcessoNumero(data.numero ?? numero));
+      setProcessoNumero(formatarBuscaProcessoAoSair(data.numero ?? numero, tipoProcessoBusca));
       setProcessoId(data.id);
+      if (tipoProcessoNumeroValido(data.tipo_processo)) setTipoProcessoBusca(data.tipo_processo);
       if (withToast) toast.success("Processo encontrado");
     } finally {
       setBuscando(false);
@@ -313,17 +320,19 @@ export function AudienciaFormSimplificado({
     // Quando já temos o id do processo (aberto dentro da pasta), NÃO buscamos por
     // número: o mesmo número pode existir em outra coordenação e o vínculo iria
     // para a pasta errada. Apenas herdamos a coordenação do processo informado.
-    if (defaultProcessoId && !autoBuscaRef.current) {
+    const processoIdInicial = defaultProcessoId || audienciaParaEditar?.processo_id;
+    if (processoIdInicial && !autoBuscaRef.current) {
       autoBuscaRef.current = true;
       (async () => {
         const { data } = await supabase
           .from("processos")
-          .select("id, numero, coordenacao_id")
-          .eq("id", defaultProcessoId)
+          .select("id, numero, coordenacao_id, tipo_processo")
+          .eq("id", processoIdInicial)
           .maybeSingle();
         if (!data) return;
         setProcessoId(data.id);
-        setProcessoNumero(formatProcessoNumero(data.numero ?? defaultProcessoNumero ?? ""));
+        setProcessoNumero(data.numero ?? defaultProcessoNumero ?? "");
+        if (tipoProcessoNumeroValido(data.tipo_processo)) setTipoProcessoBusca(data.tipo_processo);
       })();
       return;
     }
@@ -332,7 +341,7 @@ export function AudienciaFormSimplificado({
       buscarProcesso(defaultProcessoNumero, false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [defaultProcessoNumero, defaultProcessoId]);
+  }, [defaultProcessoNumero, defaultProcessoId, audienciaParaEditar?.processo_id]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -778,13 +787,14 @@ export function AudienciaFormSimplificado({
 
       {showProcessoField && (
         <div className="space-y-1.5">
+          <SeletorTipoProcesso value={tipoProcessoBusca} onChange={setTipoProcessoBusca} />
           <Label className="text-sm">Processo</Label>
           <div className="flex gap-2 min-w-0">
             <Input
               value={processoNumero}
-              onChange={(e) => setProcessoNumero(e.target.value)}
-              onBlur={(e) => setProcessoNumero(formatProcessoNumero(e.target.value))}
-              placeholder="0000000-00.0000.0.00.0000"
+              onChange={(e) => setProcessoNumero(formatarBuscaProcessoDigitacao(e.target.value, tipoProcessoBusca))}
+              onBlur={(e) => setProcessoNumero(formatarBuscaProcessoAoSair(e.target.value, tipoProcessoBusca))}
+              placeholder={placeholderNumeroProcesso(tipoProcessoBusca)}
               className="h-10 flex-1 min-w-0 font-mono"
             />
             <Button

@@ -42,6 +42,12 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
 import { parseDateSafe } from "@/utils/date";
+import { SeletorTipoProcesso } from "@/components/shared/SeletorTipoProcesso";
+import {
+  formatarBuscaProcessoDigitacao,
+  placeholderBuscaProcesso,
+  type TipoProcessoNumero,
+} from "@/lib/tipoProcessoNumero";
 
 type AnexoComAnalise = {
   file: File;
@@ -79,6 +85,7 @@ export default function NovaTarefa() {
   
   const [loading, setLoading] = useState(false);
   const [searchProcesso, setSearchProcesso] = useState("");
+  const [tipoProcessoBusca, setTipoProcessoBusca] = useState<TipoProcessoNumero>("judicial");
   const [anexos, setAnexos] = useState<AnexoComAnalise[]>([]);
   const [uploadingAnexos, setUploadingAnexos] = useState(false);
   const [tarefaRelacionadaId, setTarefaRelacionadaId] = useState<string>(relacionadaId || "");
@@ -334,7 +341,7 @@ export default function NovaTarefa() {
 
   // Fetch processos based on coordination and search
   const { data: processos, isLoading: loadingProcessos } = useQuery({
-    queryKey: ["processos-nova-tarefa", coordenacaoId, searchProcesso],
+    queryKey: ["processos-nova-tarefa", coordenacaoId, searchProcesso, tipoProcessoBusca],
     queryFn: async () => {
       if (!coordenacaoId && searchProcesso.length < 3) return [];
 
@@ -354,7 +361,18 @@ export default function NovaTarefa() {
       }
 
       if (searchProcesso.length >= 3) {
-        query = query.or(`numero.ilike.%${searchProcesso}%,polo_ativo.ilike.%${searchProcesso}%`);
+        if (tipoProcessoBusca !== "judicial" || searchProcesso.replace(/\D/g, "").length >= 6) {
+          const { data: achados, error: erroBusca } = await (supabase.rpc as any)("buscar_processos_global", {
+            _termo: searchProcesso.trim(),
+            _limite: 20,
+          });
+          if (erroBusca) throw erroBusca;
+          const ids = ((achados as any[]) || []).map((p) => p.id).filter(Boolean);
+          if (ids.length === 0) return [];
+          query = query.in("id", ids);
+        } else {
+          query = query.or(`numero.ilike.%${searchProcesso}%,polo_ativo.ilike.%${searchProcesso}%`);
+        }
       }
 
       const { data, error } = await query;
@@ -777,10 +795,11 @@ export default function NovaTarefa() {
                           {!coordenacaoId && "Selecione uma coordenação ou digite pelo menos 3 caracteres"}
                         </FormDescription>
                         <div className="space-y-2">
+                          <SeletorTipoProcesso value={tipoProcessoBusca} onChange={setTipoProcessoBusca} />
                           <Input
-                            placeholder="Buscar por número ou parte..."
+                            placeholder={placeholderBuscaProcesso(tipoProcessoBusca)}
                             value={searchProcesso}
-                            onChange={(e) => setSearchProcesso(e.target.value)}
+                            onChange={(e) => setSearchProcesso(formatarBuscaProcessoDigitacao(e.target.value, tipoProcessoBusca))}
                           />
                           <Select onValueChange={field.onChange} value={field.value}>
                             <FormControl>

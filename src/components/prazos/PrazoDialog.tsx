@@ -65,6 +65,14 @@ import { BotaoPreencherIA } from "@/components/tarefas/BotaoPreencherIA";
 import { CoordenacaoSelect } from "@/components/shared/CoordenacaoSelect";
 import { useCoordenacoesDoUsuario } from "@/hooks/useCoordenacoesDoUsuario";
 import { aplicarMascaraCnj } from "@/utils/cnjMask";
+import { SeletorTipoProcesso } from "@/components/shared/SeletorTipoProcesso";
+import {
+  formatarBuscaProcessoAoSair,
+  formatarBuscaProcessoDigitacao,
+  placeholderNumeroProcesso,
+  variantesBuscaNumeroProcesso,
+  type TipoProcessoNumero,
+} from "@/lib/tipoProcessoNumero";
 import { AlertasConfigCard } from "@/components/shared/AlertasConfigCard";
 import { ensureProcessoFromPublicacao } from "@/lib/ensureProcessoFromPublicacao";
 import { ProcessoResumoInline } from "@/components/processos/ProcessoResumoInline";
@@ -353,6 +361,7 @@ export function PrazoDialog({
 
   const [processoManualId, setProcessoManualId] = useState<string | null>(null);
   const [processoBuscaNumero, setProcessoBuscaNumero] = useState("");
+  const [tipoProcessoBusca, setTipoProcessoBusca] = useState<TipoProcessoNumero>("judicial");
   const [buscandoProcesso, setBuscandoProcesso] = useState(false);
   const [processoRemovido, setProcessoRemovido] = useState(false);
 
@@ -360,6 +369,7 @@ export function PrazoDialog({
     if (!open) {
       setProcessoManualId(null);
       setProcessoBuscaNumero("");
+      setTipoProcessoBusca("judicial");
       setProcessoRemovido(false);
     }
   }, [open]);
@@ -377,12 +387,11 @@ export function PrazoDialog({
     if (!numero) return;
     setBuscandoProcesso(true);
     try {
-      const digits = numero.replace(/\D/g, "");
-      const candidatos = Array.from(new Set([aplicarMascaraCnj(numero), numero, digits].filter(Boolean)));
+      const candidatos = variantesBuscaNumeroProcesso(numero, tipoProcessoBusca);
       const orExpr = candidatos.map((c) => `numero.ilike.%${c}%`).join(",");
       const { data, error } = await supabase
         .from("processos")
-        .select("id, numero, coordenacao_id")
+        .select("id, numero, coordenacao_id, tipo_processo")
         .or(orExpr)
         .limit(50);
       if (error) throw error;
@@ -404,6 +413,9 @@ export function PrazoDialog({
         if (preferido) escolhido = preferido;
       }
       setProcessoManualId(escolhido.id);
+      if (escolhido.tipo_processo === "judicial" || escolhido.tipo_processo === "administrativo" || escolhido.tipo_processo === "outro") {
+        setTipoProcessoBusca(escolhido.tipo_processo);
+      }
       setProcessoRemovido(false);
       setProcessoBuscaNumero("");
       toast.success("Processo vinculado");
@@ -1140,19 +1152,20 @@ export function PrazoDialog({
 
         {!processoNaAba && podeVincularProcessoManual && !processoIdEfetivo && (
           <div className="space-y-1.5">
+            <SeletorTipoProcesso value={tipoProcessoBusca} onChange={setTipoProcessoBusca} />
             <Label className="text-sm">Processo (opcional)</Label>
             <div className="flex gap-2 min-w-0">
               <Input
                 value={processoBuscaNumero}
-                onChange={(e) => setProcessoBuscaNumero(e.target.value)}
-                onBlur={(e) => setProcessoBuscaNumero(aplicarMascaraCnj(e.target.value))}
+                onChange={(e) => setProcessoBuscaNumero(formatarBuscaProcessoDigitacao(e.target.value, tipoProcessoBusca))}
+                onBlur={(e) => setProcessoBuscaNumero(formatarBuscaProcessoAoSair(e.target.value, tipoProcessoBusca))}
                 onKeyDown={(e) => {
                   if (e.key === "Enter") {
                     e.preventDefault();
                     buscarProcessoManual();
                   }
                 }}
-                placeholder="0000000-00.0000.0.00.0000"
+                placeholder={placeholderNumeroProcesso(tipoProcessoBusca)}
                 className="h-10 flex-1 min-w-0 font-mono"
               />
               <Button
