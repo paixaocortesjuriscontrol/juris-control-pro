@@ -627,6 +627,8 @@ serve(async (req) => {
         ultimaTentativa: p.acompanhamento_ultima_tentativa_em,
         tentativasDia: p.acompanhamento_tentativas_dia,
         ultimaFalha: p.acompanhamento_ultima_falha,
+        ultimoStep: p.acompanhamento_ultimo_step_date,
+        ativadoEm: p.acompanhamento_ativado_em,
       });
       if (!decisao.consultar) {
         return { processo_id: p.id, skipped: decisao.motivo };
@@ -1200,10 +1202,11 @@ serve(async (req) => {
   }
 
   // ── Aviso diário de atrasados (só na rodada principal das 18h) ────────────
-  // Processo marcado sem verificação com resposta há mais de 2 dias úteis.
+  // Processo marcado sem verificação com resposta há mais de 4 dias úteis
+  // (processo parado é consultado a cada 2 dias úteis; 2 seria alarme falso).
   try {
     if (slotExplicito && slot === 18 && disparo !== "manual" && !forcedProcessoId && !forcedProcessoIds) {
-      const limite = limiteDiasUteis(new Date(), 2);
+      const limite = limiteDiasUteis(new Date(), 4);
       const verificadosAgora = new Set(
         resultados.filter((r: any) => r && !r.erro && !r.skipped).map((r: any) => r.processo_id),
       );
@@ -1217,7 +1220,7 @@ serve(async (req) => {
         const resto = atrasados.length > 15 ? ` e mais ${atrasados.length - 15}` : "";
         await notificarUsuarios(supabase, adminIds, {
           titulo: "Acompanhamento Especial: processos sem verificação",
-          mensagem: `${atrasados.length} processo(s) marcados estão há mais de 2 dias úteis sem verificação: ${amostra}${resto}.`,
+          mensagem: `${atrasados.length} processo(s) marcados estão há mais de 4 dias úteis sem verificação: ${amostra}${resto}.`,
           tipo: "warning",
           link: "/painel-controle",
           dados: {
@@ -1249,7 +1252,10 @@ serve(async (req) => {
         total_processos: resultados.length,
         total_novos_eventos: totalNovos,
         total_erros: totalErros,
-        detalhes: { resultados },
+        detalhes: {
+          resultados,
+          pulados_parados: resultados.filter((r: any) => r?.skipped === "parado-espacado").length,
+        },
       })
       .eq("id", execId);
   }

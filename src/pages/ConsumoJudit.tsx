@@ -273,6 +273,14 @@ export default function ConsumoJudit() {
       return Number(data?.limite_valor_brl ?? 3000);
     },
   });
+  // Franquia em número de consultas (plano contratado) — só leitura nesta tela.
+  const { data: limiteConsultas } = useQuery({
+    queryKey: ["config_judit_franquia", "consultas"],
+    queryFn: async () => {
+      const { data } = await (supabase as any).from("config_judit_franquia").select("limite_consultas").maybeSingle();
+      return Number(data?.limite_consultas ?? 14285);
+    },
+  });
   const [limiteDraft, setLimiteDraft] = useState<string>("");
   useEffect(() => { if (franquia != null) setLimiteDraft(String(franquia)); }, [franquia]);
   const salvarLimite = async () => {
@@ -312,7 +320,10 @@ export default function ConsumoJudit() {
         if (tipo === "cache_local") continue;
         qtd += 1; valor += custoConsultaJudit(PRECOS_BRL[tipo], r.superiores === true);
       }
-      return { qtd, valor };
+      // Tentativas sem resposta no ciclo ("sem dados" e falhas): contadas à parte.
+      const semResposta = await supabase.from("judit_logs" as any).select("id", { count: "exact", head: true })
+        .gte("created_at", `${inicioCiclo}T00:00:00-03:00`).neq("status", "sucesso");
+      return { qtd, valor, semResposta: semResposta.error ? null : (semResposta.count ?? 0) };
     },
     refetchInterval: 5 * 60 * 1000,
   });
@@ -543,6 +554,18 @@ export default function ConsumoJudit() {
                   <div className="h-2 rounded bg-muted overflow-hidden">
                     <div className={`h-full ${pct >= 100 ? "bg-destructive" : pct >= 80 ? "bg-amber-500" : "bg-primary"}`} style={{ width: `${pct}%` }} />
                   </div>
+                  {limiteConsultas != null && limiteConsultas > 0 && (
+                    <div className="text-sm mt-2" data-testid="franquia-consultas">
+                      Consultas com resposta: <strong>{fmtInt(ciclo.qtd)}</strong> de {fmtInt(limiteConsultas)} da franquia (
+                      {((ciclo.qtd / limiteConsultas) * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%)
+                      {ciclo.semResposta != null && (
+                        <> · Tentativas sem dados ou com falha: <strong>{fmtInt(ciclo.semResposta)}</strong></>
+                      )}
+                      <div className="text-xs text-muted-foreground">
+                        O sistema não sabe quais tentativas sem dados a Judit cobrou; o percentual oficial é o do extrato da Judit.
+                      </div>
+                    </div>
+                  )}
                 </div>
               );
             })()}

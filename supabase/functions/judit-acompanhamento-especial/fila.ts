@@ -37,6 +37,61 @@ export interface EntradaDecisao {
   ultimaTentativa: string | null | undefined;
   tentativasDia: number | null | undefined;
   ultimaFalha: string | null | undefined;
+  /** Data da última movimentação conhecida do processo. */
+  ultimoStep?: string | null;
+  /** Quando o processo foi marcado para acompanhamento. */
+  ativadoEm?: string | null;
+}
+
+/** Depois de uma movimentação (ou da marcação), o processo é consultado todo dia útil por este prazo. */
+export const DIAS_UTEIS_DIARIA = 5;
+/** Processo parado além do prazo acima: uma consulta a cada tantos dias úteis. */
+export const INTERVALO_PARADO_DIAS_UTEIS = 2;
+
+/** Dias úteis (seg–sex, no calendário de Brasília) depois do dia de `de` até o dia de `ate`. */
+export function diasUteisEntre(de: Date, ate: Date): number {
+  const fim = diaBrt(ate);
+  const d = emBrt(de);
+  d.setUTCHours(0, 0, 0, 0);
+  let n = 0;
+  while (d.toISOString().slice(0, 10) < fim) {
+    d.setUTCDate(d.getUTCDate() + 1);
+    const dow = d.getUTCDay();
+    if (dow !== 0 && dow !== 6) n++;
+  }
+  return n;
+}
+
+const dataValida = (v: string | null | undefined): Date | null => {
+  if (!v) return null;
+  const d = new Date(v);
+  return Number.isNaN(d.getTime()) ? null : d;
+};
+
+/** Processo com movimentação ou marcação recente: segue na consulta diária. */
+export function emRitmoDiario(
+  p: { ultimoStep?: string | null; ativadoEm?: string | null },
+  agora: Date,
+): boolean {
+  const step = dataValida(p.ultimoStep);
+  const ativ = dataValida(p.ativadoEm);
+  if (step && diasUteisEntre(step, agora) <= DIAS_UTEIS_DIARIA) return true;
+  if (ativ && diasUteisEntre(ativ, agora) <= DIAS_UTEIS_DIARIA) return true;
+  return false;
+}
+
+/**
+ * Economia de consultas: processo parado é consultado a cada 2 dias úteis.
+ * `ultimaVerificacao` é a última consulta que valeu (com resposta ou "sem dados").
+ */
+export function devidoHoje(
+  p: { ultimoStep?: string | null; ativadoEm?: string | null; ultimaVerificacao?: string | null },
+  agora: Date,
+): boolean {
+  if (emRitmoDiario(p, agora)) return true;
+  const ver = dataValida(p.ultimaVerificacao);
+  if (!ver) return true;
+  return diasUteisEntre(ver, agora) >= INTERVALO_PARADO_DIAS_UTEIS;
 }
 
 export function decidirConsulta(e: EntradaDecisao): { consultar: boolean; motivo?: string } {
@@ -59,6 +114,16 @@ export function decidirConsulta(e: EntradaDecisao): { consultar: boolean; motivo
       return { consultar: false, motivo: "aguardando-nova-tentativa" };
     }
     return { consultar: true };
+  }
+
+  // Processo parado: só entra a cada 2 dias úteis. Quem já foi verificado hoje
+  // segue as regras de período abaixo. "Sem dados" conta como verificação.
+  if (!checHoje) {
+    const semDados = e.ultimaFalha === "sem_dados" && tent && (!chec || tent.getTime() > chec.getTime());
+    const ultimaVerificacao = semDados ? e.ultimaTentativa : e.ultimaChecagem;
+    if (!devidoHoje({ ultimoStep: e.ultimoStep, ativadoEm: e.ativadoEm, ultimaVerificacao }, e.agora)) {
+      return { consultar: false, motivo: "parado-espacado" };
+    }
   }
 
   const freq = Math.max(1, Math.min(3, Number(e.freq) || 1));

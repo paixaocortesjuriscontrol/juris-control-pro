@@ -10,6 +10,8 @@ import {
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 
+import { acompanhamentoEspacado } from "@/lib/ritmoAcompanhamento";
+
 interface Props {
   processoId: string | null | undefined;
   /** Processo ainda não salvo: guarda a escolha para gravar junto no cadastro. */
@@ -19,6 +21,9 @@ interface Props {
   comAnexos?: boolean;
   /** Verificação automática também em STJ, STF e TST (30% a mais por checagem). */
   tribunaisSuperiores?: boolean;
+  /** Última movimentação conhecida e data da marcação: definem o ritmo da verificação. */
+  ultimaMovimentacao?: string | null;
+  marcadoEm?: string | null;
 }
 
 export function AcompanhamentoEspecialToggle({
@@ -27,6 +32,8 @@ export function AcompanhamentoEspecialToggle({
   frequenciaDiaria = 1,
   comAnexos = false,
   tribunaisSuperiores = false,
+  ultimaMovimentacao,
+  marcadoEm,
   onLocalChange,
 }: Props) {
   const { toast } = useToast();
@@ -180,6 +187,12 @@ export function AcompanhamentoEspecialToggle({
           <span className="italic text-[11px]">
             Execução em horário fixo BRT: 1x=10h, 2x=10h/18h, 3x=10h/14h/18h. Cada checagem consome créditos Judit.
           </span>
+          {processoId && acompanhamentoEspecial && acompanhamentoEspacado(ultimaMovimentacao, marcadoEm) && (
+            <span className="w-full text-[11px] text-amber-700 dark:text-amber-400">
+              Parado há mais de 5 dias úteis: verificado a cada 2 dias úteis. Volta a ser diário quando houver
+              movimentação nova.
+            </span>
+          )}
         </div>
       )}
       <AlertDialog open={confirmarSuperiores} onOpenChange={setConfirmarSuperiores}>

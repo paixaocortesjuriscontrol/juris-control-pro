@@ -2,6 +2,7 @@ import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import {
   classificarFalha,
   decidirConsulta,
+  diasUteisEntre,
   estaAtrasado,
   limiteDiasUteis,
   periodoDaHora,
@@ -55,7 +56,11 @@ Deno.test("sem dados na Judit: uma tentativa por dia", () => {
   const falha = { ultimaTentativa: iso("2026-12-16", "10:00"), tentativasDia: 1, ultimaFalha: "sem_dados" };
   assertEquals(decidirConsulta({ ...base, ...falha, agora: brt("2026-12-16", "10:03") }), { consultar: false, motivo: "sem-dados-hoje" });
   assertEquals(decidirConsulta({ ...base, ...falha, slot: 18, agora: brt("2026-12-16", "19:00") }).consultar, false);
-  assertEquals(decidirConsulta({ ...base, ...falha, agora: brt("2026-12-17", "10:00") }).consultar, true);
+  // Recém-marcado segue diário: tenta de novo no dia seguinte.
+  assertEquals(
+    decidirConsulta({ ...base, ...falha, ativadoEm: iso("2026-12-15", "09:00"), agora: brt("2026-12-17", "10:00") }).consultar,
+    true,
+  );
 });
 
 Deno.test("falha passageira: espera 1 hora e para na terceira tentativa", () => {
@@ -89,4 +94,65 @@ Deno.test("atraso conta dias úteis, pulando o fim de semana", () => {
   assertEquals(estaAtrasado({ acompanhamento_ultima_checagem_em: iso("2026-12-09", "10:10") }, limite), true);
   assertEquals(estaAtrasado({ acompanhamento_ultima_checagem_em: iso("2026-12-11", "10:10") }, limite), false);
   assertEquals(estaAtrasado({ acompanhamento_ultima_checagem_em: null, acompanhamento_ativado_em: iso("2026-12-14", "09:00") }, limite), false);
+});
+
+// ── Economia: parado há mais de 5 dias úteis → a cada 2 dias úteis ──────────
+// 16/12/2026 é quarta; 15/12 terça; 14/12 segunda; 11/12 sexta; 08/12 terça.
+const parado = { ...base, ultimoStep: iso("2026-11-10", "09:00"), ativadoEm: iso("2026-10-01", "09:00") };
+
+Deno.test("movimentou ontem: consulta hoje mesmo tendo sido verificado ontem", () => {
+  const r = decidirConsulta({ ...parado, ultimoStep: iso("2026-12-15", "15:00"), ultimaChecagem: iso("2026-12-15", "10:05") });
+  assertEquals(r, { consultar: true });
+});
+
+Deno.test("movimentou há exatamente 5 dias úteis: ainda diário; há 6, espaçado", () => {
+  const ontem = iso("2026-12-15", "10:05");
+  assertEquals(decidirConsulta({ ...parado, ultimoStep: iso("2026-12-09", "09:00"), ultimaChecagem: ontem }).consultar, true);
+  assertEquals(decidirConsulta({ ...parado, ultimoStep: iso("2026-12-08", "09:00"), ultimaChecagem: ontem }), {
+    consultar: false,
+    motivo: "parado-espacado",
+  });
+});
+
+Deno.test("parado e verificado ontem: pula; verificado há 2 dias úteis: consulta", () => {
+  assertEquals(decidirConsulta({ ...parado, ultimaChecagem: iso("2026-12-15", "10:05") }), {
+    consultar: false,
+    motivo: "parado-espacado",
+  });
+  assertEquals(decidirConsulta({ ...parado, ultimaChecagem: iso("2026-12-14", "10:05") }), { consultar: true });
+});
+
+Deno.test("parado verificado na sexta: pula na segunda e consulta na terça", () => {
+  const sexta = iso("2026-12-11", "10:05");
+  assertEquals(diasUteisEntre(new Date(sexta), brt("2026-12-14", "10:03")), 1);
+  assertEquals(decidirConsulta({ ...parado, agora: brt("2026-12-14", "10:03"), ultimaChecagem: sexta }).consultar, false);
+  assertEquals(decidirConsulta({ ...parado, agora: brt("2026-12-15", "10:03"), ultimaChecagem: sexta }).consultar, true);
+});
+
+Deno.test("recém-marcado sem movimentação: diário nos primeiros 5 dias úteis", () => {
+  const r = decidirConsulta({ ...parado, ultimoStep: null, ativadoEm: iso("2026-12-14", "09:00"), ultimaChecagem: iso("2026-12-15", "10:05") });
+  assertEquals(r, { consultar: true });
+});
+
+Deno.test("parado nunca verificado entra na fila", () => {
+  assertEquals(decidirConsulta({ ...parado, ultimaChecagem: null }), { consultar: true });
+});
+
+Deno.test("parado 'sem dados' ontem: a tentativa conta e ele só volta em 2 dias úteis", () => {
+  const e = { ...parado, ultimoStep: null, ultimaFalha: "sem_dados", tentativasDia: 1 };
+  assertEquals(decidirConsulta({ ...e, ultimaTentativa: iso("2026-12-15", "10:05") }), {
+    consultar: false,
+    motivo: "parado-espacado",
+  });
+  assertEquals(decidirConsulta({ ...e, ultimaTentativa: iso("2026-12-14", "10:05") }), { consultar: true });
+});
+
+Deno.test("parado com falha passageira ontem: tenta de novo hoje", () => {
+  const r = decidirConsulta({ ...parado, ultimaChecagem: iso("2026-12-11", "10:05"), ultimaTentativa: iso("2026-12-15", "10:05"), ultimaFalha: "passageira", tentativasDia: 3 });
+  assertEquals(r, { consultar: true });
+});
+
+Deno.test("acionamento manual consulta sempre, mesmo parado e verificado ontem", () => {
+  const r = decidirConsulta({ ...parado, automatico: false, ultimaChecagem: iso("2026-12-15", "10:05") });
+  assertEquals(r, { consultar: true });
 });

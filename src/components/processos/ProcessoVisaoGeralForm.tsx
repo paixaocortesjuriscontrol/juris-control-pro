@@ -2323,6 +2323,8 @@ export const ProcessoVisaoGeralForm = forwardRef<ProcessoVisaoGeralFormHandle, P
               frequenciaDiaria={(processo as any).acompanhamento_freq_diaria ?? 1}
               comAnexos={!!(processo as any).acompanhamento_com_anexos}
               tribunaisSuperiores={!!(processo as any).acompanhamento_tribunais_superiores}
+              ultimaMovimentacao={(processo as any).acompanhamento_ultimo_step_date ?? null}
+              marcadoEm={(processo as any).acompanhamento_ativado_em ?? null}
               onLocalChange={(patch) => Object.assign(acompNovoRef.current, patch)}
             />
           </div>
