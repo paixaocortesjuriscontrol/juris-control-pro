@@ -1,5 +1,12 @@
 # Roadmap
 
+## Economia de consultas no Acompanhamento Especial (17/12/2026)
+- [x] Regra: diária por 5 dias úteis após movimentação ou marcação; depois a cada 2 dias úteis (18 testes da fila)
+- [x] Aviso de atrasados passa de 2 para 4 dias úteis; rodada registra quantos parados foram pulados
+- [x] Ficha avisa o ritmo espaçado; Consumo Judit mostra consultas contra a franquia de 14.285 e separa as sem dados
+- [ ] Depois de 5 dias úteis (a partir de 28/12/2026): comparar consultas reais com a previsão de cerca de 400 por dia útil e listar movimentações que chegaram com atraso. Aguarda os dias passarem.
+- [ ] Conferir com o extrato da Judit quais tentativas "sem dados" de dezembro foram cobradas. Aguarda o extrato do escritório.
+
 ## Busca DJEN Termos pela ficha do processo (17/12/2026)
 - [x] Indicador e painel lateral para cadastrar busca por processo (coordenação e tribunais), sem repetir (5 testes)
 - [x] Aba Pub. DJEN mostra também as publicações das buscas por processo
@@ -8,7 +15,7 @@
 ## Fila do Acompanhamento Especial (17/12/2026)
 
 - [x] Uma consulta por período; "sem dados" uma vez por dia; falha passageira até 3 vezes; fila por espera (9 testes).
-- [x] Aviso diário (18h) de processos há mais de 2 dias úteis sem verificação.
+- [x] Aviso diário (18h) de processos sem verificação (prazo alterado para 4 dias úteis na economia de consultas).
 - [ ] Depois da primeira passagem completa pelos 669 processos: planilha das movimentações do período parado (desde 26/11/2026) e lista dos processos sem dados na Judit. Aguarda a fila terminar a passagem.
 
 ## Tipo de processo ao criar atividades (17/12/2026)

@@ -1,9 +1,13 @@
 """User-facing additions to the official manuals, verified against release features."""
 
-VERSION = "10.5.60"
+VERSION = "10.5.62"
 RELEASE_DATE = "17 de dezembro de 2026"
 
 CHAPTERS = [
+    ("Novidades da versão 10.5.62", "Acompanhamento Especial com consulta espaçada para processos parados e Consumo Judit comparado à franquia de 14.285 consultas.", [
+        ("Acompanhamento Especial — ritmo da verificação", ["Processo com movimentação nos últimos 5 dias úteis, ou marcado há até 5 dias úteis, é verificado todo dia útil.", "Processo parado há mais tempo é verificado a cada 2 dias úteis. Quando aparece uma movimentação nova, volta a ser verificado todo dia.", "Na ficha, junto ao Acompanhamento Especial, aparece o aviso Parado há mais de 5 dias úteis: verificado a cada 2 dias úteis quando for o caso.", "O acionamento manual pela ficha continua consultando na hora, em qualquer dia. Fins de semana seguem sem rodada automática."]),
+        ("Consumo Judit — franquia em consultas", ["A tela mostra as consultas com resposta do mês contra a franquia de 14.285 consultas e, separadas, as tentativas sem dados ou com falha.", "O percentual oficial é o do extrato da Judit; o sistema não sabe quais tentativas sem dados foram cobradas."]),
+    ]),
     ("Novidades da versão 10.5.60", "Busca por processo no DJEN Termos cadastrada pela ficha, publicações dessas buscas na aba Pub. DJEN e menu Anexos na ficha do processo.", [
         ("Ficha do processo — Monitorar no DJEN Termos", ["Na Visão Geral, abaixo do Acompanhamento Especial, fica o indicador Busca por processo no DJEN Termos. Ele aparece ligado sempre que existe uma busca ativa com o número do processo em uma coordenação que você acessa.", "Clique em Monitorar no DJEN Termos para abrir o painel lateral: o número já vem preenchido, o tribunal de origem já vem marcado e você escolhe a coordenação (quando participa de mais de uma) e os tribunais.", "Se a coordenação já tiver a busca daquele processo, Salvar atualiza os tribunais e religa a busca pausada, sem criar outra. Busca arquivada só é reaberta por administrador.", "A opção vale para processos com número CNJ completo; é preciso escolher pelo menos um tribunal."]),
         ("Ficha do processo — Pub. DJEN e Anexos", ["A aba Pub. DJEN mostra também as publicações encontradas pelas buscas por processo do DJEN Termos, junto com as que já apareciam, sem repetir a mesma publicação.", "Abaixo de Andamentos há o menu Anexos, com os anexos encontrados pela Judit. A mesma lista continua disponível em Análise Judit, na aba Anexos."]),
