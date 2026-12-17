@@ -2964,6 +2964,34 @@ export type Database = {
         }
         Relationships: []
       }
+      backup_vinculo_isabela_adm_20261217: {
+        Row: {
+          copiado_em: string
+          data_vencimento: string | null
+          processo_id_anterior: string | null
+          status: string | null
+          tarefa_id: string
+          titulo: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          copiado_em?: string
+          data_vencimento?: string | null
+          processo_id_anterior?: string | null
+          status?: string | null
+          tarefa_id: string
+          titulo?: string | null
+        }
+        Update: {
+          copiado_em?: string
+          data_vencimento?: string | null
+          processo_id_anterior?: string | null
+          status?: string | null
+          tarefa_id?: string
+          titulo?: string | null
+        }
+        Relationships: []
+      }
       backup_vinculo_processo_numero_20261208: {
         Row: {
           criado_em: string
