@@ -11,6 +11,7 @@ import { resolverPartesEmail, escaparHtml } from "./partesEmail.ts";
 import {
   classificarFalha,
   decidirConsulta,
+  deveCederRodada,
   estaAtrasado,
   limiteDiasUteis,
   tentativasAposConsulta,
@@ -528,6 +529,43 @@ serve(async (req) => {
       .lt("iniciado_em", new Date(Date.now() - 5 * 60 * 1000).toISOString());
   } catch (e) {
     console.warn("[acomp-especial] falha ao liberar execuções travadas:", (e as Error).message);
+  }
+
+  // ── Uma rodada automática por vez ──
+  // Os dois agendamentos (principal e continuação) já começaram no mesmo
+  // segundo e consultaram os mesmos processos em dobro.
+  try {
+    const rodadaAutomatica = disparo !== "manual" && !forcedProcessoId && !forcedProcessoIds;
+    if (rodadaAutomatica) {
+      const { data: emAndamento } = await supabase
+        .from("execucoes_acompanhamento_especial")
+        .select("iniciado_em")
+        .eq("status", "executando")
+        .eq("disparo", "automatico");
+      const ceder = deveCederRodada({
+        automatico: true,
+        outrasEmExecucao: ((emAndamento as any[]) ?? []).map((r) => r.iniciado_em),
+        agora: new Date(),
+      });
+      if (ceder) {
+        const agoraIso = new Date().toISOString();
+        await supabase.from("execucoes_acompanhamento_especial").insert({
+          slot,
+          disparo,
+          status: "concluido",
+          iniciado_em: agoraIso,
+          finalizado_em: agoraIso,
+          duracao_ms: 0,
+          total_processos: 0,
+          total_novos_eventos: 0,
+          total_erros: 0,
+          detalhes: { pulada: "rodada-em-andamento" },
+        });
+        return new Response(JSON.stringify({ ok: true, slot, pulada: "rodada-em-andamento" }), { headers });
+      }
+    }
+  } catch (e) {
+    console.warn("[acomp-especial] trava de rodada simultânea:", (e as Error).message);
   }
 
   // ── Registra início da execução ──

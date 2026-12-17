@@ -2,6 +2,7 @@ import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import {
   classificarFalha,
   decidirConsulta,
+  deveCederRodada,
   diasUteisEntre,
   estaAtrasado,
   limiteDiasUteis,
@@ -155,4 +156,17 @@ Deno.test("parado com falha passageira ontem: tenta de novo hoje", () => {
 Deno.test("acionamento manual consulta sempre, mesmo parado e verificado ontem", () => {
   const r = decidirConsulta({ ...parado, automatico: false, ultimaChecagem: iso("2026-12-15", "10:05") });
   assertEquals(r, { consultar: true });
+});
+
+// ── Duas rodadas automáticas no mesmo instante ───────────────────────────────
+Deno.test("rodada automática cede quando outra começou há menos de 2 minutos", () => {
+  const agora = brt("2026-12-17", "14:00");
+  assertEquals(deveCederRodada({ automatico: true, outrasEmExecucao: [iso("2026-12-17", "13:59")], agora }), true);
+  assertEquals(deveCederRodada({ automatico: true, outrasEmExecucao: [], agora }), false);
+});
+
+Deno.test("rodada antiga presa em andamento não bloqueia; manual nunca cede", () => {
+  const agora = brt("2026-12-17", "14:03");
+  assertEquals(deveCederRodada({ automatico: true, outrasEmExecucao: [iso("2026-12-17", "14:00")], agora }), false);
+  assertEquals(deveCederRodada({ automatico: false, outrasEmExecucao: [iso("2026-12-17", "14:02")], agora }), false);
 });

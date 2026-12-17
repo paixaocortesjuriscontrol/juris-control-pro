@@ -175,3 +175,26 @@ export function estaAtrasado(
   if (!ref) return true;
   return new Date(ref).getTime() < limite.getTime();
 }
+
+/** Janela em que uma rodada automática em andamento faz a seguinte ceder a vez. */
+export const JANELA_RODADA_EM_ANDAMENTO_MS = 2 * 60 * 1000;
+
+/**
+ * Duas rodadas automáticas ao mesmo tempo consultavam os mesmos processos em
+ * dobro. A rodada que chega cede quando outra automática começou há menos de
+ * 2 minutos e ainda não terminou. Acionamento manual nunca cede.
+ */
+export function deveCederRodada(e: {
+  automatico: boolean;
+  outrasEmExecucao: Array<string | null | undefined>;
+  agora: Date;
+}): boolean {
+  if (!e.automatico) return false;
+  return e.outrasEmExecucao.some((ini) => {
+    if (!ini) return false;
+    const t = new Date(ini).getTime();
+    if (Number.isNaN(t)) return false;
+    const idade = e.agora.getTime() - t;
+    return idade >= 0 && idade < JANELA_RODADA_EM_ANDAMENTO_MS;
+  });
+}
