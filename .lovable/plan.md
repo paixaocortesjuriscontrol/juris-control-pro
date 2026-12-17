@@ -16,13 +16,25 @@ Conferência com o que o Kurier realmente entregou desde 01/10/2026:
 ## O que será feito
 
 1. Criar a coordenação **Teste DJEN Servidor**, com o Admin. Paixão Cortes como coordenador e único membro, sem detecção automática de audiências ou intimações e sem alertas por e-mail.
-2. Cadastrar nela os **39 termos do relatório**, já ativos, iguais ao Kurier:
+2. Cadastrar nela os **39 termos do relatório**, iguais ao Kurier:
    - mesmo tipo (parte ou advogado; advogados com a OAB);
    - mesmos tribunais do DJEN listados no relatório para cada termo;
    - as variações do relatório como nomes alternativos;
    - sem exclusões e sem condição concomitante, porque o Kurier não usa.
-3. Deixar a coordenação antiga de junho como está (desligada).
-4. Depois de **5 dias úteis** de busca, gerar a planilha de conferência por equipe: para cada termo, o que o Kurier trouxe, o que o Servidor trouxe com o termo igual, quantas foram lidas e quantas viraram atividade. É com ela que cada equipe decide manter, ajustar ou cortar o termo.
+3. **Primeira etapa: ligar só os 14 termos em que o estudo de 30 dias achou diferença.** Os outros 25 ficam cadastrados e desligados, prontos para a etapa seguinte.
+
+| Termo ligado na primeira etapa | Só o Kurier trouxe (30 dias) | Motivo no estudo |
+|---|---|---|
+| Consórcio Nacional Honda e Honda Automóveis do Brasil | 5.818 | Sem termo no DJEN Termos |
+| Santander (TST) | 2.924 | Banco citado só no texto |
+| GOL Linhas, GOL Transportes, Smiles, Webjet e VRG Linhas | 2.010 | TRT1, TRT2 e TRT15 fora dos termos |
+| Seara Alimentos | 1.258 | Sem termo no DJEN Termos |
+| Heinz | 952 | Kurier busca o nome curto |
+| Osmar Mendes Paixão Côrtes, Carlos José Elias Júnior e Beatriz Martins Costa | 465 | Termos atuais têm condição ou exclusão |
+| Renata Mouta Pereira Pinheiro | 331 | Tribunais não marcados |
+
+4. Deixar a coordenação antiga de junho como está (desligada).
+5. Depois de **5 dias úteis** de busca, gerar a planilha de conferência por equipe: para cada termo, o que o Kurier trouxe, o que o Servidor trouxe com o termo igual, quantas foram lidas e quantas viraram atividade. É com ela que cada equipe decide manter, ajustar ou cortar o termo, e você decide se liga os outros 25.
 
 ## O que fica de fora
 
@@ -32,16 +44,12 @@ Conferência com o que o Kurier realmente entregou desde 01/10/2026:
 
 ## Ponto de atenção: tempo da busca
 
-A coordenação nova acrescenta cerca de 660 combinações de termo x tribunal às 3.694 de hoje (perto de 18% a mais). A busca das 10h de 17/12/2026 levou 75 minutos e já sofreu limite de acesso do DJEN. Vou acompanhar as duas primeiras buscas depois do cadastro; se o tempo passar de 2 horas ou as outras coordenações perderem publicações, desligo os termos de teste e aviso.
+Os 14 termos acrescentam cerca de 320 combinações de termo x tribunal às 3.694 de hoje (perto de 9% a mais; com os 39 seriam 18%). A busca das 10h de 17/12/2026 levou 75 minutos e já sofreu limite de acesso do DJEN. Vou acompanhar as duas primeiras buscas depois do cadastro; se o tempo passar de 2 horas ou as outras coordenações perderem publicações, desligo os termos de teste e aviso.
 
 ## Detalhes técnicos
 
-- Um único comando de dados: insere em `coordenacoes` (área `civil`, `monitorar_distribuicoes`/`monitorar_redistribuicoes` falsos) e em `monitoramentos_djen` (`ativo = true`, `somente_kurier = false`, `criado_por` = Admin. Paixão Cortes, `descricao` com os logins do Kurier).
+- Um único comando de dados: insere em `coordenacoes` (área `civil`, `monitorar_distribuicoes`/`monitorar_redistribuicoes` falsos) e em `monitoramentos_djen` (`ativo = true` só nos 14 da primeira etapa, `somente_kurier = false`, `criado_por` = Admin. Paixão Cortes, `descricao` com os logins do Kurier).
 - Base: linhas da coordenação `3654bea2…` (tipo, OAB, UF, `termos_or`, `buscar_parte`), com `tribunais` substituídos pela lista do relatório e `termos_or` completados com as variações.
 - `config_deteccao_coordenacao` nasce pelo gatilho com tudo desligado; a coordenação não é ligada a nenhuma credencial do Kurier.
 - Sem migração de estrutura e sem mudança de código; vale assim que cadastrado, sem publicar.
 - Desfazer: desligar os 39 termos (ou apagar as publicações da própria coordenação de teste).
-
-## Ideias opcionais
-
-- Em vez de ligar os 39 de uma vez, começar só pelos termos em que o estudo achou diferença (Honda, Seara, GOL nos TRT1/2/15, Heinz, Renata Mouta).
