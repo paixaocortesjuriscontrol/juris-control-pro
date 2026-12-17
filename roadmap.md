@@ -4,6 +4,8 @@
 - [x] Regra: diária por 5 dias úteis após movimentação ou marcação; depois a cada 2 dias úteis (18 testes da fila)
 - [x] Aviso de atrasados passa de 2 para 4 dias úteis; rodada registra quantos parados foram pulados
 - [x] Ficha avisa o ritmo espaçado; Consumo Judit mostra consultas contra a franquia de 14.285 e separa as sem dados
+- [x] Consulta dobrada às 10h00, 14h00 e 18h00: rodada de continuação saiu dos minutos 00 e a rotina ganhou trava de uma rodada automática por vez (20 testes da fila)
+- [ ] Conferir as rodadas das 18h00 de 17/12/2026 e das 10h00 de 18/12/2026: uma só rodada e nenhum processo consultado duas vezes no mesmo minuto. Aguarda os horários.
 - [ ] Depois de 5 dias úteis (a partir de 28/12/2026): comparar consultas reais com a previsão de cerca de 400 por dia útil e listar movimentações que chegaram com atraso. Aguarda os dias passarem.
 - [ ] Conferir com o extrato da Judit quais tentativas "sem dados" de dezembro foram cobradas. Aguarda o extrato do escritório.
 
