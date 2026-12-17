@@ -1,5 +1,11 @@
 # Roadmap
 
+## Fila do Acompanhamento Especial (17/12/2026)
+
+- [x] Uma consulta por período; "sem dados" uma vez por dia; falha passageira até 3 vezes; fila por espera (9 testes).
+- [x] Aviso diário (18h) de processos há mais de 2 dias úteis sem verificação.
+- [ ] Depois da primeira passagem completa pelos 669 processos: planilha das movimentações do período parado (desde 26/11/2026) e lista dos processos sem dados na Judit. Aguarda a fila terminar a passagem.
+
 ## Tipo de processo ao criar atividades (17/12/2026)
 - [x] Criar regra compartilhada para Judicial, Administrativo e Outro, com testes
 - [x] Aplicar o seletor em Tarefa/Ata, Prazo, Evento, Audiência e `/nova-tarefa`, sem alterar o banco

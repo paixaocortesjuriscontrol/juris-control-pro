@@ -8,6 +8,13 @@ import {
 } from "../_shared/juditRawCampos.ts";
 import { coordenacaoDoUsuario } from "../_shared/coordenacao-usuario.ts";
 import { resolverPartesEmail, escaparHtml } from "./partesEmail.ts";
+import {
+  classificarFalha,
+  decidirConsulta,
+  estaAtrasado,
+  limiteDiasUteis,
+  tentativasAposConsulta,
+} from "./fila.ts";
 
 const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
 const EMAIL_FROM = Deno.env.get("EMAIL_FROM") ?? "JurisControl <alertas@juriscontrol.adv.br>";
@@ -482,6 +489,8 @@ serve(async (req) => {
   let forcedProcessoId: string | null = null;
   let forcedProcessoIds: string[] | null = null;
   let slot: number | null = null;
+  // true quando o agendamento principal informou o período (10/14/18); a repescagem não informa
+  let slotExplicito = false;
   let invocadoPor: string | null = null;
   let disparo = "automatico";
   let background = false;
@@ -492,6 +501,7 @@ serve(async (req) => {
       ? body.processo_ids.map((x: any) => String(x))
       : null;
     slot = typeof body?.slot === "number" ? body.slot : null;
+    slotExplicito = slot !== null;
     // slot: "auto" (ou ausente) => deriva do horário BRT atual, permitindo que
     // um cron de repescagem rode a cada poucos minutos e vá avançando a fila.
     if (slot === null) {
@@ -549,9 +559,14 @@ serve(async (req) => {
   let query = supabase
     .from("processos")
     .select(
-      "id, numero, coordenacao_id, polo_ativo, polo_passivo, reclamante, reclamados, acompanhamento_freq_diaria, acompanhamento_com_anexos, acompanhamento_tribunais_superiores, numeros_tribunais_superiores, acompanhamento_ultima_checagem_em, acompanhamento_ultimo_step_date, acompanhamento_ativado_em"
+      "id, numero, coordenacao_id, polo_ativo, polo_passivo, reclamante, reclamados, acompanhamento_freq_diaria, acompanhamento_com_anexos, acompanhamento_tribunais_superiores, numeros_tribunais_superiores, acompanhamento_ultima_checagem_em, acompanhamento_ultimo_step_date, acompanhamento_ativado_em, acompanhamento_ultima_tentativa_em, acompanhamento_tentativas_dia, acompanhamento_ultima_falha"
     )
-    .eq("acompanhamento_especial", true);
+    .eq("acompanhamento_especial", true)
+    // Fila por espera: quem está há mais tempo sem tentativa vai primeiro, para
+    // nenhum processo ficar preso atrás de outro que falha ou se repete.
+    .order("acompanhamento_ultima_tentativa_em", { ascending: true, nullsFirst: true })
+    .order("acompanhamento_ultima_checagem_em", { ascending: true, nullsFirst: true })
+    .order("id", { ascending: true });
   if (forcedProcessoId) query = query.eq("id", forcedProcessoId);
   if (forcedProcessoIds) query = query.in("id", forcedProcessoIds);
 
@@ -601,29 +616,20 @@ serve(async (req) => {
 
       const automatico = disparo !== "manual" && !forcedProcessoId && !forcedProcessoIds;
 
-      // Última checagem em BRT
-      let ultDia: string | null = null;
-      let ultHora: number | null = null;
-      if (p.acompanhamento_ultima_checagem_em) {
-        const ult = new Date(
-          new Date(p.acompanhamento_ultima_checagem_em).getTime() - 3 * 60 * 60 * 1000
-        );
-        ultDia = ult.toISOString().slice(0, 10);
-        ultHora = ult.getUTCHours(); // já ajustado para BRT
-      }
-      const jaChecadoHoje = ultDia === dataBrtStr;
-
-      // Respeita exatamente a frequência configurada:
-      //  freq 1 → só slot 10 | freq 2 → slots 10 e 18 | freq 3 → slots 10, 14 e 18
-      // Exceção (retomada): se o processo ainda NÃO foi checado com sucesso hoje,
-      // permite rodar num slot posterior para não ficar o dia inteiro sem checagem.
-      if (automatico && slot && freq < minFreqRequired && jaChecadoHoje) {
-        return { processo_id: p.id, skipped: "slot-fora-da-freq" };
-      }
-
-      // Evita rodar duas vezes no mesmo slot no mesmo dia BRT
-      if (automatico && slot && jaChecadoHoje && ultHora === slot) {
-        return { processo_id: p.id, skipped: "ja-rodou-neste-slot" };
+      // Regra da fila (fila.ts): uma consulta por período, "sem dados" uma vez
+      // por dia, falha passageira até 3 vezes com 1 hora de intervalo.
+      const decisao = decidirConsulta({
+        automatico,
+        freq: p.acompanhamento_freq_diaria,
+        slot,
+        agora: new Date(),
+        ultimaChecagem: p.acompanhamento_ultima_checagem_em,
+        ultimaTentativa: p.acompanhamento_ultima_tentativa_em,
+        tentativasDia: p.acompanhamento_tentativas_dia,
+        ultimaFalha: p.acompanhamento_ultima_falha,
+      });
+      if (!decisao.consultar) {
+        return { processo_id: p.id, skipped: decisao.motivo };
       }
 
       const cnj = (p.numero || "").trim();
@@ -754,10 +760,28 @@ serve(async (req) => {
         console.warn("[acomp-especial] falha ao gravar judit_logs:", (logErr as Error).message);
       }
 
+      const agoraTentativa = new Date();
+      const tentativasHoje = tentativasAposConsulta(
+        p.acompanhamento_ultima_tentativa_em,
+        p.acompanhamento_tentativas_dia,
+        agoraTentativa,
+      );
+
       if (erro || !payload) {
-        // Não marca como checado: a repescagem tenta de novo no mesmo dia
-        // (ex.: franquia Judit esgotada e liberada depois).
-        return { processo_id: p.id, erro };
+        // Registra a tentativa para o processo sair do começo da fila: "sem dados"
+        // só volta no próximo dia; falha passageira (ex.: franquia esgotada e
+        // liberada depois) volta após 1 hora, no máximo 3 vezes no dia.
+        const falha = classificarFalha(erro);
+        const { error: tentErr } = await supabase
+          .from("processos")
+          .update({
+            acompanhamento_ultima_tentativa_em: agoraTentativa.toISOString(),
+            acompanhamento_tentativas_dia: tentativasHoje,
+            acompanhamento_ultima_falha: falha,
+          })
+          .eq("id", p.id);
+        if (tentErr) console.error("[acomp-especial] falha ao registrar tentativa:", tentErr.message);
+        return { processo_id: p.id, numero: cnj, erro: erro ?? "sem resposta", falha };
       }
 
       const rd = payload.response_data || payload;
@@ -1078,6 +1102,9 @@ serve(async (req) => {
         .from("processos")
         .update({
           acompanhamento_ultima_checagem_em: new Date().toISOString(),
+          acompanhamento_ultima_tentativa_em: new Date().toISOString(),
+          acompanhamento_tentativas_dia: tentativasHoje,
+          acompanhamento_ultima_falha: null,
           acompanhamento_ultimo_step_date:
             maiorStepDate > 0 ? new Date(maiorStepDate).toISOString() : null,
         })
@@ -1170,6 +1197,39 @@ serve(async (req) => {
     }
   } catch (e) {
     console.error("[acomp-especial] aviso de falhas:", (e as Error).message);
+  }
+
+  // ── Aviso diário de atrasados (só na rodada principal das 18h) ────────────
+  // Processo marcado sem verificação com resposta há mais de 2 dias úteis.
+  try {
+    if (slotExplicito && slot === 18 && disparo !== "manual" && !forcedProcessoId && !forcedProcessoIds) {
+      const limite = limiteDiasUteis(new Date(), 2);
+      const verificadosAgora = new Set(
+        resultados.filter((r: any) => r && !r.erro && !r.skipped).map((r: any) => r.processo_id),
+      );
+      const atrasados = ((processos as any[]) ?? []).filter(
+        (p) => !verificadosAgora.has(p.id) && estaAtrasado(p, limite),
+      );
+      if (atrasados.length > 0) {
+        const { data: admins } = await supabase.from("user_roles").select("user_id").eq("role", "admin");
+        const adminIds = (admins ?? []).map((a: any) => a.user_id).filter(Boolean);
+        const amostra = atrasados.slice(0, 15).map((p) => p.numero).filter(Boolean).join(", ");
+        const resto = atrasados.length > 15 ? ` e mais ${atrasados.length - 15}` : "";
+        await notificarUsuarios(supabase, adminIds, {
+          titulo: "Acompanhamento Especial: processos sem verificação",
+          mensagem: `${atrasados.length} processo(s) marcados estão há mais de 2 dias úteis sem verificação: ${amostra}${resto}.`,
+          tipo: "warning",
+          link: "/painel-controle",
+          dados: {
+            execucao_id: execId,
+            atrasados: atrasados.length,
+            processos_ids: atrasados.slice(0, 100).map((p) => p.id),
+          },
+        });
+      }
+    }
+  } catch (e) {
+    console.error("[acomp-especial] aviso de atrasados:", (e as Error).message);
   }
 
   // ── Finaliza log de execução ──

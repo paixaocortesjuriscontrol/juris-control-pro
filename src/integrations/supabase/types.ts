@@ -10675,8 +10675,11 @@ export type Database = {
           acompanhamento_com_anexos: boolean
           acompanhamento_especial: boolean
           acompanhamento_freq_diaria: number
+          acompanhamento_tentativas_dia: number
           acompanhamento_tribunais_superiores: boolean
           acompanhamento_ultima_checagem_em: string | null
+          acompanhamento_ultima_falha: string | null
+          acompanhamento_ultima_tentativa_em: string | null
           acompanhamento_ultimo_step_date: string | null
           adicao_baixa: string | null
           advogado_externo: string | null
@@ -10889,8 +10892,11 @@ export type Database = {
           acompanhamento_com_anexos?: boolean
           acompanhamento_especial?: boolean
           acompanhamento_freq_diaria?: number
+          acompanhamento_tentativas_dia?: number
           acompanhamento_tribunais_superiores?: boolean
           acompanhamento_ultima_checagem_em?: string | null
+          acompanhamento_ultima_falha?: string | null
+          acompanhamento_ultima_tentativa_em?: string | null
           acompanhamento_ultimo_step_date?: string | null
           adicao_baixa?: string | null
           advogado_externo?: string | null
@@ -11102,8 +11108,11 @@ export type Database = {
           acompanhamento_com_anexos?: boolean
           acompanhamento_especial?: boolean
           acompanhamento_freq_diaria?: number
+          acompanhamento_tentativas_dia?: number
           acompanhamento_tribunais_superiores?: boolean
           acompanhamento_ultima_checagem_em?: string | null
+          acompanhamento_ultima_falha?: string | null
+          acompanhamento_ultima_tentativa_em?: string | null
           acompanhamento_ultimo_step_date?: string | null
           adicao_baixa?: string | null
           advogado_externo?: string | null
