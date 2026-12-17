@@ -189,3 +189,9 @@
 - [x] Ação explícita no topo da ficha, separada da situação e do salvamento da série
 - [x] Preservar datas futuras e pessoas; tratar falhas sem ocultar a ocorrência original
 - [x] 14 testes aprovados e reagendamento 09/12 → 10/12 conferido na ficha real com respostas simuladas; registros reais não alterados
+
+## Teste DJEN Servidor com termos do Kurier (17/12/2026)
+- [x] Coordenação criada com os 39 termos do relatório do Kurier; 14 ligados (primeira etapa).
+- [ ] Conferir as duas primeiras buscas do Servidor (17h15 de 17/12 e 04h30 de 18/12): tempo total e publicações das outras coordenações. Aguarda as buscas rodarem.
+- [ ] Planilha de conferência por equipe depois de 5 dias úteis de busca (a partir de 28/12/2026). Aguarda os dados.
+- [ ] Ligar ou não os outros 25 termos: decisão do usuário depois da planilha.
