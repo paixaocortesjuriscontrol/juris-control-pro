@@ -19,6 +19,7 @@ import {
 import { geminiChatCompletionsFetch, mensagemErroIa } from "../_shared/gemini-openai-compat.ts";
 import {
   iaValeNoProcesso,
+  deveResumirEvento,
   interpretarResposta,
   montarMensagemUsuario,
   prefixoAviso,
@@ -858,7 +859,7 @@ serve(async (req) => {
             `https://lawsuits.production.judit.io/lawsuits/${encodeURIComponent(cnj)}${
               comAnexosProc ? "?with_attachments=true" : ""
             }`,
-            { headers: { "api-key": juditApiKey, "Content-Type": "application/json" }, signal: ctl.signal }
+            { headers: { "api-key": juditApiKey!, "Content-Type": "application/json" }, signal: ctl.signal }
           );
           statusHttp = r.status;
           if (r.ok) payload = await r.json();
@@ -1128,7 +1129,7 @@ serve(async (req) => {
             retroativo,
             lido_em: silencioso ? new Date().toISOString() : null,
             // Já nasce pendente: se a rodada for interrompida durante a IA, a próxima refaz o resumo.
-            ...(usaIa && !silencioso && !retroativo ? { ia_pendente: true } : {}),
+            ...(deveResumirEvento(usaIa, silencioso, retroativo) ? { ia_pendente: true } : {}),
           })
           .select("id")
           .maybeSingle();
@@ -1143,7 +1144,7 @@ serve(async (req) => {
 
         novos++;
         const conteudoStr = typeof conteudo === "string" ? conteudo : JSON.stringify(conteudo);
-        if (usaIa && evento?.id && !retroativo) eventosIa.push({ id: evento.id, data: new Date(dataStr).toISOString(), conteudo: conteudoStr });
+        if (evento?.id && deveResumirEvento(usaIa, silencioso, retroativo)) eventosIa.push({ id: evento.id, data: new Date(dataStr).toISOString(), conteudo: conteudoStr });
         novosResumo.push({
           id: evento?.id,
           data: dataStr,

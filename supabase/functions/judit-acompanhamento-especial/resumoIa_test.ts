@@ -1,6 +1,7 @@
 import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import {
   classificarPorRegra,
+  deveResumirEvento,
   iaValeNoProcesso,
   interpretarResposta,
   montarMensagemUsuario,
@@ -74,4 +75,13 @@ Deno.test("aviso só ganha prefixo quando há categoria conhecida e resumo", () 
   assertEquals(prefixoAviso("decisao", "Pedido julgado procedente."), "[Decisão] Pedido julgado procedente.");
   assertEquals(prefixoAviso("decisao", null), "");
   assertEquals(prefixoAviso(null, "x"), "");
+});
+
+Deno.test("movimentação retroativa nunca entra na IA mesmo quando gera aviso", () => {
+  assertEquals(deveResumirEvento(true, false, true), false);
+});
+Deno.test("novidade nasce pendente antes da IA; primeira carga e IA desligada não", () => {
+  assertEquals(deveResumirEvento(true, false, false), true);
+  assertEquals(deveResumirEvento(true, true, false), false);
+  assertEquals(deveResumirEvento(false, false, false), false);
 });

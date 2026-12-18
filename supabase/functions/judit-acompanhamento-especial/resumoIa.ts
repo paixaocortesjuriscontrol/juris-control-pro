@@ -135,3 +135,8 @@ export function prefixoAviso(categoria?: string | null, resumo?: string | null):
   if (!rotulo || !resumo) return "";
   return `[${rotulo}] ${resumo}`;
 }
+
+/** Só novidades notificáveis entram na IA; o evento nasce pendente antes da chamada. */
+export function deveResumirEvento(usaIa: boolean, silencioso: boolean, retroativo: boolean): boolean {
+  return usaIa && !silencioso && !retroativo;
+}
