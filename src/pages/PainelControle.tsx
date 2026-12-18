@@ -1787,6 +1787,7 @@ export default function PainelControle() {
       return {
         Classificação: TIPO_LABELS[it.tipo as string] ?? it.tipo_tarefa ?? it.tipo,
         Título: it.titulo,
+        Descrição: it.descricao ?? "",
         Status: it.status,
         "Data prevista": fmtDate(it.data_vencimento ?? it.data_inicio),
         Horário: horario,
@@ -1878,7 +1879,7 @@ export default function PainelControle() {
           rowsFinal.push({
             ...base,
             Classificação: nomesConfAll[t.tipo] ?? "",
-            Título: t.titulo ?? "", Status: t.status ?? "",
+            Título: t.titulo ?? "", Descrição: t.descricao ?? "", Status: t.status ?? "",
             "Data prevista": fmtD(t.data_vencimento), "Data fatal": fmtD(t.data_fatal),
             "Data da publicação DJEN": dataPublicacaoDjenExportacao(datasPublicacaoDjen, { id: t.chave.replace(/^t:/, ""), origem: "tarefa" }),
             "Aviso de datas": limiteDepoisDaFatal(t.data_vencimento, t.data_fatal) ? "Data limite depois da fatal" : "",

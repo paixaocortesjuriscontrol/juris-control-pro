@@ -14,6 +14,7 @@ export interface ItemConferencia {
   chave: string;
   tipo: TipoConferido | "outro";
   titulo?: string | null;
+  descricao?: string | null;
   status?: string | null;
   data_vencimento?: string | null; // limite / data da audiência / início do evento
   data_fatal?: string | null;
@@ -227,7 +228,7 @@ export async function buscarItensConferencia(
 
   // Tarefas (prazos, tarefas, atas e as audiências/eventos antigos guardados como tarefa)
   const tarefas = (await lerPorCampos(
-    "tarefas", "id, titulo, tipo_tarefa, status, data_vencimento, data_fatal, created_at, coordenacao_id, processo_id, criado_por",
+    "tarefas", "id, titulo, descricao, tipo_tarefa, status, data_vencimento, data_fatal, created_at, coordenacao_id, processo_id, criado_por",
     cad ? ["created_at"] : ["data_vencimento", "data_fatal"], true,
   )).filter((r) => tipos.includes(classificarTarefa(r.tipo_tarefa) as TipoConferido));
   const tIds = tarefas.map((r) => String(r.id));
@@ -238,7 +239,7 @@ export async function buscarItensConferencia(
       ])
     : [new Map(), new Map()];
   tarefas.forEach((r) => out.push({
-    chave: `t:${r.id}`, tipo: classificarTarefa(r.tipo_tarefa), titulo: r.titulo, status: r.status,
+    chave: `t:${r.id}`, tipo: classificarTarefa(r.tipo_tarefa), titulo: r.titulo, descricao: r.descricao ?? null, status: r.status,
     data_vencimento: r.data_vencimento, data_fatal: r.data_fatal, created_at: r.created_at,
     coordenacao_id: r.coordenacao_id, processo_id: r.processo_id ?? null,
     criado_por: r.criado_por ?? null,

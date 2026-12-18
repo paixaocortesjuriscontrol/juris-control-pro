@@ -1,9 +1,12 @@
 """User-facing additions to the official manuals, verified against release features."""
 
-VERSION = "10.5.64"
+VERSION = "10.5.65"
 RELEASE_DATE = "18 de dezembro de 2026"
 
 CHAPTERS = [
+    ("Novidades da versão 10.5.65", "O relatório de atividades passa a incluir a descrição gravada na tarefa.", [
+        ("Descrição no relatório de atividades", ["No Painel de Controle, clique em Exportar Atividade e gere a planilha normalmente.", "Na aba Atividades, a coluna Descrição aparece imediatamente depois de Título e traz o texto que o advogado gravou na tarefa, preservando as quebras de linha. Atividades sem descrição ficam com a célula vazia."]),
+    ]),
     ("Novidades da versão 10.5.64", "Saneamento da carteira em tela própria de Processos e Casos, com histórico e relatório gravados por coordenação.", [
         ("Onde fica", ["Em Processos e Casos, clique em Saneamento da carteira na barra de ações. O atalho da aba Acompanhamento Especial, em DJEN Servidor, leva à mesma tela.", "Escolha a coordenação no alto da página. Só aparecem os saneamentos das coordenações de que você participa."]),
         ("Novo saneamento", ["Clique em Novo saneamento, busque por número ou parte e marque os processos em Acompanhamento Especial. A lista mostra a última verificação de cada um.", "Antes de consultar, o sistema informa quantos processos serão consultados, quantos verificam também os tribunais superiores (30% a mais) e quantos usam o resumo com IA. Cada processo consome uma consulta da franquia.", "Cada lote é gravado assim que termina. Se a página for fechada ou a internet cair, o que já foi consultado continua no histórico."]),

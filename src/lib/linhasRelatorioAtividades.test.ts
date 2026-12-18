@@ -8,6 +8,7 @@ import {
 const linhaBase = {
   Classificação: "Tarefa",
   Título: "DEFESA",
+  Descrição: "Analisar a contestação.\nVerificar os documentos anexos.",
   Status: "Pendente",
   "Data prevista": "25/11/2026",
   "Data fatal": "25/11/2026",
@@ -39,8 +40,10 @@ test("demais colunas mantêm a ordem e a coluna DJEN não se repete", () => {
     "Situação",
   ]);
   assert.equal(chaves.filter((k) => k === COLUNA_DATA_PUBLICACAO_DJEN).length, 1);
+  assert.equal(linhas[0]["Descrição"], "Analisar a contestação.\nVerificar os documentos anexos.");
   assert.deepEqual(chaves.slice(4), [
     "Título",
+    "Descrição",
     "Data prevista",
     "Data fatal",
     "Aviso de datas",
@@ -54,6 +57,11 @@ test("linha sem publicação DJEN abre com a célula vazia", () => {
   const linhas = montarLinhasRelatorioAtividades([semData], () => ({ Tipo: "Tarefa" }));
   assert.equal(linhas[0][COLUNA_DATA_PUBLICACAO_DJEN], "");
   assert.equal(linhas[0]["Situação"], "Pendente");
+});
+
+test("tarefa sem descrição exporta a célula vazia", () => {
+  const linhas = montarLinhasRelatorioAtividades([{ ...linhaBase, Descrição: "" }], () => ({ Tipo: "Tarefa" }));
+  assert.equal(linhas[0]["Descrição"], "");
 });
 
 test("tipo resolvido pela tela tem prioridade sobre a classificação", () => {

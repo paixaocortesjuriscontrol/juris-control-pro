@@ -115,12 +115,12 @@ export async function gerarRelatorioAtividadesExcel(o: RelatorioAtividadesOpts) 
   ws.getCell("A2").value = `Gerado em ${geradoEm} (Brasília) · ${o.linhas.length} atividade(s)`;
   ws.getCell("A2").font = { name: "Arial", italic: true, size: 9, color: { argb: "FF595959" } };
 
-  const largura = (k: string) =>
-    /Título|Local|Reclamante|Reclamada|Cliente|Responsáveis|Envolvidos|Etiquetas|Coordenação|Testemunhas|Polo/.test(k)
-      ? 32
-      : /Processo/.test(k)
-        ? 26
-        : 14;
+  const largura = (k: string) => {
+    if (/Descrição/.test(k)) return 60;
+    if (/Título|Local|Reclamante|Reclamada|Cliente|Responsáveis|Envolvidos|Etiquetas|Coordenação|Testemunhas|Polo/.test(k)) return 32;
+    if (/Processo/.test(k)) return 26;
+    return 14;
+  };
   ws.columns = colunas.map((k) => ({ key: k, width: largura(k) }));
   const h = ws.getRow(3);
   colunas.forEach((k, i) => {
