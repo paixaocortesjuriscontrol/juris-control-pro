@@ -20,9 +20,18 @@ A primeira etapa vem antes porque aproveita o Acompanhamento Especial já existe
 
 ## Etapa 1 — Movimentações inteligentes
 
-### 1. Classificar e resumir cada novidade
+### 1. Escolha do advogado por processo
 
-- Classificar cada movimentação nova como **decisão, intimação, trânsito em julgado, baixa, prazo ou outra**.
+- Manter o interruptor atual de **Acompanhamento Especial** e acrescentar uma opção separada, **Resumo das movimentações com IA**, disponível somente quando o acompanhamento estiver ativo.
+- A opção ficará visível na ficha do processo e no cadastro em lote do acompanhamento, com explicação curta de que gera classificação e resumo das novidades.
+- Com a IA desligada, consultas, gravação das movimentações e avisos continuam exatamente como hoje, sem nenhuma chamada de IA.
+- Com a IA ligada, somente as movimentações novas daquele processo serão resumidas; eventos antigos não serão processados retroativamente sem uma ação expressa.
+- Registrar quem ativou ou desativou a opção e quando, sem alterar o indicador principal do Acompanhamento Especial.
+- No saneamento e nas rotinas automáticas, respeitar a escolha de cada processo; uma execução em lote não poderá ligar a IA silenciosamente.
+
+### 2. Classificar e resumir cada novidade
+
+- Classificar cada movimentação nova dos processos com IA habilitada como **decisão, intimação, trânsito em julgado, baixa, prazo ou outra**.
 - Usar primeiro códigos CNJ e regras de texto; chamar IA para o resumo e para casos ambíguos, sem deixar a IA inventar fatos, datas ou prazos.
 - Guardar no próprio evento: categoria, resumo, confiança, origem da classificação, modelo utilizado, data do processamento e eventual erro.
 - Mostrar na ficha do processo a categoria, o resumo e o texto original, permitindo conferir a fonte.
