@@ -4,7 +4,7 @@
 
 Implantar os dois recursos em etapas:
 
-1. **Movimentações inteligentes**: leitura pontual da carteira em lote, classificação das novidades, resumo objetivo e avisos no monitoramento recorrente.
+1. **Movimentações inteligentes**: leitura pontual da carteira em lote, classificação das novidades, resumo objetivo e avisos no monitoramento recorrente, sempre com uma opção própria para o advogado decidir se aquele processo usará IA.
 2. **Análise de litigância**: leitura de petições iniciais e documentos relacionados, indícios explicáveis, pontuação para priorização e revisão humana.
 
 A primeira etapa vem antes porque aproveita o Acompanhamento Especial já existente. Nenhuma etapa criará outra fonte de consultas processuais nem substituirá a Judit neste momento.
@@ -20,16 +20,25 @@ A primeira etapa vem antes porque aproveita o Acompanhamento Especial já existe
 
 ## Etapa 1 — Movimentações inteligentes
 
-### 1. Classificar e resumir cada novidade
+### 1. Escolha do advogado por processo
 
-- Classificar cada movimentação nova como **decisão, intimação, trânsito em julgado, baixa, prazo ou outra**.
+- Manter o interruptor atual de **Acompanhamento Especial** e acrescentar uma opção separada, **Resumo das movimentações com IA**, disponível somente quando o acompanhamento estiver ativo.
+- A opção ficará visível na ficha do processo e no cadastro em lote do acompanhamento, com explicação curta de que gera classificação e resumo das novidades.
+- Com a IA desligada, consultas, gravação das movimentações e avisos continuam exatamente como hoje, sem nenhuma chamada de IA.
+- Com a IA ligada, somente as movimentações novas daquele processo serão resumidas; eventos antigos não serão processados retroativamente sem uma ação expressa.
+- Registrar quem ativou ou desativou a opção e quando, sem alterar o indicador principal do Acompanhamento Especial.
+- No saneamento e nas rotinas automáticas, respeitar a escolha de cada processo; uma execução em lote não poderá ligar a IA silenciosamente.
+
+### 2. Classificar e resumir cada novidade
+
+- Classificar cada movimentação nova dos processos com IA habilitada como **decisão, intimação, trânsito em julgado, baixa, prazo ou outra**.
 - Usar primeiro códigos CNJ e regras de texto; chamar IA para o resumo e para casos ambíguos, sem deixar a IA inventar fatos, datas ou prazos.
 - Guardar no próprio evento: categoria, resumo, confiança, origem da classificação, modelo utilizado, data do processamento e eventual erro.
 - Mostrar na ficha do processo a categoria, o resumo e o texto original, permitindo conferir a fonte.
 - Se a IA falhar, a movimentação continuará gravada e o aviso original continuará funcionando; o resumo ficará pendente para nova tentativa.
 - Não criar tarefa ou prazo automaticamente a partir dessa classificação.
 
-### 2. Saneamento pontual da carteira
+### 3. Saneamento pontual da carteira
 
 - Acrescentar no Acompanhamento Especial a ação **Saneamento da carteira**.
 - Permitir escolher coordenação e processos, com pesquisa e seleção em lote limitada ao que o usuário pode acessar.
@@ -39,7 +48,7 @@ A primeira etapa vem antes porque aproveita o Acompanhamento Especial já existe
 - Evitar consultas duplicadas quando duas pessoas acionarem o mesmo processo ao mesmo tempo: a segunda execução aguarda a primeira, em vez de repetir a chamada em paralelo.
 - Reutilizar o histórico de execuções para guardar o tipo de rodada e seu resumo, sem criar outro agendamento.
 
-### 3. Rotina agendada e avisos
+### 4. Rotina agendada e avisos
 
 - Manter os horários, a economia de consultas e a regra de fins de semana já aprovados.
 - Incluir categoria e resumo no aviso consolidado já enviado por processo; não criar um e-mail adicional de IA.
@@ -47,9 +56,10 @@ A primeira etapa vem antes porque aproveita o Acompanhamento Especial já existe
 - No saneamento, mostrar o relatório da rodada na tela; as novidades seguem as regras atuais de aviso, sem uma segunda notificação pelo resumo.
 - A IA das rotinas automáticas usa sempre o Gemini do escritório. Uma análise manual pode usar a IA pessoal escolhida pelo usuário, seguindo a regra já aprovada.
 
-### 4. Validação da primeira etapa
+### 5. Validação da primeira etapa
 
 - Testar cada categoria, movimentações ambíguas, texto sem data e falha de IA sem perda do evento.
+- Confirmar que processo com a opção desligada não faz chamada de IA e continua recebendo o acompanhamento e os avisos atuais.
 - Reprocessar uma amostra de eventos já gravados, sem novas consultas pagas à Judit, e pedir revisão da equipe antes de ampliar.
 - Conferir que duas rodadas simultâneas não duplicam consultas e que os avisos não são repetidos.
 - Publicar somente depois dos testes da prévia; a equipe verá a mudança após a publicação.
@@ -102,7 +112,7 @@ Avaliar separadamente fornecedores ou fontes oficiais autorizadas para situaçã
 
 ## Detalhes técnicos
 
-- Adicionar campos de classificação e resumo a `acompanhamento_especial_eventos`; não alterar o histórico nem exigir nova consulta à Judit para isso.
+- Adicionar em `processos` a opção de IA do acompanhamento e seus campos de auditoria; adicionar campos de classificação e resumo a `acompanhamento_especial_eventos`. Não alterar o histórico nem exigir nova consulta à Judit para isso.
 - Reutilizar `execucoes_acompanhamento_especial.detalhes` para identificar o saneamento e seu resultado.
 - Criar `analises_litigiosidade` e `analises_litigiosidade_achados`, com RLS pela coordenação do processo, escrita controlada pelo servidor e índices por processo, coordenação, situação e pontuação.
 - Criar funções de servidor com JWT, validação de parâmetros e checagem de acesso ao processo; usar `geminiChatCompletionsFetch` para toda chamada de IA e o adaptador Gemini já existente.
