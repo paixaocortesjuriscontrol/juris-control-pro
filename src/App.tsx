@@ -13,6 +13,7 @@ import AuditoriaItens from "./pages/AuditoriaItens";
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
 import Processos from "./pages/Processos";
+import SaneamentoCarteira from "./pages/SaneamentoCarteira";
 import ProcessoDetalhes from "./pages/ProcessoDetalhes";
 // /processos/novo reutiliza a mesma tela de ProcessoDetalhes em modo criação
 import BuscarProcessos from "./pages/BuscarProcessos";
@@ -182,6 +183,7 @@ function App() {
               <Route path="/processos" element={<ProtectedRoute><Processos /></ProtectedRoute>} />
               <Route path="/clientes" element={<ProtectedRoute><Clientes /></ProtectedRoute>} />
               <Route path="/clientes/:id" element={<ProtectedRoute><ClienteDetalhes /></ProtectedRoute>} />
+              <Route path="/processos/saneamento" element={<ProtectedRoute><SaneamentoCarteira /></ProtectedRoute>} />
               <Route path="/processos/novo" element={<ProtectedRoute><ProcessoDetalhes /></ProtectedRoute>} />
               <Route path="/processos/:id" element={<ProtectedRoute><ProcessoDetalhes /></ProtectedRoute>} />
               <Route path="/prazos" element={<ProtectedRoute><Prazos /></ProtectedRoute>} />

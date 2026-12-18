@@ -8,6 +8,7 @@ import {
 } from "../_shared/juditRawCampos.ts";
 import { coordenacaoDoUsuario } from "../_shared/coordenacao-usuario.ts";
 import { resolverPartesEmail, escaparHtml } from "./partesEmail.ts";
+import { itemDoResultado } from "./saneamento.ts";
 import {
   classificarFalha,
   decidirConsulta,
@@ -126,7 +127,7 @@ async function sincronizarProcessoComJudit(
   payloadJudit: any,
   execucaoId: string | null,
 ) {
-  const resumo = { campos_preenchidos: 0, partes: 0, andamentos: 0, divergencias: 0 };
+  const resumo = { campos_preenchidos: 0, partes: 0, andamentos: 0, divergencias: 0, campos_divergentes: [] as string[] };
   const wrapper = { _judit_raw: { cache_lookup: payloadJudit?.response_data || payloadJudit, crawler: null } };
 
   // ── 1. Campos do formulário ───────────────────────────────────────────────
@@ -190,7 +191,10 @@ async function sincronizarProcessoComJudit(
       const { error: divErr } = await supabase
         .from("acompanhamento_especial_divergencias")
         .insert(divergencias);
-      if (!divErr) resumo.divergencias = divergencias.length;
+      if (!divErr) {
+        resumo.divergencias = divergencias.length;
+        resumo.campos_divergentes = divergencias.map((d) => String(d.campo));
+      }
       else console.warn("[acomp-especial] divergencias:", divErr.message);
     }
   }
@@ -549,6 +553,9 @@ serve(async (req) => {
   let background = false;
   // Saneamento da carteira: leitura pontual pedida por uma pessoa, em lotes pequenos.
   let saneamento = false;
+  // Registro do saneamento (cabeçalho) em que cada processo consultado é gravado.
+  let saneamentoId: string | null = null;
+  let pedidosSaneamento: string[] = [];
   // Resumo de movimentações já gravadas, por pedido expresso de quem está logado (sem consulta à Judit).
   let resumirEventosIds: string[] | null = null;
   let gravarResumo = false;
@@ -570,6 +577,7 @@ serve(async (req) => {
     if (body?.manual || body?.disparo === "manual" || invocadoPor) disparo = "manual";
     background = body?.background === true;
     saneamento = body?.saneamento === true;
+    saneamentoId = typeof body?.saneamento_id === "string" && /^[0-9a-f-]{36}$/i.test(body.saneamento_id) ? body.saneamento_id : null;
     resumirEventosIds = Array.isArray(body?.resumir_eventos) && body.resumir_eventos.length > 0
       ? body.resumir_eventos.map((x: any) => String(x)).slice(0, MAX_EVENTOS_POR_CHAMADA)
       : null;
@@ -633,6 +641,27 @@ serve(async (req) => {
     const permitidos = ((visiveis as any[]) ?? []).map((v) => String(v.id));
     if (permitidos.length === 0) {
       return new Response(JSON.stringify({ error: "Nenhum processo acessível foi informado." }), { status: 403, headers });
+    }
+    if (saneamentoId) {
+      // Só grava em saneamento que a pessoa enxerga e só nos processos que fazem parte dele.
+      const { data: cab } = await comoUsuario.from("saneamentos_carteira").select("id").eq("id", saneamentoId).maybeSingle();
+      if (!cab) {
+        return new Response(JSON.stringify({ error: "Saneamento não encontrado para o seu acesso." }), { status: 403, headers });
+      }
+      const { data: itens } = await supabase
+        .from("saneamentos_carteira_itens").select("processo_id")
+        .eq("saneamento_id", saneamentoId).in("processo_id", pedidos);
+      pedidosSaneamento = ((itens as any[]) ?? []).map((i) => String(i.processo_id));
+      const doSaneamento = new Set(pedidosSaneamento);
+      const dentro = permitidos.filter((id) => doSaneamento.has(id));
+      if (dentro.length === 0) {
+        return new Response(JSON.stringify({ error: "Os processos informados não fazem parte deste saneamento." }), { status: 403, headers });
+      }
+      permitidos.length = 0;
+      permitidos.push(...dentro);
+      await supabase.from("saneamentos_carteira")
+        .update({ status: "em_andamento", finalizado_em: null, updated_at: new Date().toISOString() } as any)
+        .eq("id", saneamentoId);
     }
     forcedProcessoId = null;
     forcedProcessoIds = permitidos;
@@ -1497,6 +1526,25 @@ serve(async (req) => {
     }
   } catch (e) {
     console.error("[acomp-especial] aviso de atrasados:", (e as Error).message);
+  }
+
+  // ── Saneamento: grava o resultado de cada processo no registro do saneamento ──
+  if (saneamento && saneamentoId) {
+    try {
+      const porId = new Map<string, any>(resultados.map((r: any) => [String(r?.processo_id), r]));
+      const agoraItem = new Date().toISOString();
+      for (const pid of pedidosSaneamento) {
+        const { error: itemErr } = await supabase
+          .from("saneamentos_carteira_itens")
+          .update({ ...itemDoResultado(porId.get(pid)), consultado_em: agoraItem, execucao_id: execId } as any)
+          .eq("saneamento_id", saneamentoId).eq("processo_id", pid);
+        if (itemErr) console.error("[acomp-especial] saneamento item:", itemErr.message);
+      }
+      const { error: recErr } = await supabase.rpc("recalcular_saneamento_carteira", { _id: saneamentoId });
+      if (recErr) console.error("[acomp-especial] saneamento totais:", recErr.message);
+    } catch (e) {
+      console.error("[acomp-especial] gravação do saneamento:", (e as Error).message);
+    }
   }
 
   // ── Finaliza log de execução ──

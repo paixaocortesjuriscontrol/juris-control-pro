@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ROTULO_CAMPO_PROCESSO } from "@/lib/saneamentoCarteira";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -23,34 +24,7 @@ type Divergencia = {
   resolvido_em: string | null;
 };
 
-const LABEL_CAMPO: Record<string, string> = {
-  tribunal: "Tribunal",
-  orgao_julgador: "Órgão julgador",
-  classe: "Classe",
-  natureza: "Natureza",
-  assunto: "Assunto",
-  materia: "Matéria",
-  comarca: "Comarca",
-  vara: "Vara/Câmara",
-  uf: "UF",
-  instancia: "Instância",
-  justica: "Justiça",
-  esfera: "Esfera",
-  area: "Área",
-  sistema: "Sistema",
-  data_distribuicao: "Data de distribuição",
-  data_citacao: "Data de citação",
-  data_recebimento: "Data de recebimento",
-  valor_causa: "Valor da causa",
-  polo_ativo: "Polo ativo",
-  polo_passivo: "Polo passivo",
-  reclamante: "Reclamante",
-  reclamados: "Reclamado(s)",
-  terceiro_envolvido: "Terceiro envolvido",
-  pedidos: "Pedidos",
-  fase: "Fase",
-  segredo_justica: "Segredo de justiça",
-};
+const LABEL_CAMPO = ROTULO_CAMPO_PROCESSO;
 
 export function AcompanhamentoEspecialDivergencias() {
   const qc = useQueryClient();

@@ -13142,6 +13142,172 @@ export type Database = {
         }
         Relationships: []
       }
+      saneamentos_carteira: {
+        Row: {
+          andamentos_registrados: number
+          campos_preenchidos: number
+          com_novidade: number
+          consultados: number
+          coordenacao_id: string
+          created_at: string
+          divergencias: number
+          falhas: number
+          finalizado_em: string | null
+          id: string
+          iniciado_em: string
+          iniciado_por: string | null
+          ja_em_consulta: number
+          movimentacoes_novas: number
+          movimentacoes_vistas: number
+          nao_consultados: number
+          partes_atualizadas: number
+          sem_dados: number
+          status: string
+          total_processos: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          andamentos_registrados?: number
+          campos_preenchidos?: number
+          com_novidade?: number
+          consultados?: number
+          coordenacao_id: string
+          created_at?: string
+          divergencias?: number
+          falhas?: number
+          finalizado_em?: string | null
+          id?: string
+          iniciado_em?: string
+          iniciado_por?: string | null
+          ja_em_consulta?: number
+          movimentacoes_novas?: number
+          movimentacoes_vistas?: number
+          nao_consultados?: number
+          partes_atualizadas?: number
+          sem_dados?: number
+          status?: string
+          total_processos?: number
+          updated_at?: string
+        }
+        Update: {
+          andamentos_registrados?: number
+          campos_preenchidos?: number
+          com_novidade?: number
+          consultados?: number
+          coordenacao_id?: string
+          created_at?: string
+          divergencias?: number
+          falhas?: number
+          finalizado_em?: string | null
+          id?: string
+          iniciado_em?: string
+          iniciado_por?: string | null
+          ja_em_consulta?: number
+          movimentacoes_novas?: number
+          movimentacoes_vistas?: number
+          nao_consultados?: number
+          partes_atualizadas?: number
+          sem_dados?: number
+          status?: string
+          total_processos?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "saneamentos_carteira_coordenacao_id_fkey"
+            columns: ["coordenacao_id"]
+            isOneToOne: false
+            referencedRelation: "coordenacoes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      saneamentos_carteira_itens: {
+        Row: {
+          andamentos_registrados: number
+          campos_divergentes: string[]
+          campos_preenchidos: number
+          categorias_ia: Json | null
+          consultado_em: string | null
+          created_at: string
+          divergencias: number
+          erro: string | null
+          execucao_id: string | null
+          id: string
+          motivo: string | null
+          movimentacoes_novas: number
+          movimentacoes_vistas: number
+          numero: string | null
+          partes: string | null
+          partes_atualizadas: number
+          processo_id: string | null
+          resumo_ia_pendente: boolean
+          saneamento_id: string
+          situacao: string
+        }
+        ComputedFields: never
+        Insert: {
+          andamentos_registrados?: number
+          campos_divergentes?: string[]
+          campos_preenchidos?: number
+          categorias_ia?: Json | null
+          consultado_em?: string | null
+          created_at?: string
+          divergencias?: number
+          erro?: string | null
+          execucao_id?: string | null
+          id?: string
+          motivo?: string | null
+          movimentacoes_novas?: number
+          movimentacoes_vistas?: number
+          numero?: string | null
+          partes?: string | null
+          partes_atualizadas?: number
+          processo_id?: string | null
+          resumo_ia_pendente?: boolean
+          saneamento_id: string
+          situacao?: string
+        }
+        Update: {
+          andamentos_registrados?: number
+          campos_divergentes?: string[]
+          campos_preenchidos?: number
+          categorias_ia?: Json | null
+          consultado_em?: string | null
+          created_at?: string
+          divergencias?: number
+          erro?: string | null
+          execucao_id?: string | null
+          id?: string
+          motivo?: string | null
+          movimentacoes_novas?: number
+          movimentacoes_vistas?: number
+          numero?: string | null
+          partes?: string | null
+          partes_atualizadas?: number
+          processo_id?: string | null
+          resumo_ia_pendente?: boolean
+          saneamento_id?: string
+          situacao?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "saneamentos_carteira_itens_processo_id_fkey"
+            columns: ["processo_id"]
+            isOneToOne: false
+            referencedRelation: "processos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "saneamentos_carteira_itens_saneamento_id_fkey"
+            columns: ["saneamento_id"]
+            isOneToOne: false
+            referencedRelation: "saneamentos_carteira"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       situacoes_envio_carga: {
         Row: {
           ativo: boolean
@@ -14827,6 +14993,7 @@ export type Database = {
         }[]
       }
       djen_strip_destinatarios: { Args: { p_text: string }; Returns: string }
+      encerrar_saneamento_carteira: { Args: { _id: string }; Returns: string }
       enfileirar_aviso_item: {
         Args: {
           _ator: string
@@ -15681,6 +15848,10 @@ export type Database = {
         Args: { _corte: string; _itens: Json; _migracao: string }
         Returns: Json
       }
+      iniciar_saneamento_carteira: {
+        Args: { _coordenacao_id: string; _processo_ids: string[] }
+        Returns: string
+      }
       is_admin_or_coordenador: { Args: { _user_id: string }; Returns: boolean }
       is_assistente_juridico_geral: {
         Args: { _user_id: string }
@@ -15909,6 +16080,10 @@ export type Database = {
       }
       rebuild_publicacoes_djen_unica_flags: {
         Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      recalcular_saneamento_carteira: {
+        Args: { _id: string }
         Returns: undefined
       }
       recuperar_complementos_projuris: {

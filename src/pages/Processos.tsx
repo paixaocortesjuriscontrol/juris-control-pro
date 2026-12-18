@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
-import { Search, Plus, Download, Scale, FolderOpen, X, CheckSquare, FileText, Pencil, RefreshCw, ArrowRightLeft, ChevronLeft, ChevronRight, ChevronDown, Filter, Activity, Users, Gavel, AlertCircle, Building2, Repeat, ClipboardList, Star, Lock, Briefcase, BookOpen } from "lucide-react";
+import { Search, Plus, Download, Scale, FolderOpen, X, CheckSquare, FileText, Pencil, RefreshCw, ArrowRightLeft, ChevronLeft, ChevronRight, ChevronDown, Filter, Activity, Users, Gavel, AlertCircle, Building2, Repeat, ClipboardList, Star, Lock, Briefcase, BookOpen, ListChecks } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { MainLayout } from "@/components/layout/MainLayout";
 import { Button } from "@/components/ui/button";
@@ -820,6 +820,14 @@ const Processos = () => {
             <div className="ml-auto flex flex-wrap gap-2 items-center">
               {!isSelectionMode ? (
                 <>
+                  <Button
+                    variant="outline"
+                    className="h-9"
+                    onClick={() => navigate(coordenacaoFilter !== "all" ? `/processos/saneamento?coord=${coordenacaoFilter}` : "/processos/saneamento")}
+                  >
+                    <ListChecks className="w-4 h-4 mr-2" />
+                    <span className="hidden sm:inline">Saneamento da carteira</span>
+                  </Button>
                   <Button
                     variant="outline"
                     className="h-9"

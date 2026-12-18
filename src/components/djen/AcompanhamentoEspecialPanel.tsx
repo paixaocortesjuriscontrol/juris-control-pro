@@ -11,11 +11,11 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Calendar } from "@/components/ui/calendar";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { CalendarIcon, PlayCircle, Loader2, CheckCircle2, XCircle, Clock, Info, RefreshCw, Server } from "lucide-react";
+import { CalendarIcon, PlayCircle, Loader2, CheckCircle2, XCircle, Clock, Info, RefreshCw, Server, ListChecks } from "lucide-react";
+import { Link } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { AcompanhamentoEspecialDivergencias } from "./AcompanhamentoEspecialDivergencias";
-import { SaneamentoCarteiraAcompanhamento } from "./SaneamentoCarteiraAcompanhamento";
 
 type Execucao = {
   id: string;
@@ -151,9 +151,11 @@ export function AcompanhamentoEspecialPanel() {
         <CardContent className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3">
             <p className="text-sm text-muted-foreground">
-              Leitura pontual: escolha processos da carteira e consulte agora, com relatório do que mudou.
+              Leitura pontual: o Saneamento da carteira agora fica em Processos e Casos, com histórico e relatório gravados por coordenação.
             </p>
-            <SaneamentoCarteiraAcompanhamento />
+            <Button asChild size="sm" variant="outline">
+              <Link to="/processos/saneamento"><ListChecks className="mr-2 h-4 w-4" /> Abrir Saneamento da carteira</Link>
+            </Button>
           </div>
           <div className="rounded-lg bg-muted/40 border p-3 text-sm">
             <div className="flex items-center gap-2 font-medium mb-1">

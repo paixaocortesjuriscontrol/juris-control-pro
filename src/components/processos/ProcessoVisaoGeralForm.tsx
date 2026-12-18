@@ -43,6 +43,7 @@ import { NovaTarefaDialog } from "@/components/delegacao/NovaTarefaDialog";
 import { SelecionarResponsaveisProcesso } from "./SelecionarResponsaveisProcesso";
 import { MonitoramentoToggle } from "./MonitoramentoToggle";
 import { AcompanhamentoEspecialToggle } from "./AcompanhamentoEspecialToggle";
+import { UltimoSaneamentoProcesso } from "./saneamento/UltimoSaneamentoProcesso";
 import { MonitoramentoDjenTermosProcesso } from "./MonitoramentoDjenTermosProcesso";
 import { AVISO_CUSTO_SUPERIORES } from "@/lib/juditCusto";
 import { motivoFalhaFuncao } from "@/lib/motivoFalhaFuncao";
@@ -2329,6 +2330,7 @@ export const ProcessoVisaoGeralForm = forwardRef<ProcessoVisaoGeralFormHandle, P
               coordenacaoId={form.coordenacao_id || processo.coordenacao_id || null}
               onLocalChange={(patch) => Object.assign(acompNovoRef.current, patch)}
             />
+            {processo?.id && <UltimoSaneamentoProcesso processoId={processo.id} />}
           </div>
           {processo?.id && (
             <div className="w-full border-t pt-3">
