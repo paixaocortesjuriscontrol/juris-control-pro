@@ -38,7 +38,7 @@ A primeira etapa vem antes porque aproveita o Acompanhamento Especial já existe
 - Se a IA falhar, a movimentação continuará gravada e o aviso original continuará funcionando; o resumo ficará pendente para nova tentativa.
 - Não criar tarefa ou prazo automaticamente a partir dessa classificação.
 
-### 2. Saneamento pontual da carteira
+### 3. Saneamento pontual da carteira
 
 - Acrescentar no Acompanhamento Especial a ação **Saneamento da carteira**.
 - Permitir escolher coordenação e processos, com pesquisa e seleção em lote limitada ao que o usuário pode acessar.
@@ -48,7 +48,7 @@ A primeira etapa vem antes porque aproveita o Acompanhamento Especial já existe
 - Evitar consultas duplicadas quando duas pessoas acionarem o mesmo processo ao mesmo tempo: a segunda execução aguarda a primeira, em vez de repetir a chamada em paralelo.
 - Reutilizar o histórico de execuções para guardar o tipo de rodada e seu resumo, sem criar outro agendamento.
 
-### 3. Rotina agendada e avisos
+### 4. Rotina agendada e avisos
 
 - Manter os horários, a economia de consultas e a regra de fins de semana já aprovados.
 - Incluir categoria e resumo no aviso consolidado já enviado por processo; não criar um e-mail adicional de IA.
@@ -56,9 +56,10 @@ A primeira etapa vem antes porque aproveita o Acompanhamento Especial já existe
 - No saneamento, mostrar o relatório da rodada na tela; as novidades seguem as regras atuais de aviso, sem uma segunda notificação pelo resumo.
 - A IA das rotinas automáticas usa sempre o Gemini do escritório. Uma análise manual pode usar a IA pessoal escolhida pelo usuário, seguindo a regra já aprovada.
 
-### 4. Validação da primeira etapa
+### 5. Validação da primeira etapa
 
 - Testar cada categoria, movimentações ambíguas, texto sem data e falha de IA sem perda do evento.
+- Confirmar que processo com a opção desligada não faz chamada de IA e continua recebendo o acompanhamento e os avisos atuais.
 - Reprocessar uma amostra de eventos já gravados, sem novas consultas pagas à Judit, e pedir revisão da equipe antes de ampliar.
 - Conferir que duas rodadas simultâneas não duplicam consultas e que os avisos não são repetidos.
 - Publicar somente depois dos testes da prévia; a equipe verá a mudança após a publicação.
@@ -111,7 +112,7 @@ Avaliar separadamente fornecedores ou fontes oficiais autorizadas para situaçã
 
 ## Detalhes técnicos
 
-- Adicionar campos de classificação e resumo a `acompanhamento_especial_eventos`; não alterar o histórico nem exigir nova consulta à Judit para isso.
+- Adicionar em `processos` a opção de IA do acompanhamento e seus campos de auditoria; adicionar campos de classificação e resumo a `acompanhamento_especial_eventos`. Não alterar o histórico nem exigir nova consulta à Judit para isso.
 - Reutilizar `execucoes_acompanhamento_especial.detalhes` para identificar o saneamento e seu resultado.
 - Criar `analises_litigiosidade` e `analises_litigiosidade_achados`, com RLS pela coordenação do processo, escrita controlada pelo servidor e índices por processo, coordenação, situação e pontuação.
 - Criar funções de servidor com JWT, validação de parâmetros e checagem de acesso ao processo; usar `geminiChatCompletionsFetch` para toda chamada de IA e o adaptador Gemini já existente.
