@@ -143,7 +143,8 @@ export default function SaneamentoCarteira() {
         const { error } = await supabase.functions.invoke("judit-acompanhamento-especial", {
           body: { saneamento: true, manual: true, saneamento_id: id, processo_ids: lote },
         });
-        if (error) throw new Error(await motivoFalhaFuncao(error, "O servidor não concluiu a consulta."));
+        // 409: outra pessoa já consultou este lote neste saneamento; segue para o próximo sem repetir.
+        if (error && (error as any)?.context?.status !== 409) throw new Error(await motivoFalhaFuncao(error, "O servidor não concluiu a consulta."));
         feitos += lote.length;
         setRodando({ id, total: ids.length, feitos });
         await atualizar(id);

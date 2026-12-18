@@ -27,7 +27,8 @@ Deno.test("sem dados, falha, já em consulta e não consultado ficam separados",
   assertEquals(itemDoResultado({ erro: "x", falha: "passageira" }).situacao, "falha");
   assertEquals(itemDoResultado({ skipped: "consulta-em-andamento" }).situacao, "ja_em_consulta");
   assertEquals(itemDoResultado({ skipped: "adiado-tempo" }).situacao, "nao_consultado");
-  assertEquals(itemDoResultado({ skipped: "sem-cnj" }).motivo, "sem-cnj");
+  assertEquals(itemDoResultado({ skipped: "sem-cnj" }).situacao, "falha");
+  assertEquals(itemDoResultado({ skipped: "sem-cnj" }).erro, "Processo sem número cadastrado");
 });
 
 Deno.test("processo pedido e não devolvido é falha, nunca sucesso", () => {

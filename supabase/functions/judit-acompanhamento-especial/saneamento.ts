@@ -32,6 +32,8 @@ export function itemDoResultado(r: any): ItemSaneamentoGravado {
     campos_preenchidos: 0, divergencias: 0, campos_divergentes: [], categorias_ia: null, resumo_ia_pendente: false,
   };
   if (!r) return { ...base, erro: "Processo fora do Acompanhamento Especial ou sem acesso" };
+  // Sem número não há o que consultar: é falha definitiva, não pendência para "Continuar".
+  if (r.skipped === "sem-cnj") return { ...base, motivo: "sem-cnj", erro: "Processo sem número cadastrado" };
   if (r.skipped) {
     // Só "consulta-em-andamento" foi consultado por outra pessoa; os demais não foram consultados.
     return {

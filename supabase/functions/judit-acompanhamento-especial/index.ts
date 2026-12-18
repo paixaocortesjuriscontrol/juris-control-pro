@@ -649,14 +649,22 @@ serve(async (req) => {
         return new Response(JSON.stringify({ error: "Saneamento não encontrado para o seu acesso." }), { status: 403, headers });
       }
       const { data: itens } = await supabase
-        .from("saneamentos_carteira_itens").select("processo_id")
+        .from("saneamentos_carteira_itens").select("processo_id, situacao")
         .eq("saneamento_id", saneamentoId).in("processo_id", pedidos);
-      pedidosSaneamento = ((itens as any[]) ?? []).map((i) => String(i.processo_id));
-      const doSaneamento = new Set(pedidosSaneamento);
-      const dentro = permitidos.filter((id) => doSaneamento.has(id));
-      if (dentro.length === 0) {
+      const doSaneamento = new Set(((itens as any[]) ?? []).map((i) => String(i.processo_id)));
+      // Só entra o que ainda não foi consultado: processo já consultado neste saneamento nunca é pago de novo.
+      const aConsultar = new Set(
+        ((itens as any[]) ?? []).filter((i) => i.situacao === "nao_consultado").map((i) => String(i.processo_id)),
+      );
+      if (!permitidos.some((id) => doSaneamento.has(id))) {
         return new Response(JSON.stringify({ error: "Os processos informados não fazem parte deste saneamento." }), { status: 403, headers });
       }
+      const dentro = permitidos.filter((id) => aConsultar.has(id));
+      if (dentro.length === 0) {
+        return new Response(JSON.stringify({ error: "Estes processos já foram consultados neste saneamento." }), { status: 409, headers });
+      }
+      // Só os processos que a pessoa enxerga são gravados; os demais ficam como estavam.
+      pedidosSaneamento = dentro;
       permitidos.length = 0;
       permitidos.push(...dentro);
       await supabase.from("saneamentos_carteira")
@@ -1534,10 +1542,16 @@ serve(async (req) => {
       const porId = new Map<string, any>(resultados.map((r: any) => [String(r?.processo_id), r]));
       const agoraItem = new Date().toISOString();
       for (const pid of pedidosSaneamento) {
-        const { error: itemErr } = await supabase
+        const item = itemDoResultado(porId.get(pid));
+        // Quem não foi consultado continua pendente (sem data); só resultado de consulta fecha o item.
+        const naoFechou = item.situacao === "nao_consultado";
+        let gravacao = supabase
           .from("saneamentos_carteira_itens")
-          .update({ ...itemDoResultado(porId.get(pid)), consultado_em: agoraItem, execucao_id: execId } as any)
+          .update({ ...item, execucao_id: execId, ...(naoFechou ? {} : { consultado_em: agoraItem }) } as any)
           .eq("saneamento_id", saneamentoId).eq("processo_id", pid);
+        // "Já em consulta"/"não consultado" nunca apagam um resultado gravado por outra pessoa no mesmo instante.
+        if (naoFechou || item.situacao === "ja_em_consulta") gravacao = gravacao.eq("situacao", "nao_consultado");
+        const { error: itemErr } = await gravacao;
         if (itemErr) console.error("[acomp-especial] saneamento item:", itemErr.message);
       }
       const { error: recErr } = await supabase.rpc("recalcular_saneamento_carteira", { _id: saneamentoId });
