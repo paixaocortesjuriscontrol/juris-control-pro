@@ -4,7 +4,7 @@
 
 Implantar os dois recursos em etapas:
 
-1. **Movimentações inteligentes**: leitura pontual da carteira em lote, classificação das novidades, resumo objetivo e avisos no monitoramento recorrente.
+1. **Movimentações inteligentes**: leitura pontual da carteira em lote, classificação das novidades, resumo objetivo e avisos no monitoramento recorrente, sempre com uma opção própria para o advogado decidir se aquele processo usará IA.
 2. **Análise de litigância**: leitura de petições iniciais e documentos relacionados, indícios explicáveis, pontuação para priorização e revisão humana.
 
 A primeira etapa vem antes porque aproveita o Acompanhamento Especial já existente. Nenhuma etapa criará outra fonte de consultas processuais nem substituirá a Judit neste momento.
