@@ -243,6 +243,20 @@ export function SaneamentoCarteiraAcompanhamento() {
                         </div>
                       ))}
                     </dl>
+                    {relatorio.consultados > 0 && (
+                      <p className="text-xs text-muted-foreground">
+                        A Judit mostrou {relatorio.movimentacoesVistas} movimentação(ões) nos {relatorio.consultados} processo(s) consultado(s)
+                        {relatorio.novidades === 0 ? ", e nenhuma delas era nova" : `, das quais ${relatorio.novidades} nova(s)`}.
+                        {relatorio.partesAtualizadas > 0 && ` ${relatorio.partesAtualizadas} parte(s) atualizadas na aba Partes.`}
+                        {relatorio.andamentosSincronizados > 0 && ` ${relatorio.andamentosSincronizados} andamento(s) registrados na aba Andamentos.`}
+                        {relatorio.camposPreenchidos > 0 && ` ${relatorio.camposPreenchidos} campo(s) vazio(s) do cadastro foram preenchidos.`}
+                      </p>
+                    )}
+                    {relatorio.divergencias > 0 && (
+                      <p className="text-xs text-amber-700 dark:text-amber-400">
+                        {relatorio.divergencias} campo(s) do cadastro divergem do que a Judit encontrou. Confira em “Divergências Judit × formulário” nesta tela — o valor digitado pelo advogado é preservado.
+                      </p>
+                    )}
                     {Object.keys(relatorio.categorias).length > 0 && (
                       <div className="flex flex-wrap gap-2">
                         {Object.entries(relatorio.categorias).map(([k, v]) => (

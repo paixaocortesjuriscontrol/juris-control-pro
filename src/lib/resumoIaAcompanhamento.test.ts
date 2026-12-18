@@ -31,7 +31,21 @@ test("relatório do saneamento separa consultados, sem dados, falhas e aproveita
   assert.deepEqual(rel, {
     consultados: 3, comNovidade: 2, novidades: 3, semDados: 1, falhas: 1, aproveitados: 1, naoConsultados: 2,
     categorias: { decisao: 2, prazo: 1 }, resumosPendentes: 1,
+    movimentacoesVistas: 0, divergencias: 0, partesAtualizadas: 0, andamentosSincronizados: 0, camposPreenchidos: 0,
   });
+});
+
+test("relatório do saneamento mostra o que a Judit mostrou, mesmo quando nada é novidade", () => {
+  const rel = montarRelatorioSaneamento([
+    { novos: 0, total_steps: 245, sync: { partes: 7, andamentos: 0, divergencias: 8, campos_preenchidos: 0 } },
+  ]);
+  assert.equal(rel.consultados, 1);
+  assert.equal(rel.comNovidade, 0);
+  assert.equal(rel.movimentacoesVistas, 245);
+  assert.equal(rel.divergencias, 8);
+  assert.equal(rel.partesAtualizadas, 7);
+  assert.equal(rel.andamentosSincronizados, 0);
+  assert.equal(rel.camposPreenchidos, 0);
 });
 
 test("lotes do saneamento têm no máximo 4 processos", () => {

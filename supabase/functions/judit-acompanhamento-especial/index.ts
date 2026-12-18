@@ -1516,6 +1516,9 @@ serve(async (req) => {
     saida.resultados = resultados.map((r: any) => ({
       processo_id: r?.processo_id, numero: r?.numero ?? null, novos: r?.novos ?? null,
       skipped: r?.skipped ?? null, erro: r?.erro ?? null, falha: r?.falha ?? null, ia: r?.ia ?? null,
+      // O que a Judit devolveu de fato: quantos andamentos o processo tem e o que
+      // a sincronização fez no cadastro. Sem isso a tela só mostra zeros.
+      total_steps: r?.total_steps ?? null, sync: r?.sync ?? null,
     }));
     await supabase
       .from("execucoes_acompanhamento_especial")

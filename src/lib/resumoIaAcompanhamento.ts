@@ -38,6 +38,15 @@ export type ResultadoSaneamento = {
   erro?: string | null;
   falha?: string | null;
   ia?: { categorias?: Record<string, number>; erro?: string | null } | null;
+  /** Andamentos que a Judit devolveu para este processo (novos ou já conhecidos). */
+  total_steps?: number | null;
+  /** Efeito da sincronização no cadastro: partes, andamentos, campos e divergências. */
+  sync?: {
+    campos_preenchidos?: number | null;
+    partes?: number | null;
+    andamentos?: number | null;
+    divergencias?: number | null;
+  } | null;
 };
 
 export type RelatorioSaneamento = {
@@ -50,6 +59,13 @@ export type RelatorioSaneamento = {
   naoConsultados: number;
   categorias: Record<string, number>;
   resumosPendentes: number;
+  /** Total de andamentos que a Judit mostrou, novos ou já conhecidos. */
+  movimentacoesVistas: number;
+  /** Campos do cadastro que divergem do que a Judit encontrou. */
+  divergencias: number;
+  partesAtualizadas: number;
+  andamentosSincronizados: number;
+  camposPreenchidos: number;
 };
 
 /** Soma o que cada lote devolveu no relatório final da rodada. */
@@ -57,6 +73,7 @@ export function montarRelatorioSaneamento(resultados: ResultadoSaneamento[]): Re
   const rel: RelatorioSaneamento = {
     consultados: 0, comNovidade: 0, novidades: 0, semDados: 0, falhas: 0, aproveitados: 0, naoConsultados: 0,
     categorias: {}, resumosPendentes: 0,
+    movimentacoesVistas: 0, divergencias: 0, partesAtualizadas: 0, andamentosSincronizados: 0, camposPreenchidos: 0,
   };
   for (const r of resultados) {
     if (r.skipped) {
@@ -69,6 +86,12 @@ export function montarRelatorioSaneamento(resultados: ResultadoSaneamento[]): Re
       continue;
     }
     rel.consultados++;
+    // A Judit respondeu: conta o que ela mostrou, mesmo quando nada era novidade.
+    rel.movimentacoesVistas += Number(r.total_steps ?? 0);
+    rel.divergencias += Number(r.sync?.divergencias ?? 0);
+    rel.partesAtualizadas += Number(r.sync?.partes ?? 0);
+    rel.andamentosSincronizados += Number(r.sync?.andamentos ?? 0);
+    rel.camposPreenchidos += Number(r.sync?.campos_preenchidos ?? 0);
     const n = Number(r.novos ?? 0);
     if (n > 0) { rel.comNovidade++; rel.novidades += n; }
     for (const [k, v] of Object.entries(r.ia?.categorias ?? {})) {
