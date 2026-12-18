@@ -15,6 +15,7 @@ import { CalendarIcon, PlayCircle, Loader2, CheckCircle2, XCircle, Clock, Info, 
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { AcompanhamentoEspecialDivergencias } from "./AcompanhamentoEspecialDivergencias";
+import { SaneamentoCarteiraAcompanhamento } from "./SaneamentoCarteiraAcompanhamento";
 
 type Execucao = {
   id: string;
@@ -148,6 +149,12 @@ export function AcompanhamentoEspecialPanel() {
           </div>
         </CardHeader>
         <CardContent className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3">
+            <p className="text-sm text-muted-foreground">
+              Leitura pontual: escolha processos da carteira e consulte agora, com relatório do que mudou.
+            </p>
+            <SaneamentoCarteiraAcompanhamento />
+          </div>
           <div className="rounded-lg bg-muted/40 border p-3 text-sm">
             <div className="flex items-center gap-2 font-medium mb-1">
               <Info className="h-4 w-4 text-blue-600" />

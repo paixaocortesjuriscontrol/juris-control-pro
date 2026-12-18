@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -11,6 +12,7 @@ import {
 } from "@/components/ui/alert-dialog";
 
 import { acompanhamentoEspacado } from "@/lib/ritmoAcompanhamento";
+import { opcaoProcessoTravada } from "@/lib/resumoIaAcompanhamento";
 
 interface Props {
   processoId: string | null | undefined;
@@ -24,6 +26,10 @@ interface Props {
   /** Última movimentação conhecida e data da marcação: definem o ritmo da verificação. */
   ultimaMovimentacao?: string | null;
   marcadoEm?: string | null;
+  /** Resumo das movimentações com IA neste processo (vale quando a coordenação deixa a escolha em cada processo). */
+  resumoIa?: boolean;
+  /** Coordenação do processo: define se a IA vale para todos ou é escolhida aqui. */
+  coordenacaoId?: string | null;
 }
 
 export function AcompanhamentoEspecialToggle({
@@ -34,6 +40,8 @@ export function AcompanhamentoEspecialToggle({
   tribunaisSuperiores = false,
   ultimaMovimentacao,
   marcadoEm,
+  resumoIa = false,
+  coordenacaoId,
   onLocalChange,
 }: Props) {
   const { toast } = useToast();
@@ -42,12 +50,25 @@ export function AcompanhamentoEspecialToggle({
   const [anexos, setAnexos] = useState<boolean>(comAnexos);
   const [superiores, setSuperiores] = useState<boolean>(tribunaisSuperiores);
   const [confirmarSuperiores, setConfirmarSuperiores] = useState(false);
+  const [ia, setIa] = useState<boolean>(resumoIa);
+  const { data: modoIa } = useQuery({
+    queryKey: ["coord-acompanhamento-ia-modo", coordenacaoId],
+    enabled: !!coordenacaoId,
+    queryFn: async () => {
+      const { data, error } = await (supabase as any)
+        .from("coordenacoes").select("acompanhamento_ia_modo").eq("id", coordenacaoId).maybeSingle();
+      if (error) throw error;
+      return (data?.acompanhamento_ia_modo ?? "por_processo") as string;
+    },
+  });
+  const iaTravada = opcaoProcessoTravada(modoIa);
   const [saving, setSaving] = useState(false);
   const lastSavedRef = useRef({
     ativo: acompanhamentoEspecial,
     freq: frequenciaDiaria || 1,
     anexos: comAnexos,
     superiores: tribunaisSuperiores,
+    ia: resumoIa,
   });
 
   useEffect(() => {
@@ -72,7 +93,11 @@ export function AcompanhamentoEspecialToggle({
       setSuperiores(tribunaisSuperiores);
       lastSavedRef.current.superiores = tribunaisSuperiores;
     }
-  }, [acompanhamentoEspecial, frequenciaDiaria, comAnexos, tribunaisSuperiores]);
+    if (resumoIa !== lastSavedRef.current.ia) {
+      setIa(resumoIa);
+      lastSavedRef.current.ia = resumoIa;
+    }
+  }, [acompanhamentoEspecial, frequenciaDiaria, comAnexos, tribunaisSuperiores, resumoIa]);
 
   const save = async (patch: Record<string, unknown>) => {
     if (!processoId) {
@@ -142,6 +167,14 @@ export function AcompanhamentoEspecialToggle({
     else setSuperiores(!checked);
   };
 
+  const handleIa = async (checked: boolean) => {
+    if (iaTravada) return;
+    setIa(checked);
+    const ok = await save({ acompanhamento_ia: checked });
+    if (ok) lastSavedRef.current.ia = checked;
+    else setIa(!checked);
+  };
+
   // Ligar custa mais em cada verificação: pede confirmação. Desligar é direto.
   const handleSuperiores = (checked: boolean) => {
     if (checked) setConfirmarSuperiores(true);
@@ -183,6 +216,16 @@ export function AcompanhamentoEspecialToggle({
               disabled={saving}
               aria-label="Verificar também nos tribunais superiores"
             />
+          </div>
+          <div className="flex items-center gap-1">
+            <span>Resumo das movimentações com IA</span>
+            <Switch
+              checked={iaTravada || ia}
+              onCheckedChange={handleIa}
+              disabled={saving || iaTravada}
+              aria-label="Resumo das movimentações com IA"
+            />
+            {iaTravada && <span className="text-[11px] italic">definido pela coordenação</span>}
           </div>
           <span className="italic text-[11px]">
             Execução em horário fixo BRT: 1x=10h, 2x=10h/18h, 3x=10h/14h/18h. Cada checagem consome créditos Judit.

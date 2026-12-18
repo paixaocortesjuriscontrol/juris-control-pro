@@ -4,6 +4,7 @@ import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { Sparkles, Paperclip } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { rotuloCategoria } from "@/lib/resumoIaAcompanhamento";
 
 interface Props {
   processoId?: string;
@@ -19,7 +20,7 @@ export function AcompanhamentoEspecialEventos({ processoId, limit = 20, showProc
     queryFn: async () => {
       let q = supabase
         .from("acompanhamento_especial_eventos")
-        .select("id, step_date, conteudo, instancia, tribunal, anexos_count, processo_id, criado_em, retroativo, lido_em, processo:processos(numero, polo_ativo)")
+        .select("id, step_date, conteudo, instancia, tribunal, anexos_count, processo_id, criado_em, retroativo, lido_em, ia_categoria, ia_resumo, ia_pendente, processo:processos(numero, polo_ativo)")
         // Novidades = apenas movimentações realmente novas (não retroativas e ainda não lidas)
         .or("retroativo.is.null,retroativo.eq.false")
         .is("lido_em", null)
@@ -70,7 +71,25 @@ export function AcompanhamentoEspecialEventos({ processoId, limit = 20, showProc
               <span className="font-mono">{ev.processo.numero}</span>
             )}
           </div>
-          <p className="text-sm mt-1 whitespace-pre-wrap">{ev.conteudo}</p>
+          {ev.ia_resumo ? (
+            <>
+              <div className="mt-1 flex items-start gap-2">
+                {rotuloCategoria(ev.ia_categoria) && (
+                  <Badge className="h-5 shrink-0 text-[10px]">{rotuloCategoria(ev.ia_categoria)}</Badge>
+                )}
+                <p className="text-sm font-medium">{ev.ia_resumo}</p>
+              </div>
+              <p className="mt-1 text-[11px] uppercase tracking-wide text-muted-foreground">Texto original · resumo feito por IA, confira</p>
+              <p className="text-sm whitespace-pre-wrap text-muted-foreground">{ev.conteudo}</p>
+            </>
+          ) : (
+            <>
+              <p className="text-sm mt-1 whitespace-pre-wrap">{ev.conteudo}</p>
+              {ev.ia_pendente && (
+                <p className="mt-1 text-[11px] italic text-muted-foreground">Resumo com IA pendente: será refeito na próxima verificação.</p>
+              )}
+            </>
+          )}
         </div>
       ))}
     </div>

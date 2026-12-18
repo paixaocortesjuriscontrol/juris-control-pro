@@ -1,5 +1,13 @@
 # Roadmap
 
+## Recursos equivalentes ao Argos e ao Dutch (18/12/2026)
+- [x] Etapa 1: resumo das movimentações com IA por coordenação (Todos os processos / Escolha em cada processo) e por processo, regra garantida no banco
+- [x] Etapa 1: classificação por regras + resumo por IA gravados no evento, exibidos na ficha e no aviso consolidado; falha da IA deixa o resumo pendente (13 testes)
+- [x] Etapa 1: Saneamento da carteira em painel lateral, com confirmação de custo, lotes de 4 e relatório da rodada
+- [ ] Etapa 1: conferir o primeiro resumo real (IA de verdade) e as telas com login; não foi possível testar daqui. Aguarda a publicação da 10.5.63 e uma coordenação ligar a opção.
+- [ ] Etapa 1: revisão de uma amostra de resumos pela equipe antes de ampliar o uso. Aguarda a equipe.
+- [ ] Etapa 2: análise de litigância em petições (tela central, verificações de CPF, procuração, endereço, advogado recorrente, instruções ocultas, pontuação e revisão). Próxima etapa do plano aprovado.
+
 ## Economia de consultas no Acompanhamento Especial (17/12/2026)
 - [x] Regra: diária por 5 dias úteis após movimentação ou marcação; depois a cada 2 dias úteis (18 testes da fila)
 - [x] Aviso de atrasados passa de 2 para 4 dias úteis; rodada registra quantos parados foram pulados

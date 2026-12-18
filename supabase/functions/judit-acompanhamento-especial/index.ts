@@ -16,6 +16,57 @@ import {
   limiteDiasUteis,
   tentativasAposConsulta,
 } from "./fila.ts";
+import { geminiChatCompletionsFetch, mensagemErroIa } from "../_shared/gemini-openai-compat.ts";
+import {
+  iaValeNoProcesso,
+  interpretarResposta,
+  montarMensagemUsuario,
+  prefixoAviso,
+  MAX_EVENTOS_POR_CHAMADA,
+  PROMPT_SISTEMA,
+  type EventoParaResumo,
+  type ResumoEvento,
+} from "./resumoIa.ts";
+
+const IA_TEMPO_LIMITE_MS = 25_000;
+
+/**
+ * Pede à IA o resumo das movimentações novas. Nunca lança: em falha devolve
+ * `erro` e o chamador deixa os eventos pendentes, sem afetar gravação e avisos.
+ */
+async function resumirEventos(
+  eventos: EventoParaResumo[],
+  authHeader: string | null,
+): Promise<{ resumos: ResumoEvento[]; modelo: string | null; erro: string | null }> {
+  try {
+    const chamada = geminiChatCompletionsFetch({
+      _ai_usage: { edgeFunction: "judit-acompanhamento-especial", authHeader, origem: "acompanhamento-especial-resumo" },
+      messages: [
+        { role: "system", content: PROMPT_SISTEMA },
+        { role: "user", content: montarMensagemUsuario(eventos) },
+      ],
+      max_tokens: 4000,
+      temperature: 0.1,
+      response_format: { type: "json_object" },
+    });
+    const resp = await Promise.race([
+      chamada,
+      new Promise<null>((r) => setTimeout(() => r(null), IA_TEMPO_LIMITE_MS)),
+    ]);
+    if (!resp) return { resumos: [], modelo: null, erro: "A IA não respondeu a tempo." };
+    if (!resp.ok) return { resumos: [], modelo: null, erro: await mensagemErroIa(resp) };
+    const dados = await resp.json();
+    const texto = dados?.choices?.[0]?.message?.content ?? "";
+    const resumos = interpretarResposta(texto, eventos);
+    return {
+      resumos,
+      modelo: typeof dados?.model === "string" ? dados.model : "gemini-flash-latest",
+      erro: resumos.length === 0 ? "A IA devolveu uma resposta sem resumos válidos." : null,
+    };
+  } catch (e) {
+    return { resumos: [], modelo: null, erro: (e as Error)?.message ?? String(e) };
+  }
+}
 
 const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
 const EMAIL_FROM = Deno.env.get("EMAIL_FROM") ?? "JurisControl <alertas@juriscontrol.adv.br>";
@@ -495,6 +546,11 @@ serve(async (req) => {
   let invocadoPor: string | null = null;
   let disparo = "automatico";
   let background = false;
+  // Saneamento da carteira: leitura pontual pedida por uma pessoa, em lotes pequenos.
+  let saneamento = false;
+  // Resumo de movimentações já gravadas, por pedido expresso de quem está logado (sem consulta à Judit).
+  let resumirEventosIds: string[] | null = null;
+  let gravarResumo = false;
   try {
     const body = req.method === "POST" ? await req.json().catch(() => ({})) : {};
     forcedProcessoId = body?.processo_id ?? null;
@@ -512,9 +568,80 @@ serve(async (req) => {
     invocadoPor = body?.invocado_por ?? null;
     if (body?.manual || body?.disparo === "manual" || invocadoPor) disparo = "manual";
     background = body?.background === true;
+    saneamento = body?.saneamento === true;
+    resumirEventosIds = Array.isArray(body?.resumir_eventos) && body.resumir_eventos.length > 0
+      ? body.resumir_eventos.map((x: any) => String(x)).slice(0, MAX_EVENTOS_POR_CHAMADA)
+      : null;
+    gravarResumo = body?.gravar === true;
   } catch (_) {
     /* ignore */
   }
+
+  if (resumirEventosIds) {
+    const authz = req.headers.get("authorization") ?? "";
+    const comoUsuario = createClient(supabaseUrl, Deno.env.get("SUPABASE_ANON_KEY") ?? "", {
+      global: { headers: { Authorization: authz } },
+      auth: { persistSession: false },
+    });
+    const { data: quem } = await comoUsuario.auth.getUser();
+    if (!quem?.user) {
+      return new Response(JSON.stringify({ error: "Entre no sistema para pedir o resumo." }), { status: 401, headers });
+    }
+    // Leitura com o acesso da própria pessoa: só entram movimentações que ela enxerga.
+    const { data: evs } = await comoUsuario
+      .from("acompanhamento_especial_eventos")
+      .select("id, step_date, conteudo")
+      .in("id", resumirEventosIds);
+    const lista: EventoParaResumo[] = ((evs as any[]) ?? []).map((e) => ({
+      id: e.id, data: e.step_date, conteudo: String(e.conteudo ?? ""),
+    }));
+    if (lista.length === 0) {
+      return new Response(JSON.stringify({ error: "Nenhuma movimentação acessível foi informada." }), { status: 403, headers });
+    }
+    const r = await resumirEventos(lista, authz);
+    if (gravarResumo) {
+      const agoraIa = new Date().toISOString();
+      for (const item of r.resumos) {
+        await supabase
+          .from("acompanhamento_especial_eventos")
+          .update({
+            ia_categoria: item.categoria, ia_resumo: item.resumo, ia_confianca: item.confianca,
+            ia_origem: item.origem, ia_modelo: r.modelo, ia_processado_em: agoraIa, ia_erro: null, ia_pendente: false,
+          } as any)
+          .eq("id", item.id);
+      }
+    }
+    return new Response(JSON.stringify({ ok: !r.erro, gravado: gravarResumo, modelo: r.modelo, erro: r.erro, resumos: r.resumos }), { headers });
+  }
+
+  // Saneamento só para quem está logado e só nos processos que essa pessoa enxerga.
+  if (saneamento) {
+    const authz = req.headers.get("authorization") ?? "";
+    const comoUsuario = createClient(supabaseUrl, Deno.env.get("SUPABASE_ANON_KEY") ?? "", {
+      global: { headers: { Authorization: authz } },
+      auth: { persistSession: false },
+    });
+    const { data: quem } = await comoUsuario.auth.getUser();
+    if (!quem?.user) {
+      return new Response(JSON.stringify({ error: "Entre no sistema para fazer o saneamento." }), { status: 401, headers });
+    }
+    const pedidos = [...new Set([...(forcedProcessoIds ?? []), ...(forcedProcessoId ? [forcedProcessoId] : [])])].slice(0, 4);
+    const { data: visiveis } = pedidos.length
+      ? await comoUsuario.from("processos").select("id").in("id", pedidos)
+      : { data: [] as any[] };
+    const permitidos = ((visiveis as any[]) ?? []).map((v) => String(v.id));
+    if (permitidos.length === 0) {
+      return new Response(JSON.stringify({ error: "Nenhum processo acessível foi informado." }), { status: 403, headers });
+    }
+    forcedProcessoId = null;
+    forcedProcessoIds = permitidos;
+    invocadoPor = quem.user.id;
+    disparo = "manual";
+    background = false;
+  }
+  // IA pessoal só quando uma pessoa aciona; rotinas automáticas usam sempre a do escritório.
+  const authHeaderIa = disparo === "manual" ? req.headers.get("authorization") : null;
+  const saida: { resultados: any[] } = { resultados: [] };
 
   // ── Libera execuções travadas (> 30 min em "executando") ──
   try {
@@ -597,7 +724,7 @@ serve(async (req) => {
   let query = supabase
     .from("processos")
     .select(
-      "id, numero, coordenacao_id, polo_ativo, polo_passivo, reclamante, reclamados, acompanhamento_freq_diaria, acompanhamento_com_anexos, acompanhamento_tribunais_superiores, numeros_tribunais_superiores, acompanhamento_ultima_checagem_em, acompanhamento_ultimo_step_date, acompanhamento_ativado_em, acompanhamento_ultima_tentativa_em, acompanhamento_tentativas_dia, acompanhamento_ultima_falha"
+      "id, numero, coordenacao_id, polo_ativo, polo_passivo, reclamante, reclamados, acompanhamento_freq_diaria, acompanhamento_com_anexos, acompanhamento_tribunais_superiores, numeros_tribunais_superiores, acompanhamento_ultima_checagem_em, acompanhamento_ultimo_step_date, acompanhamento_ativado_em, acompanhamento_ultima_tentativa_em, acompanhamento_tentativas_dia, acompanhamento_ultima_falha, acompanhamento_ia"
     )
     .eq("acompanhamento_especial", true)
     // Fila por espera: quem está há mais tempo sem tentativa vai primeiro, para
@@ -643,6 +770,14 @@ serve(async (req) => {
     console.warn("[acomp-especial] config não carregada:", (e as Error).message);
   }
   const CONFIG_PADRAO = { dias: 7, notificarRetro: false };
+  // Resumo com IA: a coordenação liga para todos os processos ou deixa a escolha em cada um.
+  const modoIaPorCoordenacao = new Map<string, string>();
+  try {
+    const { data: modos } = await supabase.from("coordenacoes").select("id, acompanhamento_ia_modo");
+    for (const c of ((modos as any[]) || [])) modoIaPorCoordenacao.set(c.id, c.acompanhamento_ia_modo);
+  } catch (e) {
+    console.warn("[acomp-especial] forma de uso da IA não carregada:", (e as Error).message);
+  }
   // Data BRT (YYYY-MM-DD) para guard anti-duplicidade no mesmo slot/dia
   const nowBrt = new Date(Date.now() - 3 * 60 * 60 * 1000);
   const dataBrtStr = nowBrt.toISOString().slice(0, 10);
@@ -675,6 +810,21 @@ serve(async (req) => {
       const cnj = (p.numero || "").trim();
       if (!cnj) {
         return { processo_id: p.id, skipped: "sem-cnj" };
+      }
+
+      // Saneamento: duas pessoas pedindo o mesmo processo ao mesmo tempo não
+      // geram duas consultas — quem chega depois aproveita a que está em curso.
+      if (saneamento) {
+        const limite = new Date(Date.now() - 90_000).toISOString();
+        const { data: reserva } = await supabase
+          .from("processos")
+          .update({ acompanhamento_ultima_tentativa_em: new Date().toISOString() } as any)
+          .eq("id", p.id)
+          .or(`acompanhamento_ultima_tentativa_em.is.null,acompanhamento_ultima_tentativa_em.lt.${limite}`)
+          .select("id");
+        if (!reserva?.length) {
+          return { processo_id: p.id, numero: cnj, skipped: "consulta-em-andamento" };
+        }
       }
 
       // ── Chamar Judit ──
@@ -935,8 +1085,13 @@ serve(async (req) => {
 
       let maiorStepDate = ultimoConhecido;
       let novos = 0;
-      const novosResumo: { data: string; conteudo: string; retroativo: boolean }[] = [];
+      const novosResumo: { id?: string; data: string; conteudo: string; retroativo: boolean }[] = [];
       const idsParaEmail: string[] = [];
+      const usaIa = iaValeNoProcesso(modoIaPorCoordenacao.get(p.coordenacao_id), p.acompanhamento_ia);
+      const eventosIa: EventoParaResumo[] = [];
+      const resumoPorId = new Map<string, { categoria: string | null; resumo: string | null }>();
+      const categorias: Record<string, number> = {};
+      let iaErro: string | null = null;
 
       for (const step of steps) {
         const dataStr = step.step_date || step.date || step.movement_date;
@@ -986,7 +1141,9 @@ serve(async (req) => {
 
         novos++;
         const conteudoStr = typeof conteudo === "string" ? conteudo : JSON.stringify(conteudo);
+        if (usaIa && evento?.id) eventosIa.push({ id: evento.id, data: new Date(dataStr).toISOString(), conteudo: conteudoStr });
         novosResumo.push({
+          id: evento?.id,
           data: dataStr,
           conteudo: `${step._tribunal ? `[${step._tribunal}] ` : ""}${conteudoStr.slice(0, 500)}`,
           retroativo,
@@ -1017,7 +1174,7 @@ serve(async (req) => {
       // (ex.: rodada anterior interrompida antes do envio).
       const { data: pendentesEmail } = await supabase
         .from("acompanhamento_especial_eventos")
-        .select("id, step_date, conteudo, retroativo, tribunal")
+        .select("id, step_date, conteudo, retroativo, tribunal, ia_categoria, ia_resumo")
         .eq("processo_id", p.id)
         .not("notificou_em", "is", null)
         .is("email_enviado_em", null)
@@ -1027,11 +1184,74 @@ serve(async (req) => {
         if (idsParaEmail.includes(pe.id)) continue;
         idsParaEmail.push(pe.id);
         novos++;
+        if (pe.ia_resumo) resumoPorId.set(pe.id, { categoria: pe.ia_categoria, resumo: pe.ia_resumo });
         novosResumo.push({
+          id: pe.id,
           data: pe.step_date,
           conteudo: `${querSuperiores && pe.tribunal ? `[${pe.tribunal}] ` : ""}${String(pe.conteudo ?? "").slice(0, 500)}`,
           retroativo: !!pe.retroativo,
         });
+      }
+
+      // ── Resumo com IA (só onde a coordenação ou o processo ligou) ──
+      // Falha da IA não desfaz nada: o evento já está gravado, o aviso sai com
+      // o texto original e o resumo fica pendente para a próxima verificação.
+      if (usaIa) {
+        try {
+          const { data: pendentesIa } = await supabase
+            .from("acompanhamento_especial_eventos")
+            .select("id, step_date, conteudo")
+            .eq("processo_id", p.id)
+            .eq("ia_pendente", true)
+            .order("step_date", { ascending: false })
+            .limit(MAX_EVENTOS_POR_CHAMADA);
+          for (const pi of (pendentesIa ?? []) as any[]) {
+            if (!eventosIa.some((e) => e.id === pi.id)) {
+              eventosIa.push({ id: pi.id, data: pi.step_date, conteudo: String(pi.conteudo ?? "") });
+            }
+          }
+          const lote = eventosIa.slice(0, MAX_EVENTOS_POR_CHAMADA);
+          if (lote.length > 0) {
+            const r = await resumirEventos(lote, authHeaderIa);
+            const agoraIa = new Date().toISOString();
+            const feitos = new Set<string>();
+            for (const item of r.resumos) {
+              feitos.add(item.id);
+              resumoPorId.set(item.id, { categoria: item.categoria, resumo: item.resumo });
+              categorias[item.categoria] = (categorias[item.categoria] ?? 0) + 1;
+              await supabase
+                .from("acompanhamento_especial_eventos")
+                .update({
+                  ia_categoria: item.categoria,
+                  ia_resumo: item.resumo,
+                  ia_confianca: item.confianca,
+                  ia_origem: item.origem,
+                  ia_modelo: r.modelo,
+                  ia_processado_em: agoraIa,
+                  ia_erro: null,
+                  ia_pendente: false,
+                } as any)
+                .eq("id", item.id);
+            }
+            const faltantes = eventosIa.map((e) => e.id).filter((id) => !feitos.has(id));
+            if (faltantes.length > 0) {
+              iaErro = r.erro ?? "Resumo não devolvido pela IA.";
+              await supabase
+                .from("acompanhamento_especial_eventos")
+                .update({ ia_pendente: true, ia_erro: iaErro.slice(0, 500), ia_processado_em: agoraIa } as any)
+                .in("id", faltantes);
+            }
+          }
+        } catch (e) {
+          iaErro = (e as Error)?.message ?? String(e);
+          console.error("[acomp-especial] resumo com IA falhou:", iaErro);
+        }
+      }
+      // Categoria e resumo entram no mesmo aviso, antes do texto original.
+      for (const n of novosResumo) {
+        const ri = n.id ? resumoPorId.get(n.id) : undefined;
+        const prefixo = prefixoAviso(ri?.categoria, ri?.resumo);
+        if (prefixo) n.conteudo = `${prefixo} — Texto original: ${n.conteudo}`;
       }
 
       // Envio consolidado (1 email + 1 WhatsApp por processo, listando todos os novos)
@@ -1150,7 +1370,10 @@ serve(async (req) => {
         })
         .eq("id", p.id);
 
-      return { processo_id: p.id, numero: cnj, novos, total_steps: steps.length, sync };
+      return {
+        processo_id: p.id, numero: cnj, novos, total_steps: steps.length, sync,
+        ...(usaIa ? { ia: { categorias, erro: iaErro } } : {}),
+      };
     }
   }
 
@@ -1281,6 +1504,16 @@ serve(async (req) => {
     );
     const totalErros = resultados.filter((r: any) => r?.erro).length;
     const finalizadoEm = new Date();
+    const categoriasRodada: Record<string, number> = {};
+    for (const r of resultados as any[]) {
+      for (const [k, v] of Object.entries(r?.ia?.categorias ?? {})) {
+        categoriasRodada[k] = (categoriasRodada[k] ?? 0) + Number(v || 0);
+      }
+    }
+    saida.resultados = resultados.map((r: any) => ({
+      processo_id: r?.processo_id, numero: r?.numero ?? null, novos: r?.novos ?? null,
+      skipped: r?.skipped ?? null, erro: r?.erro ?? null, falha: r?.falha ?? null, ia: r?.ia ?? null,
+    }));
     await supabase
       .from("execucoes_acompanhamento_especial")
       .update({
@@ -1293,6 +1526,8 @@ serve(async (req) => {
         detalhes: {
           resultados,
           pulados_parados: resultados.filter((r: any) => r?.skipped === "parado-espacado").length,
+          ...(saneamento ? { tipo: "saneamento" } : {}),
+          ...(Object.keys(categoriasRodada).length ? { categorias_ia: categoriasRodada } : {}),
         },
       })
       .eq("id", execId);
@@ -1300,7 +1535,10 @@ serve(async (req) => {
   })();
 
   const resposta = () =>
-    new Response(JSON.stringify({ ok: true, slot, execucao_id: execId, background: true }), {
+    new Response(JSON.stringify({
+      ok: true, slot, execucao_id: execId, background: true,
+      ...(saneamento ? { resultados: saida.resultados } : {}),
+    }), {
       headers,
     });
 

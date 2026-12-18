@@ -1,0 +1,2 @@
+REVOKE ALL ON FUNCTION public.proteger_modo_ia_acompanhamento() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.registrar_alteracao_ia_acompanhamento() FROM PUBLIC, anon, authenticated;

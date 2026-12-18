@@ -1,8 +1,9 @@
 // Versão do sistema - atualizar a cada release
-export const APP_VERSION = "10.5.62";
+export const APP_VERSION = "10.5.63";
 
 // Changelog resumido (opcional, para referência interna)
 export const VERSION_HISTORY = [
+  { version: "10.5.63", date: "2026-12-18", notes: "Acompanhamento Especial: resumo das movimentações com IA, opcional — cada coordenação escolhe entre Todos os processos ou Escolha em cada processo (padrão, desligado); a movimentação nova ganha categoria (decisão, intimação, trânsito em julgado, baixa, prazo ou outra) e resumo curto na ficha e no mesmo aviso, com o texto original mantido. Nova ação Saneamento da carteira: consulta pontual de processos escolhidos, com relatório da rodada." },
   { version: "10.5.62", date: "2026-12-17", notes: "Acompanhamento Especial: economia de consultas Judit — processo com movimentação (ou marcação) nos últimos 5 dias úteis segue verificado todo dia útil; parado além disso, a cada 2 dias úteis, voltando ao diário na movimentação nova; acionamento manual inalterado. A ficha avisa quando o processo está no ritmo espaçado. Consumo Judit mostra as consultas do mês contra a franquia de 14.285 e separa as tentativas sem dados." },
   { version: "10.5.61", date: "2026-12-17", notes: "Atualização da versão exibida no menu para identificar a nova publicação, mantendo as melhorias da ficha do processo da versão 10.5.60." },
   { version: "10.5.60", date: "2026-12-17", notes: "Ficha do processo: indicador e botão Monitorar no DJEN Termos abrem painel lateral com o processo preenchido para escolher coordenação e tribunais (busca por processo, sem repetir); a aba Pub. DJEN passa a mostrar também as publicações achadas pelas buscas por processo; novo menu Anexos abaixo de Andamentos com os anexos da Judit, mantidos também na Análise Judit." },

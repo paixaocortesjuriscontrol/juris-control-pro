@@ -34,7 +34,7 @@ async function localizarProcesso(numero: string): Promise<{ id: string; numero: 
   return achado ? { id: achado.id, numero: achado.numero } : null;
 }
 
-async function ativarAcompanhamento(id: string, freq: number, anexos: boolean, tribunaisSuperiores = false) {
+async function ativarAcompanhamento(id: string, freq: number, anexos: boolean, tribunaisSuperiores = false, resumoIa = false) {
   const { data, error } = await supabase
     .from("processos")
     .update({
@@ -44,6 +44,8 @@ async function ativarAcompanhamento(id: string, freq: number, anexos: boolean, t
       acompanhamento_com_anexos: anexos,
       // Só liga quando pedido; nunca desliga uma escolha já feita na ficha.
       ...(tribunaisSuperiores ? { acompanhamento_tribunais_superiores: true } : {}),
+      // Idem: o cadastro só liga a IA quando marcado; nunca desliga a escolha da ficha.
+      ...(resumoIa ? { acompanhamento_ia: true } : {}),
     } as any)
     .eq("id", id)
     .select("id");
@@ -126,6 +128,7 @@ export function CadastroAcompanhamentoEspecial() {
   const [freq, setFreq] = useState(1);
   const [coordId, setCoordId] = useState("");
   const [superiores, setSuperiores] = useState(false);
+  const [resumoIa, setResumoIa] = useState(false);
   const [salvando, setSalvando] = useState(false);
   const [perguntarCriar, setPerguntarCriar] = useState(false);
   const [progressoIndividual, setProgressoIndividual] = useState<ProgressoIndividual | null>(null);
@@ -183,7 +186,7 @@ export function CadastroAcompanhamentoEspecial() {
         detalhe: `Aplicando as configurações em ${p.numero}.`,
         status: "processando",
       });
-      await ativarAcompanhamento(p.id, freq, false, superiores);
+      await ativarAcompanhamento(p.id, freq, false, superiores, resumoIa);
       setProgressoIndividual({
         percentual: 90,
         etapa: "Atualizando a tela",
@@ -233,7 +236,7 @@ export function CadastroAcompanhamentoEspecial() {
           : "Processo cadastrado sem dados da Judit. Ativando o monitoramento.",
         status: "processando",
       });
-      await ativarAcompanhamento(novo.id, freq, false, superiores);
+      await ativarAcompanhamento(novo.id, freq, false, superiores, resumoIa);
       setProgressoIndividual({
         percentual: 90,
         etapa: "Atualizando a tela",
@@ -334,7 +337,7 @@ export function CadastroAcompanhamentoEspecial() {
           const p = await localizarProcesso(it.numero);
           if (p) {
             atualizarProgressoLote("Ativando acompanhamento", 0.65);
-            await ativarAcompanhamento(p.id, it.freq, false);
+            await ativarAcompanhamento(p.id, it.freq, false, false, resumoIa);
             res.push({ numero: p.numero, resultado: "Acompanhamento ativado", ok: true });
           } else if (!loteCriar) {
             res.push({ numero: it.numero, resultado: "Não existe na base — ignorado", ok: false });
@@ -347,7 +350,7 @@ export function CadastroAcompanhamentoEspecial() {
               atualizarProgressoLote("Consultando e preenchendo pela Judit", 0.35);
               const novo = await criarProcessoComJudit(it.numero, cid, uid);
               atualizarProgressoLote("Ativando acompanhamento", 0.75);
-              await ativarAcompanhamento(novo.id, it.freq, false);
+              await ativarAcompanhamento(novo.id, it.freq, false, false, resumoIa);
               res.push({
                 numero: novo.numero,
                 resultado: novo.juditOk ? `Cadastrado com Judit (${novo.qtdCampos} campos) e ativado` : "Cadastrado sem dados da Judit e ativado",
@@ -408,6 +411,18 @@ export function CadastroAcompanhamentoEspecial() {
     </Select>
   );
 
+  const OPCAO_IA = (
+    <div className="flex items-start gap-2">
+      <Switch checked={resumoIa} onCheckedChange={setResumoIa} disabled={salvando || processandoLote} className="mt-0.5" aria-label="Resumo das movimentações com IA" />
+      <div>
+        <Label>Resumo das movimentações com IA</Label>
+        <p className="text-xs text-muted-foreground">
+          Classifica e resume cada movimentação nova. Se a coordenação já ligou para todos os processos, vale mesmo sem marcar aqui.
+        </p>
+      </div>
+    </div>
+  );
+
   return (
     <>
       <Button size="sm" onClick={() => setOpen(true)}>
@@ -447,6 +462,7 @@ export function CadastroAcompanhamentoEspecial() {
                   </p>
                 </div>
               </div>
+              {OPCAO_IA}
               <p className="text-xs text-muted-foreground">Horários BRT: 1x=10h, 2x=10h/18h, 3x=10h/14h/18h. Cada checagem consome créditos Judit.</p>
               <Button onClick={handleCadastrar} disabled={salvando} className="w-full">
                 {salvando && <Loader2 className="w-4 h-4 mr-2 animate-spin" />} Cadastrar acompanhamento
@@ -495,6 +511,7 @@ export function CadastroAcompanhamentoEspecial() {
                 <Switch checked={loteCriar} onCheckedChange={setLoteCriar} />
                 <Label>Cadastrar processos que não existem (com Judit)</Label>
               </div>
+              {OPCAO_IA}
               {loteCriar && (
                 <div className="space-y-1">
                   <Label>Coordenação padrão (quando a linha não informar)</Label>

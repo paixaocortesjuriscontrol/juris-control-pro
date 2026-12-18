@@ -1,6 +1,7 @@
 import { normalizarCargo as normalizarCargoCanonico } from "@/lib/permissoesMenuCoordenacao";
 import { CalendarDays } from "lucide-react";
 import { VisaoEscritorioCard } from "@/components/coordenacoes/VisaoEscritorioCard";
+import { ResumoIaAcompanhamentoCard } from "@/components/coordenacoes/ResumoIaAcompanhamentoCard";
 import { CoresSituacoesCard } from "@/components/coordenacoes/CoresSituacoesCard";
 import { RemoverMembroDialog } from "@/components/coordenacoes/RemoverMembroDialog";
 import { useState, useEffect } from "react";
@@ -497,6 +498,7 @@ const Coordenacoes = () => {
                       })}
                       {g.titulo === "Permissões e configurações" && <VisaoEscritorioCard coordenacaoId={selectedCoord.id} />}
                       {g.titulo === "Permissões e configurações" && <CoresSituacoesCard coordenacaoId={selectedCoord.id} />}
+                      {g.titulo === "Permissões e configurações" && <ResumoIaAcompanhamentoCard coordenacaoId={selectedCoord.id} />}
                     </div>
                   </section>
                 );
