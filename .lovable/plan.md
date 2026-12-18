@@ -4,7 +4,7 @@
 
 Implantar os dois recursos em etapas:
 
-1. **Movimentações inteligentes**: leitura pontual da carteira em lote, classificação das novidades, resumo objetivo e avisos no monitoramento recorrente, sempre com uma opção própria para o advogado decidir se aquele processo usará IA.
+1. **Movimentações inteligentes**: leitura pontual da carteira em lote, classificação das novidades, resumo objetivo e avisos no monitoramento recorrente, com a IA definida por coordenação: ligada para todos os processos ou escolhida em cada processo.
 2. **Análise de litigância**: leitura de petições iniciais e documentos relacionados, indícios explicáveis, pontuação para priorização e revisão humana.
 
 A primeira etapa vem antes porque aproveita o Acompanhamento Especial já existente. Nenhuma etapa criará outra fonte de consultas processuais nem substituirá a Judit neste momento.
@@ -20,18 +20,26 @@ A primeira etapa vem antes porque aproveita o Acompanhamento Especial já existe
 
 ## Etapa 1 — Movimentações inteligentes
 
-### 1. Escolha do advogado por processo
+### 1. Escolha por coordenação e por processo
 
-- Manter o interruptor atual de **Acompanhamento Especial** e acrescentar uma opção separada, **Resumo das movimentações com IA**, disponível somente quando o acompanhamento estiver ativo.
-- A opção ficará visível na ficha do processo e no cadastro em lote do acompanhamento, com explicação curta de que gera classificação e resumo das novidades.
-- Com a IA desligada, consultas, gravação das movimentações e avisos continuam exatamente como hoje, sem nenhuma chamada de IA.
-- Com a IA ligada, somente as movimentações novas daquele processo serão resumidas; eventos antigos não serão processados retroativamente sem uma ação expressa.
-- Registrar quem ativou ou desativou a opção e quando, sem alterar o indicador principal do Acompanhamento Especial.
-- No saneamento e nas rotinas automáticas, respeitar a escolha de cada processo; uma execução em lote não poderá ligar a IA silenciosamente.
+- Cada coordenação terá, na sua página de gestão, a definição **Resumo das movimentações com IA** com duas formas de uso:
+  - **Todos os processos**: todo processo da coordenação em Acompanhamento Especial recebe classificação e resumo, inclusive os que forem marcados depois.
+  - **Escolha em cada processo**: a IA só atua nos processos em que alguém ligar a opção na ficha.
+- Toda coordenação começa em **Escolha em cada processo**, com a opção desligada em todos os processos. Assim nada muda nem gera chamada de IA até a coordenação decidir.
+- Só coordenadores da coordenação e administradores alteram essa definição; a regra é garantida no banco, não apenas na tela.
+- Na ficha do processo, junto do interruptor de **Acompanhamento Especial**, aparece a opção **Resumo das movimentações com IA**, disponível somente com o acompanhamento ativo:
+  - na forma **Escolha em cada processo**, quem pode editar o processo liga ou desliga;
+  - na forma **Todos os processos**, a opção aparece ligada e travada, com o aviso "definido pela coordenação".
+- A mesma opção aparece no cadastro em lote do acompanhamento, respeitando a forma escolhida pela coordenação.
+- Ao voltar de **Todos os processos** para **Escolha em cada processo**, as escolhas individuais feitas antes são preservadas.
+- Com a IA sem efeito no processo, consultas, gravação das movimentações e avisos continuam exatamente como hoje, sem nenhuma chamada de IA.
+- Com a IA valendo, somente as movimentações novas são resumidas; eventos antigos não são processados retroativamente sem uma ação expressa.
+- Registrar quem alterou a definição da coordenação ou a opção do processo e quando, sem mexer no indicador principal do Acompanhamento Especial.
+- Saneamento e rotinas automáticas respeitam essa definição; uma execução em lote não liga a IA silenciosamente.
 
 ### 2. Classificar e resumir cada novidade
 
-- Classificar cada movimentação nova dos processos com IA habilitada como **decisão, intimação, trânsito em julgado, baixa, prazo ou outra**.
+- Classificar cada movimentação nova dos processos em que a IA estiver valendo como **decisão, intimação, trânsito em julgado, baixa, prazo ou outra**.
 - Usar primeiro códigos CNJ e regras de texto; chamar IA para o resumo e para casos ambíguos, sem deixar a IA inventar fatos, datas ou prazos.
 - Guardar no próprio evento: categoria, resumo, confiança, origem da classificação, modelo utilizado, data do processamento e eventual erro.
 - Mostrar na ficha do processo a categoria, o resumo e o texto original, permitindo conferir a fonte.
@@ -60,6 +68,7 @@ A primeira etapa vem antes porque aproveita o Acompanhamento Especial já existe
 
 - Testar cada categoria, movimentações ambíguas, texto sem data e falha de IA sem perda do evento.
 - Confirmar que processo com a opção desligada não faz chamada de IA e continua recebendo o acompanhamento e os avisos atuais.
+- Testar as duas formas da coordenação: em **Todos os processos** um processo recém-marcado já recebe resumo; em **Escolha em cada processo** só o processo ligado recebe; a troca entre as formas preserva as escolhas individuais; quem não é coordenador nem administrador não consegue alterar a definição.
 - Reprocessar uma amostra de eventos já gravados, sem novas consultas pagas à Judit, e pedir revisão da equipe antes de ampliar.
 - Conferir que duas rodadas simultâneas não duplicam consultas e que os avisos não são repetidos.
 - Publicar somente depois dos testes da prévia; a equipe verá a mudança após a publicação.
@@ -112,7 +121,7 @@ Avaliar separadamente fornecedores ou fontes oficiais autorizadas para situaçã
 
 ## Detalhes técnicos
 
-- Adicionar em `processos` a opção de IA do acompanhamento e seus campos de auditoria; adicionar campos de classificação e resumo a `acompanhamento_especial_eventos`. Não alterar o histórico nem exigir nova consulta à Judit para isso.
+- Adicionar em `coordenacoes` a forma de uso da IA no acompanhamento (`por_processo` como padrão, ou `todos`) com autor e data, gravada por uma função que confere coordenador/administrador; adicionar em `processos` a opção individual e seus campos de auditoria. A rotina considera a IA valendo quando a coordenação está em `todos` ou quando a opção do processo está ligada; adicionar campos de classificação e resumo a `acompanhamento_especial_eventos`. Não alterar o histórico nem exigir nova consulta à Judit para isso.
 - Reutilizar `execucoes_acompanhamento_especial.detalhes` para identificar o saneamento e seu resultado.
 - Criar `analises_litigiosidade` e `analises_litigiosidade_achados`, com RLS pela coordenação do processo, escrita controlada pelo servidor e índices por processo, coordenação, situação e pontuação.
 - Criar funções de servidor com JWT, validação de parâmetros e checagem de acesso ao processo; usar `geminiChatCompletionsFetch` para toda chamada de IA e o adaptador Gemini já existente.
