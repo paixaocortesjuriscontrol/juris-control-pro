@@ -47,6 +47,7 @@ export type RelatorioSaneamento = {
   semDados: number;
   falhas: number;
   aproveitados: number;
+  naoConsultados: number;
   categorias: Record<string, number>;
   resumosPendentes: number;
 };
@@ -54,11 +55,15 @@ export type RelatorioSaneamento = {
 /** Soma o que cada lote devolveu no relatório final da rodada. */
 export function montarRelatorioSaneamento(resultados: ResultadoSaneamento[]): RelatorioSaneamento {
   const rel: RelatorioSaneamento = {
-    consultados: 0, comNovidade: 0, novidades: 0, semDados: 0, falhas: 0, aproveitados: 0,
+    consultados: 0, comNovidade: 0, novidades: 0, semDados: 0, falhas: 0, aproveitados: 0, naoConsultados: 0,
     categorias: {}, resumosPendentes: 0,
   };
   for (const r of resultados) {
-    if (r.skipped) { rel.aproveitados++; continue; }
+    if (r.skipped) {
+      // Só "consulta-em-andamento" foi de fato consultado por outra pessoa; o resto não foi consultado.
+      if (r.skipped === "consulta-em-andamento") rel.aproveitados++; else rel.naoConsultados++;
+      continue;
+    }
     if (r.erro) {
       if (r.falha === "sem_dados") rel.semDados++; else rel.falhas++;
       continue;

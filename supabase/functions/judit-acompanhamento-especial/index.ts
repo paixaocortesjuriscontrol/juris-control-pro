@@ -1127,6 +1127,8 @@ serve(async (req) => {
             anexos_count: anexosCount,
             retroativo,
             lido_em: silencioso ? new Date().toISOString() : null,
+            // Já nasce pendente: se a rodada for interrompida durante a IA, a próxima refaz o resumo.
+            ...(usaIa && !silencioso && !retroativo ? { ia_pendente: true } : {}),
           })
           .select("id")
           .maybeSingle();
@@ -1141,7 +1143,7 @@ serve(async (req) => {
 
         novos++;
         const conteudoStr = typeof conteudo === "string" ? conteudo : JSON.stringify(conteudo);
-        if (usaIa && evento?.id) eventosIa.push({ id: evento.id, data: new Date(dataStr).toISOString(), conteudo: conteudoStr });
+        if (usaIa && evento?.id && !retroativo) eventosIa.push({ id: evento.id, data: new Date(dataStr).toISOString(), conteudo: conteudoStr });
         novosResumo.push({
           id: evento?.id,
           data: dataStr,

@@ -235,6 +235,7 @@ export function SaneamentoCarteiraAcompanhamento() {
                         ["Sem dados", relatorio.semDados],
                         ["Falhas", relatorio.falhas],
                         ["Já em consulta", relatorio.aproveitados],
+                        ["Não consultados", relatorio.naoConsultados],
                       ].map(([rotulo, valor]) => (
                         <div key={rotulo as string} className="rounded-md border bg-background p-2">
                           <dt className="text-xs text-muted-foreground">{rotulo}</dt>
@@ -252,6 +253,11 @@ export function SaneamentoCarteiraAcompanhamento() {
                     {relatorio.resumosPendentes > 0 && (
                       <p className="text-xs text-muted-foreground">
                         {relatorio.resumosPendentes} processo(s) ficaram com resumo de IA pendente; as movimentações foram gravadas e o resumo será refeito na próxima verificação.
+                      </p>
+                    )}
+                    {relatorio.naoConsultados > 0 && (
+                      <p className="text-xs text-muted-foreground">
+                        “Não consultados”: processo sem número ou que não coube no tempo desta rodada. Selecione-os e consulte de novo.
                       </p>
                     )}
                     {relatorio.aproveitados > 0 && (

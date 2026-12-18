@@ -25,9 +25,11 @@ test("relatório do saneamento separa consultados, sem dados, falhas e aproveita
     { erro: "sem dados na Judit", falha: "sem_dados" },
     { erro: "timeout", falha: "passageira" },
     { skipped: "consulta-em-andamento" },
+    { skipped: "sem-cnj" },
+    { skipped: "adiado-tempo" },
   ]);
   assert.deepEqual(rel, {
-    consultados: 3, comNovidade: 2, novidades: 3, semDados: 1, falhas: 1, aproveitados: 1,
+    consultados: 3, comNovidade: 2, novidades: 3, semDados: 1, falhas: 1, aproveitados: 1, naoConsultados: 2,
     categorias: { decisao: 2, prazo: 1 }, resumosPendentes: 1,
   });
 });
