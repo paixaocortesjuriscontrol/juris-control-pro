@@ -75,6 +75,14 @@ export type Database = {
           criado_em: string
           criou_tarefa_id: string | null
           email_enviado_em: string | null
+          ia_categoria: string | null
+          ia_confianca: string | null
+          ia_erro: string | null
+          ia_modelo: string | null
+          ia_origem: string | null
+          ia_pendente: boolean
+          ia_processado_em: string | null
+          ia_resumo: string | null
           id: string
           instancia: string | null
           lido_em: string | null
@@ -92,6 +100,14 @@ export type Database = {
           criado_em?: string
           criou_tarefa_id?: string | null
           email_enviado_em?: string | null
+          ia_categoria?: string | null
+          ia_confianca?: string | null
+          ia_erro?: string | null
+          ia_modelo?: string | null
+          ia_origem?: string | null
+          ia_pendente?: boolean
+          ia_processado_em?: string | null
+          ia_resumo?: string | null
           id?: string
           instancia?: string | null
           lido_em?: string | null
@@ -108,6 +124,14 @@ export type Database = {
           criado_em?: string
           criou_tarefa_id?: string | null
           email_enviado_em?: string | null
+          ia_categoria?: string | null
+          ia_confianca?: string | null
+          ia_erro?: string | null
+          ia_modelo?: string | null
+          ia_origem?: string | null
+          ia_pendente?: boolean
+          ia_processado_em?: string | null
+          ia_resumo?: string | null
           id?: string
           instancia?: string | null
           lido_em?: string | null
@@ -4870,6 +4894,9 @@ export type Database = {
       }
       coordenacoes: {
         Row: {
+          acompanhamento_ia_alterado_em: string | null
+          acompanhamento_ia_alterado_por: string | null
+          acompanhamento_ia_modo: string
           area: string
           coordenador_id: string | null
           cores_situacoes: NonNullable<Json>
@@ -4886,6 +4913,9 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          acompanhamento_ia_alterado_em?: string | null
+          acompanhamento_ia_alterado_por?: string | null
+          acompanhamento_ia_modo?: string
           area: string
           coordenador_id?: string | null
           cores_situacoes?: NonNullable<Json>
@@ -4901,6 +4931,9 @@ export type Database = {
           usar_feriados_nacionais?: boolean
         }
         Update: {
+          acompanhamento_ia_alterado_em?: string | null
+          acompanhamento_ia_alterado_por?: string | null
+          acompanhamento_ia_modo?: string
           area?: string
           coordenador_id?: string | null
           cores_situacoes?: NonNullable<Json>
@@ -10675,6 +10708,9 @@ export type Database = {
           acompanhamento_com_anexos: boolean
           acompanhamento_especial: boolean
           acompanhamento_freq_diaria: number
+          acompanhamento_ia: boolean
+          acompanhamento_ia_alterado_em: string | null
+          acompanhamento_ia_alterado_por: string | null
           acompanhamento_tentativas_dia: number
           acompanhamento_tribunais_superiores: boolean
           acompanhamento_ultima_checagem_em: string | null
@@ -10892,6 +10928,9 @@ export type Database = {
           acompanhamento_com_anexos?: boolean
           acompanhamento_especial?: boolean
           acompanhamento_freq_diaria?: number
+          acompanhamento_ia?: boolean
+          acompanhamento_ia_alterado_em?: string | null
+          acompanhamento_ia_alterado_por?: string | null
           acompanhamento_tentativas_dia?: number
           acompanhamento_tribunais_superiores?: boolean
           acompanhamento_ultima_checagem_em?: string | null
@@ -11108,6 +11147,9 @@ export type Database = {
           acompanhamento_com_anexos?: boolean
           acompanhamento_especial?: boolean
           acompanhamento_freq_diaria?: number
+          acompanhamento_ia?: boolean
+          acompanhamento_ia_alterado_em?: string | null
+          acompanhamento_ia_alterado_por?: string | null
           acompanhamento_tentativas_dia?: number
           acompanhamento_tribunais_superiores?: boolean
           acompanhamento_ultima_checagem_em?: string | null
@@ -15940,6 +15982,10 @@ export type Database = {
       salvar_cores_situacoes: {
         Args: { _coord: string; _cores: Json }
         Returns: Json
+      }
+      salvar_modo_ia_acompanhamento: {
+        Args: { _coord: string; _modo: string }
+        Returns: string
       }
       search_users_basic: {
         Args: { _limit?: number; _query?: string }
