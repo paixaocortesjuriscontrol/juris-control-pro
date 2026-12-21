@@ -85,6 +85,29 @@ export const idRegistroBase = (item: any): string =>
 export const chaveItemDiaReferencia = (item: any, referencia: ReferenciaDiaLista): string =>
   `${item.origem}:${referencia === "limite" ? item.id : idRegistroBase(item)}`;
 
+/**
+ * Lista por referência: junta o que já está carregado na tela (mês aberto) com o
+ * que foi buscado fora dele, sem repetir registro.
+ */
+export function juntarItensDiaReferencia<T>(
+  carregados: readonly T[],
+  buscados: readonly T[],
+  dia: string,
+  referencia: ReferenciaDiaLista,
+): T[] {
+  const vistos = new Set<string>();
+  const saida: T[] = [];
+  const incluir = (it: T) => {
+    const chave = chaveItemDiaReferencia(it, referencia);
+    if (vistos.has(chave)) return;
+    vistos.add(chave);
+    saida.push(it);
+  };
+  for (const it of carregados) if (itemCaiNoDia(it, dia, false, referencia)) incluir(it);
+  for (const it of buscados) incluir(it);
+  return saida;
+}
+
 /** Atividade sem processo vinculado (nem número gravado). */
 export const itemSemProcesso = (item: any): boolean =>
   !item?.processo_id && !String(item?.processo?.numero ?? "").trim();

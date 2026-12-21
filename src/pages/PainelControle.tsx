@@ -99,7 +99,7 @@ import { EdicaoItemPanel } from "@/components/agenda/EdicaoItemPanel";
 import { ItemDrawer } from "@/components/agenda/ItemDrawer";
 import { ItemCalendarioResponsabilidade } from "@/components/minhas-responsabilidades/ItemCalendarioResponsabilidade";
 import { toZonedTime } from "date-fns-tz";
-import { agruparAtividadesDaAgenda, chaveAtividade, dataDoItemNaAgenda, itemCaiNoDia, itemSemProcesso, ROTULO_REFERENCIA_DIA, type ReferenciaDiaLista } from "@/lib/atividadesDaAgenda";
+import { agruparAtividadesDaAgenda, chaveAtividade, dataDoItemNaAgenda, itemCaiNoDia, itemSemProcesso, juntarItensDiaReferencia, ROTULO_REFERENCIA_DIA, type ReferenciaDiaLista } from "@/lib/atividadesDaAgenda";
 import { buscarItensDoDiaPorReferencia } from "@/lib/buscarListaDiaReferencia";
 import { subatividadeNaCoordenacao } from "@/lib/escopoSubatividades";
 import { AtividadesDaAgendaChips } from "@/components/painel/AtividadesDaAgendaChips";
@@ -1430,9 +1430,13 @@ export default function PainelControle() {
     }
     return escopo;
   }, [filters, listaSoMinhas, escopoExportacaoMim]);
+  // O mês aberto já está (ou está chegando) na tela com o mesmo escopo: esses dias
+  // saem dele, e a busca própria lê só o que fica fora do mês. "Cadastradas por
+  // mim" muda o escopo, então não reaproveita.
+  const reaproveitarMesLista = listaRefAtiva && !listaSoMinhas;
   const listaRefQuery = useQuery({
     // Prefixo "agenda-unificada": recarrega sozinha quando uma atividade é salva.
-    queryKey: ["agenda-unificada", "painel-lista-dia-ref", refDiaLista, diaListaEfetivo, listaSoMinhas, JSON.stringify(filtrosListaRef), user?.id],
+    queryKey: ["agenda-unificada", "painel-lista-dia-ref", refDiaLista, diaListaEfetivo, listaSoMinhas, listaSemProcesso, reaproveitarMesLista ? `${rangeInicioStr}:${rangeFimStr}` : "", JSON.stringify(filtrosListaRef), user?.id],
     enabled: listaRefAtiva && !!user?.id,
     staleTime: 60_000,
     queryFn: () =>
@@ -1442,13 +1446,23 @@ export default function PainelControle() {
         filtros: filtrosListaRef,
         userId: user?.id,
         somenteCriadoPor: listaSoMinhas ? user?.id : undefined,
+        semProcesso: listaSemProcesso,
+        jaCarregado: reaproveitarMesLista ? { inicio: rangeInicioStr, fim: rangeFimStr } : null,
       }),
   });
   // Itens da busca própria, antes do filtro de atividades (para os chips do topo).
   const itensListaRefBase = useMemo(
-    () => (listaRefAtiva ? (listaRefQuery.data?.itens ?? []) : []) as any[],
-    [listaRefAtiva, listaRefQuery.data],
+    () => {
+      if (!listaRefAtiva) return [] as any[];
+      const buscados = (listaRefQuery.data?.itens ?? []) as any[];
+      return reaproveitarMesLista
+        ? juntarItensDiaReferencia(itensAgenda as any[], buscados, diaListaEfetivo, refDiaLista)
+        : buscados;
+    },
+    [listaRefAtiva, listaRefQuery.data, reaproveitarMesLista, itensAgenda, diaListaEfetivo, refDiaLista],
   );
+  const listaRefCarregando =
+    listaRefAtiva && ((listaRefQuery.isFetching && !listaRefQuery.data) || (reaproveitarMesLista && totaisCarregando));
   const itensListaVisiveis = useMemo(() => {
     const base = listaRefAtiva
       ? itensListaRefBase.filter((i: any) => passaFiltrosPainel(i, true))
@@ -3640,7 +3654,7 @@ export default function PainelControle() {
                       onChange={setListaEtiquetas}
                     />
                     <span className="text-xs text-muted-foreground whitespace-nowrap">
-                      {listaRefAtiva && listaRefQuery.isFetching && !listaRefQuery.data
+                      {listaRefCarregando
                         ? "Buscando…"
                         : `${itensListaVisiveis.length} ${refDiaLista === "limite" ? "itens no dia" : refDiaLista === "todas" ? "itens com data limite, fatal, data-base ou cadastro neste dia" : `itens com ${ROTULO_REFERENCIA_DIA[refDiaLista].toLowerCase()} neste dia`}`}
                     </span>
@@ -3671,6 +3685,7 @@ export default function PainelControle() {
                 <AtividadesDaAgendaChips
                   compacto
                   opcoes={atividadesOpcoes}
+                  carregando={listaRefCarregando}
                   selecionadas={painelFiltros.atividadesSelecionadas ?? []}
                   onChange={(v) => setPainelFiltros((s) => ({ ...s, atividadesSelecionadas: v }))}
                 />
@@ -3688,7 +3703,7 @@ export default function PainelControle() {
                   buscaGlobalAtiva && !drill
                     ? buscaGlobalQuery.isLoading
                     : listaRefAtiva
-                      ? listaRefQuery.isLoading
+                      ? listaRefQuery.isLoading || (reaproveitarMesLista && isLoading)
                     : listaPorDia
                       ? (listaDiaRapidaAtiva ? !usarListaDiaRapida && listaDiaQuery.isLoading : isLoading)
                       : isLoading || (vencidosAtivo && vencidosQuery.isLoading)

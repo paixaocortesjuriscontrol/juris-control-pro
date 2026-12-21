@@ -1,5 +1,10 @@
 # Roadmap
 
+## Lista do Painel: Mostrar por mais rápido (21/12/2026)
+- [x] Descoberta dos dias restrita à coordenação escolhida e ao Sem processo; dias do mês aberto vêm do que já está carregado; demais dias lidos em períodos curtos, três por vez
+- [x] Aviso "Buscando" no lugar da frase de lista vazia; versão 10.5.74 e manuais
+- [ ] Medir o tempo real com login após a publicação da 10.5.74; o acesso autenticado não está disponível daqui
+
 ## Comentários do Calendário em duas etapas (21/12/2026)
 - [x] Sem filtro, o Calendário consulta somente os cinco itens visíveis por dia; eventos repetidos em vários dias entram uma única vez
 - [x] Painel lateral do dia mantém a consulta de todos os itens; filtro Com/Sem continua completo e aguarda o resumo

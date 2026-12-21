@@ -1,9 +1,13 @@
 """User-facing additions to the official manuals, verified against release features."""
 
-VERSION = "10.5.73"
+VERSION = "10.5.74"
 RELEASE_DATE = "21 de dezembro de 2026"
 
 CHAPTERS = [
+    ("Novidades da versão 10.5.74", "A Lista do Painel ficou mais rápida ao usar Mostrar por e o botão Sem processo.", [
+        ("Lista mais rápida em Mostrar por", ["Ao escolher Todas, Data fatal, Data-base ou Data do cadastro, a Lista busca somente as atividades da coordenação escolhida e lê apenas os dias em que elas estão na agenda, em vez de percorrer vários meses.", "As atividades que vencem no mês aberto na tela aparecem a partir do que já está carregado, sem nova busca; os dias de outros meses são lidos em paralelo.", "Com o botão Sem processo ligado, a busca já procura só atividades sem processo vinculado. As atividades mostradas e a contagem continuam as mesmas."]),
+        ("Aviso durante a busca", ["Enquanto a Lista procura as atividades do dia, aparece Buscando, e não mais a frase de que não há tarefa ou prazo no período."]),
+    ]),
     ("Novidades da versão 10.5.73", "O Calendário consulta primeiro os comentários das cinco atividades visíveis em cada dia.", [
         ("Comentários no Calendário", ["Sem usar o filtro Comentários, o Calendário verifica inicialmente somente as cinco atividades que aparecem em cada dia, em vez de verificar também todas as que ficam escondidas. Os balõezinhos continuam aparecendo nas atividades exibidas.", "Ao clicar no dia, o painel lateral abre todas as atividades e verifica os comentários de todas elas, inclusive das que não cabiam na grade.", "Ao escolher Com ou Sem no filtro Comentários, a consulta continua completa e a tela aguarda o resultado antes de filtrar. Assim, nenhuma atividade fica de fora por ainda não ter sido verificada."]),
     ]),

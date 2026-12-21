@@ -1,7 +1,8 @@
 import { test as it } from "node:test";
 import { strict as assert } from "node:assert";
 import { agruparAtividadesDaAgenda, filtrarPorAtividades, dataDoItemNaAgenda, itemCaiNoDia, itemSemProcesso, idRegistroBase, chaveItemDiaReferencia } from "./atividadesDaAgenda";
-import { agruparDiasEmJanelas, janelaBrtDoDia } from "./listaDiaReferencia";
+import { agruparDiasEmJanelas, coordenacoesDaDescoberta, diasForaDoIntervalo, janelaBrtDoDia } from "./listaDiaReferencia";
+import { juntarItensDiaReferencia } from "./atividadesDaAgenda";
 import { modeloAtualDoRegistro, montarCatalogoModelos } from "./modeloTarefa";
 
 const itens = [
@@ -131,4 +132,40 @@ it("dias próximos viram um período; distantes ficam separados; respeita o máx
   const espalhados = Array.from({ length: 40 }, (_, i) => `2026-${String(1 + (i % 12)).padStart(2, "0")}-${String(1 + ((i * 7) % 28)).padStart(2, "0")}`);
   assert.ok(agruparDiasEmJanelas(espalhados, 12).length <= 12);
   assert.deepEqual(agruparDiasEmJanelas([]), []);
+});
+
+it("dias espalhados não viram um período único: une só os mais próximos até caber no limite", () => {
+  // Uma semana útil, outra semana útil e um dia isolado meses depois.
+  const dias = ["2026-12-21", "2026-12-22", "2026-12-23", "2026-12-28", "2026-12-29", "2027-04-19"];
+  assert.deepEqual(agruparDiasEmJanelas(dias), [
+    { inicio: "2026-12-21", fim: "2026-12-23" },
+    { inicio: "2026-12-28", fim: "2026-12-29" },
+    { inicio: "2027-04-19", fim: "2027-04-19" },
+  ]);
+  // Com limite de 2, junta as duas semanas (distância menor) e mantém abril separado.
+  assert.deepEqual(agruparDiasEmJanelas(dias, 2), [
+    { inicio: "2026-12-21", fim: "2026-12-29" },
+    { inicio: "2027-04-19", fim: "2027-04-19" },
+  ]);
+});
+it("dias do mês já carregado não são lidos de novo", () => {
+  const dias = ["2026-12-04", "2026-12-21", "2026-12-31", "2027-01-04"];
+  assert.deepEqual(diasForaDoIntervalo(dias, { inicio: "2026-12-01", fim: "2026-12-31" }), ["2027-01-04"]);
+  assert.deepEqual(diasForaDoIntervalo(dias, null), dias);
+});
+it("lista por referência junta o mês carregado com o buscado fora dele, sem repetir", () => {
+  const noMes = { id: "a", origem: "tarefa", data_vencimento: "2026-12-28", data_base: "2026-12-21", created_at: "2026-12-10T15:00:00Z" };
+  const outroDia = { id: "b", origem: "tarefa", data_vencimento: "2026-12-29", data_base: "2026-12-15", created_at: "2026-12-10T15:00:00Z" };
+  const foraDoMes = { id: "c", origem: "tarefa", data_vencimento: "2027-02-01", data_base: "2026-12-21", created_at: "2026-12-10T15:00:00Z" };
+  const junto = juntarItensDiaReferencia([noMes, outroDia], [foraDoMes, noMes], "2026-12-21", "todas");
+  assert.deepEqual(junto.map((i) => i.id), ["a", "c"]);
+});
+it("descoberta dos dias só recorta por coordenação no escopo escritório", () => {
+  assert.deepEqual(coordenacoesDaDescoberta({ coordenacaoIds: ["c1"], fetchAll: false }, "u1"), ["c1"]);
+  // Admin vendo todas as coordenações: sem recorte.
+  assert.equal(coordenacoesDaDescoberta({ fetchAll: true }, "u1"), undefined);
+  // Pessoal: a agenda não escolhe por coordenação.
+  assert.equal(coordenacoesDaDescoberta({ responsavelIds: ["u1"], fetchAll: false }, "u1"), undefined);
+  // Coordenação restrita (com pessoa): a agenda usa outra regra, então sem recorte.
+  assert.equal(coordenacoesDaDescoberta({ coordenacaoIds: ["c1"], responsavelIds: ["u1"], fetchAll: false }, "u1"), undefined);
 });

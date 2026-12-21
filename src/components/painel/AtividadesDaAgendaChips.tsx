@@ -9,10 +9,12 @@ interface Props {
   selecionadas: string[];
   onChange: (v: string[]) => void;
   compacto?: boolean;
+  /** Busca em andamento: não afirma que a lista está vazia. */
+  carregando?: boolean;
 }
 
 /** Chips com as atividades que existem na agenda carregada (com quantidade). */
-export function AtividadesDaAgendaChips({ opcoes, selecionadas, onChange, compacto }: Props) {
+export function AtividadesDaAgendaChips({ opcoes, selecionadas, onChange, compacto, carregando }: Props) {
   const [busca, setBusca] = useState("");
   const b = busca.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
   const visiveis = (b ? opcoes.filter((o) => o.chave.includes(b)) : opcoes)
@@ -21,7 +23,7 @@ export function AtividadesDaAgendaChips({ opcoes, selecionadas, onChange, compac
   const toggle = (k: string) =>
     onChange(selecionadas.includes(k) ? selecionadas.filter((x) => x !== k) : [...selecionadas, k]);
   if (opcoes.length === 0)
-    return <p className="text-xs text-muted-foreground">Nenhuma tarefa ou prazo na agenda deste período.</p>;
+    return <p className="text-xs text-muted-foreground">{carregando ? "Buscando atividades…" : "Nenhuma tarefa ou prazo na agenda deste período."}</p>;
   return (
     <div className="space-y-2">
       {opcoes.length > 8 && (
