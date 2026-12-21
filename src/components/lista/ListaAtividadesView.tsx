@@ -77,16 +77,9 @@ import type { Prazo } from "@/hooks/usePrazos";
 import { concluirItensEmLote } from "@/lib/concluirItensEmLote";
 import { resumoConclusaoLote, separarItensParaConclusao } from "@/lib/planoConclusaoLote";
 import { MSG_SOMENTE_RESPONSAVEL } from "@/hooks/usePodeAlterarItem";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { ConferenciaLoteSheet } from "./ConferenciaLoteSheet";
+import { DesfazerUltimoLote } from "./DesfazerUltimoLote";
+import { EVENTO_ABRIR_DESFAZER } from "@/lib/desfazerConclusaoLote";
 import { invalidarItensAgenda } from "@/lib/invalidarItensAgenda";
 import { podeSelecionarItemLista } from "@/lib/selecaoItensLista";
 import { primeiraLinhaObservacao, trechosObservacao, textoObservacaoSemTags } from "@/lib/primeiraLinhaObservacao";
@@ -877,7 +870,10 @@ export default function ListaAtividadesView({
         const resto = r.semPermissao.length > 5 ? `; e mais ${r.semPermissao.length - 5}` : "";
         toast.warning(texto, { description: `Não concluídas: ${nomes}${resto}. ${MSG_SOMENTE_RESPONSAVEL}`, duration: 15000 });
       } else {
-        toast.success(texto);
+        toast.success(texto, r.concluidos > 0 ? {
+          duration: 12000,
+          action: { label: "Desfazer", onClick: () => window.dispatchEvent(new Event(EVENTO_ABRIR_DESFAZER)) },
+        } : undefined);
       }
     } catch (e: any) {
       toast.error("Erro ao concluir em lote: " + (e?.message || ""));
@@ -1132,6 +1128,7 @@ export default function ListaAtividadesView({
                   : `Página ${page} de ${totalPages}`}
               </div>
               <div className="flex items-center gap-2">
+                <DesfazerUltimoLote />
                 {selected.size > 0 && (
                   <Button
                     size="sm"
@@ -1490,52 +1487,37 @@ export default function ListaAtividadesView({
         )}
       </ItemDrawer>
 
-      <AlertDialog open={confirmarLoteOpen} onOpenChange={setConfirmarLoteOpen}>
-        <AlertDialogContent className="max-w-2xl">
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {planoLote.abertos.length > 0
-                ? `Concluir ${planoLote.abertos.length} atividade(s)?`
-                : "Nenhuma atividade em aberto marcada"}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {planoLote.abertos.length > 0
-                ? "Confira a lista abaixo. Ao confirmar, estas atividades passam para concluídas."
-                : "As atividades marcadas já estão concluídas, protocoladas, baixadas ou canceladas."}
-              {planoLote.ignorados.length > 0 && planoLote.abertos.length > 0 &&
-                ` ${planoLote.ignorados.length} marcada(s) já está(ão) encerrada(s) e não será(ão) alterada(s).`}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          {planoLote.abertos.length > 0 && (
-            <div className="max-h-[50vh] overflow-y-auto rounded-md border divide-y text-xs">
-              {planoLote.abertos.map((item: any) => {
-                const pessoas = pessoasDe(item);
-                const responsaveis = (pessoas?.resp ?? []).join(", ");
-                const data = String(item.data_vencimento ?? item.data_inicio ?? "").slice(0, 10);
-                return (
-                  <div key={item.id} className="px-3 py-2">
-                    <div className="font-semibold text-foreground break-words">{item.titulo || "(sem título)"}</div>
-                    <div className="text-muted-foreground flex flex-wrap gap-x-3">
-                      <span>{item.processo?.numero || "Sem processo"}</span>
-                      {responsaveis && <span>Responsável: {responsaveis}</span>}
-                      {data && <span>Limite: {data.split("-").reverse().join("/")}</span>}
-                      <span>Situação: {String(item.status || "pendente").replace(/_/g, " ")}</span>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            {planoLote.abertos.length > 0 && (
-              <AlertDialogAction onClick={executarConclusaoEmLote}>
-                Concluir {planoLote.abertos.length} atividade(s)
-              </AlertDialogAction>
-            )}
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConferenciaLoteSheet
+        open={confirmarLoteOpen}
+        onOpenChange={setConfirmarLoteOpen}
+        titulo={planoLote.abertos.length > 0
+          ? `Concluir ${planoLote.abertos.length} atividade(s)?`
+          : "Nenhuma atividade em aberto marcada"}
+        descricao={
+          (planoLote.abertos.length > 0
+            ? "Confira a lista abaixo. Ao confirmar, estas atividades passam para concluídas."
+            : "As atividades marcadas já estão concluídas, protocoladas, baixadas ou canceladas.") +
+          (planoLote.ignorados.length > 0 && planoLote.abertos.length > 0
+            ? ` ${planoLote.ignorados.length} marcada(s) já está(ão) encerrada(s) e não será(ão) alterada(s).`
+            : "")
+        }
+        linhas={planoLote.abertos.map((item: any) => {
+          const responsaveis = (pessoasDe(item)?.resp ?? []).join(", ");
+          const data = String(item.data_vencimento ?? item.data_inicio ?? "").slice(0, 10);
+          return {
+            id: String(item.id),
+            titulo: item.titulo || "(sem título)",
+            detalhes: [
+              item.processo?.numero || "Sem processo",
+              responsaveis ? `Responsável: ${responsaveis}` : "",
+              data ? `Limite: ${data.split("-").reverse().join("/")}` : "",
+              `Situação: ${String(item.status || "pendente").replace(/_/g, " ")}`,
+            ],
+          };
+        })}
+        rotuloConfirmar={`Concluir ${planoLote.abertos.length} atividade(s)`}
+        onConfirmar={planoLote.abertos.length > 0 ? executarConclusaoEmLote : undefined}
+      />
     </>
 
   );

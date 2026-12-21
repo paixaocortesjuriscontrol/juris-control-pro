@@ -1,9 +1,14 @@
 """User-facing additions to the official manuals, verified against release features."""
 
-VERSION = "10.5.69"
+VERSION = "10.5.70"
 RELEASE_DATE = "21 de dezembro de 2026"
 
 CHAPTERS = [
+    ("Novidades da versão 10.5.70", "A conclusão em lote pode ser desfeita e as conferências do lote abrem em painel lateral direito.", [
+        ("Desfazer último lote", ["Depois de usar Concluir em lote, aparece ao lado o botão Desfazer último lote, com a quantidade de atividades e o horário. O aviso de conclusão também traz o atalho Desfazer.", "Ao clicar, abre um painel à direita com a lista das atividades e a situação para a qual cada uma volta. Confirmando, cada atividade retorna exatamente à situação que tinha antes do lote e a data de cumprimento é apagada; ocorrências de atividades repetidas voltam a seguir a série.", "Atividades alteradas depois do lote (reabertas, baixadas ou protocoladas por alguém) ficam como estão, e o aviso final informa quantas ficaram de fora."]),
+        ("Até quando é possível desfazer", ["O botão vale para o último lote de cada pessoa, no mesmo navegador em que ele foi feito, por até 24 horas, mesmo depois de recarregar a página. Um lote novo substitui o anterior e, depois de desfeito, o botão some.", "As permissões são as mesmas da conclusão. O botão aparece na Lista do Painel, em Minha Agenda e na Central de Delegação."]),
+        ("Conferência em painel lateral", ["A conferência do Concluir em lote e a do Desfazer último lote abrem em painel à direita, por cima da Lista, com o cabeçalho e os botões fixos e a relação de atividades rolando no meio. Na Central de Delegação, as Ações em lote também abrem nesse painel e mostram a lista do que será concluído."]),
+    ]),
     ("Novidades da versão 10.5.69", "Concluir em lote ficou mais seguro, o atalho Protocolados/Baixados não mostra mais pendentes e a busca por número encontra atividades sem processo.", [
         ("Concluir em lote com conferência", ["Na Lista do Painel, marque as atividades e clique em Concluir em lote. Abre uma janela com a quantidade e a lista do que será concluído (título, processo, responsável, data limite e situação). Nada é gravado antes de confirmar.", "Só entram no lote as linhas que estão na tela e marcadas naquele momento. Ao trocar de dia, busca, aba, filtro ou página, as marcações são apagadas.", "Atividades já concluídas, protocoladas, baixadas ou canceladas ficam de fora e continuam como estavam; a janela informa quantas foram ignoradas."]),
         ("Atividade sem permissão não trava o lote", ["Se alguma atividade marcada for de outra pessoa e você não tiver liberação naquela coordenação, as demais são concluídas normalmente. O aviso final diz quantas foram concluídas e quais ficaram de fora, e elas continuam marcadas.", "A liberação é feita pelo coordenador, no menu Coordenações. A mesma regra vale em Minha Agenda e na Central de Delegação."]),

@@ -1,5 +1,10 @@
 # Roadmap
 
+## Desfazer último lote (21/12/2026)
+- [x] Botão e atalho no aviso; volta à situação anterior sem passar por cima de alterações posteriores; último lote por pessoa, mesmo navegador, 24 horas
+- [x] Conferências do lote e Ações em lote da Central de Delegação em painel lateral direito sobreposto
+- [ ] Conferir as telas com login. Não é possível daqui; aguarda a publicação da 10.5.70.
+
 ## Concluir em lote mais seguro (21/12/2026)
 - [x] Confirmação com a lista, só itens em aberto, marcações limpas quando a Lista muda, item sem permissão não derruba o lote (Lista do Painel, Minha Agenda, Central de Delegação)
 - [x] Protocolados/Baixados aplica sempre as duas situações e desliga junto com o filtro

@@ -5,13 +5,7 @@ import { concluirItensEmLote, type ItemConclusaoLote } from "@/lib/concluirItens
 import { resumoConclusaoLote, separarItensParaConclusao } from "@/lib/planoConclusaoLote";
 import { MSG_SOMENTE_RESPONSAVEL } from "@/hooks/usePodeAlterarItem";
 import { invalidarItensAgenda } from "@/lib/invalidarItensAgenda";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, CheckCircle2, UserPlus, Trash2, AlertTriangle } from "lucide-react";
@@ -91,7 +85,7 @@ export function AcoesEmLoteDialog({
           variant: "destructive",
         });
       } else {
-        toast({ title: "Itens concluídos!", description: texto });
+        toast({ title: "Itens concluídos!", description: `${texto} Para voltar atrás, use "Desfazer último lote" na tela.` });
       }
 
       onSuccess();
@@ -176,16 +170,16 @@ export function AcoesEmLoteDialog({
 
   return (
     <>
-      <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Ações em lote</DialogTitle>
-            <DialogDescription>
+      <Sheet open={open} onOpenChange={onOpenChange}>
+        <SheetContent side="right" className="w-full sm:max-w-xl p-0 flex flex-col gap-0">
+          <SheetHeader className="border-b px-6 py-4 text-left">
+            <SheetTitle>Ações em lote</SheetTitle>
+            <SheetDescription>
               Executar ação para {selectedIds.length} item(ns) selecionado(s)
-            </DialogDescription>
-          </DialogHeader>
+            </SheetDescription>
+          </SheetHeader>
 
-          <div className="space-y-4 py-4">
+          <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4">
             {/* Concluir em lote */}
             <div className="flex items-center justify-between p-4 border rounded-lg hover:bg-muted/50 transition-colors">
               <div className="flex items-center gap-3">
@@ -267,9 +261,25 @@ export function AcoesEmLoteDialog({
                 Excluir
               </Button>
             </div>
+            {planoLote.abertos.length > 0 && (
+              <div>
+                <p className="text-xs font-medium text-muted-foreground mb-2">Serão concluídas</p>
+                <div className="rounded-md border divide-y text-xs">
+                  {planoLote.abertos.map((item) => (
+                    <div key={String(item.id)} className="px-3 py-2">
+                      <div className="font-semibold break-words">{item.titulo || "(sem título)"}</div>
+                      <div className="text-muted-foreground">Situação: {String(item.status || "pendente").replace(/_/g, " ")}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
-        </DialogContent>
-      </Dialog>
+          <div className="border-t px-6 py-4 flex justify-end">
+            <Button variant="outline" onClick={() => onOpenChange(false)} disabled={loading}>Fechar</Button>
+          </div>
+        </SheetContent>
+      </Sheet>
 
       <AlertDialog open={confirmDeleteOpen} onOpenChange={setConfirmDeleteOpen}>
         <AlertDialogContent>

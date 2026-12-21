@@ -4,6 +4,7 @@ import { MainLayout } from "@/components/layout/MainLayout";
 import { useQuery, useQueryClient, useInfiniteQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useUserRole } from "@/hooks/useUserRole";
+import { DesfazerUltimoLote } from "@/components/lista/DesfazerUltimoLote";
 import { useAuth } from "@/contexts/AuthContext";
 import { format, parseISO, differenceInDays, isBefore, startOfDay, endOfDay, startOfWeek, endOfWeek, startOfMonth, endOfMonth, addDays } from "date-fns";
 import { toZonedTime } from "date-fns-tz";
@@ -869,6 +870,10 @@ export default function CentralDelegacao() {
                 </TabsList>
               </Tabs>
 
+              <DesfazerUltimoLote
+                className="gap-1.5"
+                onDesfeito={() => queryClient.invalidateQueries({ queryKey: ["atividades-delegacao"] })}
+              />
               {selectedItems.length > 0 && (
                 <Button 
                   variant="outline" 
