@@ -1,8 +1,9 @@
 // Versão do sistema - atualizar a cada release
-export const APP_VERSION = "10.5.66";
+export const APP_VERSION = "10.5.67";
 
 // Changelog resumido (opcional, para referência interna)
 export const VERSION_HISTORY = [
+  { version: "10.5.67", date: "2026-12-21", notes: "Painel de Controle, Lista: novo seletor Mostrar por (Data limite, Data fatal, Data-base ou Data do cadastro) ao lado da data, com os recortes Cadastradas por mim e Sem processo; a busca por data-base e por cadastro encontra atividades que vencem em outros dias ou meses. O botão ao lado de Limite passa a indicar que só muda a ordem das linhas." },
   { version: "10.5.66", date: "2026-12-21", notes: "Acompanhamento Especial: a IA deixa de parafrasear andamentos curtos; WhatsApp, e-mail e ficha mostram o texto do tribunal uma única vez, com a categoria útil, e mantêm resumo apenas quando ele ajuda a sintetizar uma movimentação longa. Categoria sem resumo não fica pendente de nova análise." },
   { version: "10.5.65", date: "2026-12-18", notes: "Relatório de atividades: nova coluna Descrição imediatamente depois de Título, com o texto gravado pelos advogados na tarefa, inclusive nas linhas acrescentadas pela conferência da exportação." },
   { version: "10.5.64", date: "2026-12-18", notes: "Saneamento da carteira ganha tela própria em Processos e Casos: histórico por coordenação, relatório gravado com uma linha por processo (situação, movimentações vistas e novas, partes, campos preenchidos e nomes dos campos divergentes), filtro por situação, planilha e botão Continuar para o que ficou sem consultar; a ficha do processo mostra o último saneamento. O atalho antigo da Monitoração leva à nova tela." },

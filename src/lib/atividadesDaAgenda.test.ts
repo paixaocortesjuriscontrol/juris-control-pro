@@ -1,6 +1,7 @@
 import { test as it } from "node:test";
 import { strict as assert } from "node:assert";
-import { agruparAtividadesDaAgenda, filtrarPorAtividades, dataDoItemNaAgenda, itemCaiNoDia } from "./atividadesDaAgenda";
+import { agruparAtividadesDaAgenda, filtrarPorAtividades, dataDoItemNaAgenda, itemCaiNoDia, itemSemProcesso, idRegistroBase } from "./atividadesDaAgenda";
+import { agruparDiasEmJanelas, janelaBrtDoDia } from "./listaDiaReferencia";
 import { modeloAtualDoRegistro, montarCatalogoModelos } from "./modeloTarefa";
 
 const itens = [
@@ -59,4 +60,49 @@ it("evento gravado em UTC segue os dias de Brasília", () => {
   const diaInteiro = { id: "d", origem: "evento", data_inicio: "2026-12-16 03:00:00+00", data_fim: "2026-12-18 02:59:59+00" };
   assert.equal(itemCaiNoDia(diaInteiro, "2026-12-17"), true);
   assert.equal(itemCaiNoDia(diaInteiro, "2026-12-18"), false);
+});
+
+// Reclamação da Jéssica: prazo com data-base 03/12 vence em outro dia e não aparecia ao escolher o dia 3.
+const prazoJessica = {
+  id: "p", origem: "tarefa", tipo: "prazo", data_base: "2026-12-03", data_vencimento: "2026-12-11",
+  data_fatal: "2026-12-15", created_at: "2026-12-04T01:30:00+00:00", processo_id: null,
+};
+it("data limite continua sendo o padrão do dia", () => {
+  assert.equal(itemCaiNoDia(prazoJessica, "2026-12-03"), false);
+  assert.equal(itemCaiNoDia(prazoJessica, "2026-12-11"), true);
+});
+it("data-base mostra o prazo no dia usado para contar, não no vencimento", () => {
+  assert.equal(itemCaiNoDia(prazoJessica, "2026-12-03", false, "base"), true);
+  assert.equal(itemCaiNoDia(prazoJessica, "2026-12-11", false, "base"), false);
+  assert.equal(itemCaiNoDia({ id: "e", origem: "evento", data_inicio: "2026-12-03T12:00:00Z" }, "2026-12-03", false, "base"), false);
+});
+it("data fatal compara só a fatal, sem cair na limite", () => {
+  assert.equal(itemCaiNoDia(prazoJessica, "2026-12-15", false, "fatal"), true);
+  assert.equal(itemCaiNoDia({ ...prazoJessica, data_fatal: null }, "2026-12-11", false, "fatal"), false);
+});
+it("data do cadastro usa o dia de Brasília (22h30 do dia 3 é dia 3, não dia 4)", () => {
+  assert.equal(itemCaiNoDia(prazoJessica, "2026-12-03", false, "cadastro"), true);
+  assert.equal(itemCaiNoDia(prazoJessica, "2026-12-04", false, "cadastro"), false);
+  assert.equal(itemCaiNoDia({ ...prazoJessica, created_at: "2026-12-03T02:59:00+00:00" }, "2026-12-03", false, "cadastro"), false);
+});
+it("sem processo: nem vínculo nem número gravado", () => {
+  assert.equal(itemSemProcesso(prazoJessica), true);
+  assert.equal(itemSemProcesso({ processo_id: "x" }), false);
+  assert.equal(itemSemProcesso({ processo_id: null, processo: { numero: "0001" } }), false);
+});
+it("ocorrências de uma série valem como um registro", () => {
+  assert.equal(idRegistroBase({ id: "abc::2026-12-03" }), "abc");
+  assert.equal(idRegistroBase({ id: "abc-x", recorrencia_pai_id: "abc" }), "abc");
+});
+it("dia de Brasília vira a janela certa em UTC", () => {
+  assert.deepEqual(janelaBrtDoDia("2026-12-03"), { inicioIso: "2026-12-03T03:00:00.000Z", fimIso: "2026-12-04T03:00:00.000Z" });
+});
+it("dias próximos viram um período; distantes ficam separados; respeita o máximo", () => {
+  assert.deepEqual(
+    agruparDiasEmJanelas(["2026-12-17", "2026-12-04", "2026-12-05", "2026-12-04", "2027-03-01", ""]),
+    [{ inicio: "2026-12-04", fim: "2026-12-05" }, { inicio: "2026-12-17", fim: "2026-12-17" }, { inicio: "2027-03-01", fim: "2027-03-01" }],
+  );
+  const espalhados = Array.from({ length: 40 }, (_, i) => `2026-${String(1 + (i % 12)).padStart(2, "0")}-${String(1 + ((i * 7) % 28)).padStart(2, "0")}`);
+  assert.ok(agruparDiasEmJanelas(espalhados, 12).length <= 12);
+  assert.deepEqual(agruparDiasEmJanelas([]), []);
 });

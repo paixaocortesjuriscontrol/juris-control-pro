@@ -1,9 +1,14 @@
 """User-facing additions to the official manuals, verified against release features."""
 
-VERSION = "10.5.66"
+VERSION = "10.5.67"
 RELEASE_DATE = "21 de dezembro de 2026"
 
 CHAPTERS = [
+    ("Novidades da versão 10.5.67", "A Lista do Painel de Controle passa a localizar atividades pela data-base ou pelo dia do cadastro.", [
+        ("Mostrar por", ["No Painel de Controle, abra a visão Lista. Ao lado da data há o seletor Mostrar por, com Data limite (padrão), Data fatal, Data-base e Data do cadastro.", "Data-base é a data usada para contar o prazo; Data do cadastro é o dia em que a atividade foi criada, no horário de Brasília. Nessas opções a lista traz as atividades mesmo que vençam em outro dia ou em outro mês, e mostra a data escolhida abaixo da Limite para conferência."]),
+        ("Cadastradas por mim e Sem processo", ["Cadastradas por mim mostra só o que você mesmo criou, ainda que não seja responsável nem envolvido. Sem processo mostra só as atividades sem processo vinculado.", "Os demais filtros do Painel continuam valendo sobre o resultado."]),
+        ("Ordem das linhas", ["O botão ao lado de Limite, no cabeçalho da lista, só muda a ordem das linhas (Publicação, Limite ou Fatal). Ele não troca a data usada na busca."]),
+    ]),
     ("Novidades da versão 10.5.66", "O resumo com IA do Acompanhamento Especial deixa de repetir andamentos curtos.", [
         ("Movimentações sem texto duplicado", ["Quando o andamento do tribunal já for curto e autoexplicativo, o WhatsApp, o e-mail e a ficha mostram o texto original uma única vez, com a categoria quando ela for útil.", "A IA continua classificando a movimentação, mas não grava uma paráfrase como resumo. A categoria Outra não aparece como explicação no aviso.", "Em textos longos, o resumo continua sendo apresentado antes do original somente quando realmente ajuda a sintetizar o conteúdo. A mudança também vale para os resumos curtos já gravados, sem reenviar avisos antigos."]),
     ]),

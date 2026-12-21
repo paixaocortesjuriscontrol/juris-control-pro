@@ -67,6 +67,8 @@ export interface ItemAgendaUnificado {
   tipo_tarefa?: string | null;
   data_vencimento?: string | null;
   data_fatal?: string | null;
+  /** Data usada para contar o prazo (só tarefas e prazos). */
+  data_base?: string | null;
   data_prevista?: string | null;
   data_cumprimento?: string | null;
   origem_importacao?: string | null;
@@ -1070,6 +1072,7 @@ export async function fetchAgendaPage(
                   tipo_tarefa: tarefa.tipo_tarefa,
                   data_vencimento: tarefa.data_vencimento,
                   data_fatal: tarefa.data_fatal,
+                  data_base: (tarefa as any).data_base ?? null,
                   data_prevista: (tarefa as any).data_prevista ?? null,
                   data_cumprimento: (tarefa as any).data_cumprimento ?? null,
                   origem_importacao: (tarefa as any).origem ?? null,

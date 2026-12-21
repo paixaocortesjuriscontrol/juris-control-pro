@@ -211,6 +211,8 @@ interface ListaAtividadesViewProps {
    * informado, as atividades desses processos ganham a bolinha vermelha "A".
    */
   processosAcompanhados?: ReadonlySet<string>;
+  /** Mostra, junto da data limite, a data-base ou o dia do cadastro (conferência). */
+  dataApoio?: "base" | "cadastro";
 }
 
 export default function ListaAtividadesView({
@@ -225,6 +227,7 @@ export default function ListaAtividadesView({
   onEtiquetasChange,
   ocultarFiltroEtiquetas = false,
   processosAcompanhados,
+  dataApoio,
 }: ListaAtividadesViewProps = {}) {
   const { user } = useAuth();
   const queryClient = useQueryClient();
@@ -689,6 +692,13 @@ export default function ListaAtividadesView({
     staleTime: 60_000,
   });
 
+  const dataHoraCadastro = (v: string) => {
+    const d = new Date(v);
+    return isNaN(d.getTime())
+      ? ""
+      : d.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }).replace(",", "");
+  };
+
   function fmtDateTime(dateStr?: string | null, horaStr?: string | null) {
     if (!dateStr) return "—";
     try {
@@ -1150,11 +1160,12 @@ export default function ListaAtividadesView({
                           const key = `${sortData.field}-${sortData.dir}`;
                           setSortData(cycle[key] ?? { field: "publicacao", dir: "desc" });
                         }}
+                        title="Só muda a ordem das linhas; não filtra. Clique para trocar."
                         className="inline-flex items-center gap-1 hover:text-foreground transition-colors"
                       >
                         Limite
                         <span className="text-[10px] font-normal text-muted-foreground">
-                          ({sortData.field === "publicacao" ? "Pub." : sortData.field === "limite" ? "Limite" : "Fatal"}
+                          (Ordem: {sortData.field === "publicacao" ? "Publicação" : sortData.field === "limite" ? "Limite" : "Fatal"}
                           {sortData.dir === "asc" ? " ↑" : " ↓"})
                         </span>
                       </button>
@@ -1266,6 +1277,12 @@ export default function ListaAtividadesView({
                           </TableCell>
                           <TableCell className="pt-3 pb-1 align-top text-[11px] font-medium whitespace-nowrap">
                             {fmtDateTime(item.data_vencimento || item.data_inicio, (r as any).hora_fatal)}
+                            {dataApoio === "base" && (item as any).data_base && (
+                              <div className="font-normal text-muted-foreground">Data-base: {fmtDateTime((item as any).data_base)}</div>
+                            )}
+                            {dataApoio === "cadastro" && item.created_at && (
+                              <div className="font-normal text-muted-foreground">Cadastro: {dataHoraCadastro(item.created_at)}</div>
+                            )}
                           </TableCell>
                           <TableCell className="pt-3 pb-1 align-top text-[11px] whitespace-nowrap">
                             {item.data_fatal ? fmtDateTime(item.data_fatal, (r as any).hora_fatal) : <span className="text-muted-foreground">—</span>}

@@ -98,7 +98,8 @@ import { EdicaoItemPanel } from "@/components/agenda/EdicaoItemPanel";
 import { ItemDrawer } from "@/components/agenda/ItemDrawer";
 import { ItemCalendarioResponsabilidade } from "@/components/minhas-responsabilidades/ItemCalendarioResponsabilidade";
 import { toZonedTime } from "date-fns-tz";
-import { agruparAtividadesDaAgenda, chaveAtividade, dataDoItemNaAgenda, itemCaiNoDia } from "@/lib/atividadesDaAgenda";
+import { agruparAtividadesDaAgenda, chaveAtividade, dataDoItemNaAgenda, itemCaiNoDia, itemSemProcesso, ROTULO_REFERENCIA_DIA, type ReferenciaDiaLista } from "@/lib/atividadesDaAgenda";
+import { buscarItensDoDiaPorReferencia } from "@/lib/buscarListaDiaReferencia";
 import { subatividadeNaCoordenacao } from "@/lib/escopoSubatividades";
 import { AtividadesDaAgendaChips } from "@/components/painel/AtividadesDaAgendaChips";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
@@ -305,6 +306,10 @@ export default function PainelControle() {
   const [mesAtual, setMesAtual] = useState(new Date());
   /** Dia exibido na visão Lista (yyyy-MM-dd); vazio = hoje. */
   const [diaLista, setDiaLista] = useState<string>("");
+  // A que data o dia da Lista se refere, e os recortes "por mim" e "sem processo".
+  const [refDiaLista, setRefDiaLista] = useSessionState<ReferenciaDiaLista>("painel-lista-ref-dia", "limite");
+  const [listaSoMinhas, setListaSoMinhas] = useSessionState<boolean>("painel-lista-so-minhas", false);
+  const [listaSemProcesso, setListaSemProcesso] = useSessionState<boolean>("painel-lista-sem-processo", false);
   // Etiquetas da Lista: filtro exibido ao lado da data, no cabeçalho do modo Lista.
   const [listaEtiquetas, setListaEtiquetas] = useSessionState<string[]>("lista-atv-etiquetas", []);
   const [selectedItem, setSelectedItem] = useState<ItemAgendaUnificado | null>(null);
@@ -1374,15 +1379,53 @@ export default function PainelControle() {
     },
   });
   const usarListaDiaRapida = listaDiaRapidaAtiva && !!listaDiaQuery.data;
-  const itensListaVisiveis = useMemo(
-    () =>
-      usarListaDiaRapida
+  // Data fatal, data-base, dia do cadastro ou "Cadastradas por mim": essas atividades
+  // vencem em outros dias (ou não têm a pessoa como responsável), então a Lista
+  // busca direto pelo dia escolhido em vez de depender do mês carregado.
+  const listaRefAtiva = listaPorDia && (refDiaLista !== "limite" || listaSoMinhas);
+  const filtrosListaRef = useMemo(() => {
+    const { dataInicio: _i, dataFim: _f, enabled: _e, ...escopo } = filters as any;
+    // "Cadastradas por mim" sai do escopo pessoal: a pessoa pode ter cadastrado
+    // atividades sem ser responsável nem envolvida.
+    if (listaSoMinhas && escopoExportacaoMim) {
+      return {
+        ...escopo,
+        ...escopoExportacaoMim,
+        pessoal: undefined,
+        responsavelIds: "responsavelIds" in escopoExportacaoMim ? escopoExportacaoMim.responsavelIds : undefined,
+      };
+    }
+    return escopo;
+  }, [filters, listaSoMinhas, escopoExportacaoMim]);
+  const listaRefQuery = useQuery({
+    // Prefixo "agenda-unificada": recarrega sozinha quando uma atividade é salva.
+    queryKey: ["agenda-unificada", "painel-lista-dia-ref", refDiaLista, diaListaEfetivo, listaSoMinhas, JSON.stringify(filtrosListaRef), user?.id],
+    enabled: listaRefAtiva && !!user?.id,
+    staleTime: 60_000,
+    queryFn: () =>
+      buscarItensDoDiaPorReferencia({
+        referencia: refDiaLista,
+        dia: diaListaEfetivo,
+        filtros: filtrosListaRef,
+        userId: user?.id,
+        somenteCriadoPor: listaSoMinhas ? user?.id : undefined,
+      }),
+  });
+  // Itens da busca própria, antes do filtro de atividades (para os chips do topo).
+  const itensListaRefBase = useMemo(
+    () => (listaRefAtiva ? (listaRefQuery.data?.itens ?? []) : []) as any[],
+    [listaRefAtiva, listaRefQuery.data],
+  );
+  const itensListaVisiveis = useMemo(() => {
+    const base = listaRefAtiva
+      ? itensListaRefBase.filter((i: any) => passaFiltrosPainel(i, true))
+      : usarListaDiaRapida
         ? (listaDiaQuery.data as any[]).filter(
             (i: any) => passaFiltrosPainel(i) && itemCaiNoDia(i, diaListaEfetivo, usarFatalLista),
           )
-        : itensListaExibidos,
-    [usarListaDiaRapida, listaDiaQuery.data, passaFiltrosPainel, usarFatalLista, diaListaEfetivo, itensListaExibidos],
-  );
+        : itensListaExibidos;
+    return listaPorDia && listaSemProcesso ? base.filter(itemSemProcesso) : base;
+  }, [listaRefAtiva, itensListaRefBase, usarListaDiaRapida, listaDiaQuery.data, passaFiltrosPainel, usarFatalLista, diaListaEfetivo, itensListaExibidos, listaPorDia, listaSemProcesso]);
   const navDiaLista = (delta: number) => {
     const d = addDays(new Date(`${diaListaEfetivo}T12:00:00`), delta);
     setDiaLista(format(d, "yyyy-MM-dd"));
@@ -1391,10 +1434,13 @@ export default function PainelControle() {
 
   // Tipos de tarefa presentes na agenda carregada (contados sem o próprio filtro de tipo)
   const atividadesOpcoes = useMemo(() => {
-    let base = itensAgenda.filter((i) => passaFiltrosPainel(i, false, false, true));
-    if (listaPorDia) base = base.filter((i: any) => itemCaiNoDia(i, diaListaEfetivo, usarFatalLista));
+    let base = listaRefAtiva
+      ? itensListaRefBase.filter((i: any) => passaFiltrosPainel(i, true, false, true))
+      : itensAgenda.filter((i) => passaFiltrosPainel(i, false, false, true));
+    if (listaPorDia && !listaRefAtiva) base = base.filter((i: any) => itemCaiNoDia(i, diaListaEfetivo, usarFatalLista));
+    if (listaPorDia && listaSemProcesso) base = base.filter(itemSemProcesso);
     return agruparAtividadesDaAgenda(base, modeloPorTarefa);
-  }, [itensAgenda, passaFiltrosPainel, listaPorDia, diaListaEfetivo, usarFatalLista, modeloPorTarefa]);
+  }, [itensAgenda, passaFiltrosPainel, listaPorDia, diaListaEfetivo, usarFatalLista, modeloPorTarefa, listaRefAtiva, itensListaRefBase, listaSemProcesso]);
 
   // ===== Classificação de um item (mesma regra do filtro de classificação) =====
   const classificarItem = (item: any): "audiencia" | "prazo" | "parcelamento" | "evento" | "tarefa" | "ata" => {
@@ -3509,6 +3555,37 @@ export default function PainelControle() {
                   {diaListaEfetivo !== hoje_str && (
                     <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={() => setDiaLista("")}>Hoje</Button>
                   )}
+                  <Select value={refDiaLista} onValueChange={(v) => setRefDiaLista(v as ReferenciaDiaLista)}>
+                    <SelectTrigger className="h-7 w-[190px] text-xs px-2" aria-label="Mostrar por">
+                      <span className="text-muted-foreground mr-1">Mostrar por:</span>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {(Object.keys(ROTULO_REFERENCIA_DIA) as ReferenciaDiaLista[]).map((r) => (
+                        <SelectItem key={r} value={r} className="text-xs">{ROTULO_REFERENCIA_DIA[r]}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {([
+                    ["Cadastradas por mim", listaSoMinhas, setListaSoMinhas, "Só o que você mesmo cadastrou, mesmo sem ser responsável"],
+                    ["Sem processo", listaSemProcesso, setListaSemProcesso, "Só atividades sem processo vinculado"],
+                  ] as const).map(([rotulo, ativo, alterar, dica]) => (
+                    <button
+                      key={rotulo}
+                      type="button"
+                      title={dica}
+                      aria-pressed={ativo}
+                      onClick={() => alterar(!ativo)}
+                      className={cn(
+                        "h-7 px-2.5 rounded-full text-xs font-medium transition-colors border",
+                        ativo
+                          ? "bg-primary text-primary-foreground border-primary"
+                          : "bg-background text-muted-foreground border-border hover:bg-muted hover:text-foreground",
+                      )}
+                    >
+                      {rotulo}
+                    </button>
+                  ))}
                   <div className="ml-auto flex items-center gap-2 min-w-0 flex-wrap">
                     <EtiquetaFilter
                       modulo="itens"
@@ -3517,9 +3594,21 @@ export default function PainelControle() {
                       value={listaEtiquetas}
                       onChange={setListaEtiquetas}
                     />
-                    <span className="text-xs text-muted-foreground whitespace-nowrap">{itensListaVisiveis.length} itens no dia</span>
+                    <span className="text-xs text-muted-foreground whitespace-nowrap">
+                      {listaRefAtiva && listaRefQuery.isFetching && !listaRefQuery.data
+                        ? "Buscando…"
+                        : `${itensListaVisiveis.length} ${refDiaLista === "limite" ? "itens no dia" : `itens com ${ROTULO_REFERENCIA_DIA[refDiaLista].toLowerCase()} neste dia`}`}
+                    </span>
                   </div>
                 </div>
+              )}
+              {listaRefAtiva && listaRefQuery.isError && (
+                <p className="text-xs text-destructive">Não foi possível buscar as atividades deste dia. Tente novamente.</p>
+              )}
+              {listaRefAtiva && listaRefQuery.data?.parcial && (
+                <p className="text-xs text-amber-700 dark:text-amber-400">
+                  Há atividades demais para este dia: a lista pode estar incompleta. Marque "Cadastradas por mim" ou escolha uma coordenação para reduzir.
+                </p>
               )}
               <div>
                 <div className="flex items-center justify-between gap-2 mb-1">
@@ -3552,6 +3641,8 @@ export default function PainelControle() {
               externalLoading={
                 buscaGlobalAtiva && !drill
                   ? buscaGlobalQuery.isLoading
+                  : listaRefAtiva
+                    ? listaRefQuery.isLoading
                   : listaPorDia
                     ? (listaDiaRapidaAtiva ? !usarListaDiaRapida && listaDiaQuery.isLoading : isLoading)
                     : isLoading || (vencidosAtivo && vencidosQuery.isLoading)
@@ -3562,6 +3653,7 @@ export default function PainelControle() {
               onEtiquetasChange={setListaEtiquetas}
               ocultarFiltroEtiquetas={!modoProtocoladosBaixados}
               processosAcompanhados={processosAcompanhados}
+              dataApoio={listaPorDia && (refDiaLista === "base" || refDiaLista === "cadastro") ? refDiaLista : undefined}
             />
             </div>
           </div>

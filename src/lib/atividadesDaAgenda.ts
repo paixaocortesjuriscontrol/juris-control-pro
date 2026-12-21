@@ -64,11 +64,47 @@ export function dataDoItemNaAgenda(item: any, usarFatal = false): string {
   return String(d ?? "").slice(0, 10);
 }
 
+/** A que data o dia escolhido na Lista se refere. */
+export type ReferenciaDiaLista = "limite" | "fatal" | "base" | "cadastro";
+
+export const ROTULO_REFERENCIA_DIA: Record<ReferenciaDiaLista, string> = {
+  limite: "Data limite",
+  fatal: "Data fatal",
+  base: "Data-base",
+  cadastro: "Data do cadastro",
+};
+
+/** Itens repetidos (ocorrências de uma série) valem como um só registro. */
+export const idRegistroBase = (item: any): string =>
+  String(item?.recorrencia_pai_id ?? String(item?.id ?? "").split("::")[0]);
+
+/** Atividade sem processo vinculado (nem número gravado). */
+export const itemSemProcesso = (item: any): boolean =>
+  !item?.processo_id && !String(item?.processo?.numero ?? "").trim();
+
 /**
  * Indica se o item deve aparecer no dia informado (yyyy-MM-dd).
  * Eventos/audiências de vários dias aparecem em todos os dias entre início e fim.
+ * `referencia` troca a data comparada: fatal e data-base só existem em tarefas e
+ * prazos; cadastro usa o dia de Brasília em que o registro foi criado.
  */
-export function itemCaiNoDia(item: any, dia: string, usarFatal = false): boolean {
+export function itemCaiNoDia(
+  item: any,
+  dia: string,
+  usarFatal = false,
+  referencia: ReferenciaDiaLista = "limite",
+): boolean {
+  if (referencia === "base") {
+    return item?.origem === "tarefa" && !!item.data_base && String(item.data_base).slice(0, 10) === dia;
+  }
+  if (referencia === "fatal") {
+    return item?.origem === "tarefa" && !!item.data_fatal && String(item.data_fatal).slice(0, 10) === dia;
+  }
+  if (referencia === "cadastro") {
+    // Prazos gerados a partir do processo não têm cadastro próprio.
+    if (String(item?.id ?? "").startsWith("prazo-tst-")) return false;
+    return !!item?.created_at && diaBrt(item.created_at) === dia;
+  }
   const inicio = dataDoItemNaAgenda(item, usarFatal);
   if (inicio === dia) return true;
   if (item?.origem === "tarefa" || !item?.data_fim) return false;
