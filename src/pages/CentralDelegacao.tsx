@@ -1068,6 +1068,9 @@ export default function CentralDelegacao() {
         open={acoesLoteOpen}
         onOpenChange={setAcoesLoteOpen}
         selectedIds={selectedItems}
+        selectedItens={(atividadesFiltradas as any[])
+          .filter((a) => selectedItems.includes(a.id))
+          .map((a) => ({ id: a.id, tipo: "tarefa", origem: "tarefa", status: a.status, titulo: a.titulo }))}
         onSuccess={() => {
           setSelectedItems([]);
           queryClient.invalidateQueries({ queryKey: ["atividades-delegacao"] });
