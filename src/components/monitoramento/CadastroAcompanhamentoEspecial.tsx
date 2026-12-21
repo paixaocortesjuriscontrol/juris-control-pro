@@ -417,7 +417,7 @@ export function CadastroAcompanhamentoEspecial() {
       <div>
         <Label>Resumo das movimentações com IA</Label>
         <p className="text-xs text-muted-foreground">
-          Classifica e resume cada movimentação nova. Se a coordenação já ligou para todos os processos, vale mesmo sem marcar aqui.
+          Classifica cada movimentação nova e resume só quando isso ajuda a ler textos longos. Se a coordenação já ligou para todos os processos, vale mesmo sem marcar aqui.
         </p>
       </div>
     </div>

@@ -1,9 +1,12 @@
 """User-facing additions to the official manuals, verified against release features."""
 
-VERSION = "10.5.65"
-RELEASE_DATE = "18 de dezembro de 2026"
+VERSION = "10.5.66"
+RELEASE_DATE = "21 de dezembro de 2026"
 
 CHAPTERS = [
+    ("Novidades da versão 10.5.66", "O resumo com IA do Acompanhamento Especial deixa de repetir andamentos curtos.", [
+        ("Movimentações sem texto duplicado", ["Quando o andamento do tribunal já for curto e autoexplicativo, o WhatsApp, o e-mail e a ficha mostram o texto original uma única vez, com a categoria quando ela for útil.", "A IA continua classificando a movimentação, mas não grava uma paráfrase como resumo. A categoria Outra não aparece como explicação no aviso.", "Em textos longos, o resumo continua sendo apresentado antes do original somente quando realmente ajuda a sintetizar o conteúdo. A mudança também vale para os resumos curtos já gravados, sem reenviar avisos antigos."]),
+    ]),
     ("Novidades da versão 10.5.65", "O relatório de atividades passa a incluir a descrição gravada na tarefa.", [
         ("Descrição no relatório de atividades", ["No Painel de Controle, clique em Exportar Atividade e gere a planilha normalmente.", "Na aba Atividades, a coluna Descrição aparece imediatamente depois de Título e traz o texto que o advogado gravou na tarefa, preservando as quebras de linha. Atividades sem descrição ficam com a célula vazia."]),
     ]),

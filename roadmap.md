@@ -1,5 +1,10 @@
 # Roadmap
 
+## Resumo com IA sem repetir a movimentação (21/12/2026)
+- [x] Evitar paráfrases de andamentos curtos e aceitar categoria sem resumo como processamento concluído
+- [x] Aplicar a apresentação sem duplicação no WhatsApp, e-mail e ficha, inclusive nos resumos já gravados
+- [x] Testar os dois exemplos reais, atualizar manuais/versão e implantar a função — 41 testes da função e 11 da tela passaram; versão 10.5.66, sem consulta paga
+
 ## Recursos equivalentes ao Argos e ao Dutch (18/12/2026)
 - [x] Etapa 1: resumo das movimentações com IA por coordenação (Todos os processos / Escolha em cada processo) e por processo, regra garantida no banco
 - [x] Etapa 1: classificação por regras + resumo por IA gravados no evento, exibidos na ficha e no aviso consolidado; falha da IA deixa o resumo pendente (13 testes)

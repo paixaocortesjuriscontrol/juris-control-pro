@@ -23,7 +23,7 @@ import {
   deveResumirEvento,
   interpretarResposta,
   montarMensagemUsuario,
-  prefixoAviso,
+  montarTextoAviso,
   MAX_EVENTOS_POR_CHAMADA,
   PROMPT_SISTEMA,
   type EventoParaResumo,
@@ -63,7 +63,7 @@ async function resumirEventos(
     return {
       resumos,
       modelo: typeof dados?.model === "string" ? dados.model : "gemini-flash-latest",
-      erro: resumos.length === 0 ? "A IA devolveu uma resposta sem resumos válidos." : null,
+      erro: resumos.length === 0 ? "A IA devolveu uma resposta sem classificações válidas." : null,
     };
   } catch (e) {
     return { resumos: [], modelo: null, erro: (e as Error)?.message ?? String(e) };
@@ -1287,11 +1287,10 @@ serve(async (req) => {
           console.error("[acomp-especial] resumo com IA falhou:", iaErro);
         }
       }
-      // Categoria e resumo entram no mesmo aviso, antes do texto original.
+      // Resumo só entra quando acrescenta informação; andamento curto aparece uma vez.
       for (const n of novosResumo) {
         const ri = n.id ? resumoPorId.get(n.id) : undefined;
-        const prefixo = prefixoAviso(ri?.categoria, ri?.resumo);
-        if (prefixo) n.conteudo = `${prefixo} — Texto original: ${n.conteudo}`;
+        n.conteudo = montarTextoAviso(n.conteudo, ri?.categoria, ri?.resumo);
       }
 
       // Envio consolidado (1 email + 1 WhatsApp por processo, listando todos os novos)

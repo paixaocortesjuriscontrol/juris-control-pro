@@ -4,7 +4,7 @@ import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { Sparkles, Paperclip } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { rotuloCategoria } from "@/lib/resumoIaAcompanhamento";
+import { resumoAgregaInformacao, rotuloCategoria } from "@/lib/resumoIaAcompanhamento";
 
 interface Props {
   processoId?: string;
@@ -57,41 +57,43 @@ export function AcompanhamentoEspecialEventos({ processoId, limit = 20, showProc
 
   return (
     <div className="space-y-2">
-      {data.map((ev: any) => (
-        <div key={ev.id} className="border-l-2 border-amber-500/60 pl-3 py-2">
-          <div className="flex items-center gap-2 flex-wrap text-xs text-muted-foreground">
-            <Sparkles className="w-3 h-3 text-amber-500" />
-            <span>{ev.step_date ? format(new Date(ev.step_date), "dd/MM/yyyy HH:mm", { locale: ptBR }) : "—"}</span>
-            {ev.tribunal && <Badge variant="outline" className="text-[10px] h-4">{ev.tribunal}</Badge>}
-            {ev.instancia && <Badge variant="outline" className="text-[10px] h-4">{ev.instancia}</Badge>}
-            {ev.anexos_count > 0 && (
-              <span className="inline-flex items-center gap-1"><Paperclip className="w-3 h-3" />{ev.anexos_count}</span>
+      {data.map((ev: any) => {
+        const resumoVisivel = resumoAgregaInformacao(ev.conteudo, ev.ia_resumo)
+          ? String(ev.ia_resumo).trim()
+          : "";
+        const categoriaVisivel = ev.ia_categoria === "outra" ? null : rotuloCategoria(ev.ia_categoria);
+        return (
+          <div key={ev.id} className="border-l-2 border-amber-500/60 pl-3 py-2">
+            <div className="flex items-center gap-2 flex-wrap text-xs text-muted-foreground">
+              <Sparkles className="w-3 h-3 text-amber-500" />
+              <span>{ev.step_date ? format(new Date(ev.step_date), "dd/MM/yyyy HH:mm", { locale: ptBR }) : "—"}</span>
+              {ev.tribunal && <Badge variant="outline" className="text-[10px] h-4">{ev.tribunal}</Badge>}
+              {ev.instancia && <Badge variant="outline" className="text-[10px] h-4">{ev.instancia}</Badge>}
+              {ev.anexos_count > 0 && (
+                <span className="inline-flex items-center gap-1"><Paperclip className="w-3 h-3" />{ev.anexos_count}</span>
+              )}
+              {showProcesso && ev.processo?.numero && (
+                <span className="font-mono">{ev.processo.numero}</span>
+              )}
+            </div>
+            <div className="mt-1 flex items-start gap-2">
+              {categoriaVisivel && <Badge className="h-5 shrink-0 text-[10px]">{categoriaVisivel}</Badge>}
+              <p className={`text-sm whitespace-pre-wrap ${resumoVisivel ? "font-medium" : ""}`}>
+                {resumoVisivel || ev.conteudo}
+              </p>
+            </div>
+            {resumoVisivel && (
+              <>
+                <p className="mt-1 text-[11px] uppercase tracking-wide text-muted-foreground">Texto original · resumo feito por IA, confira</p>
+                <p className="text-sm whitespace-pre-wrap text-muted-foreground">{ev.conteudo}</p>
+              </>
             )}
-            {showProcesso && ev.processo?.numero && (
-              <span className="font-mono">{ev.processo.numero}</span>
+            {!resumoVisivel && ev.ia_pendente && (
+              <p className="mt-1 text-[11px] italic text-muted-foreground">Resumo com IA pendente: será refeito na próxima verificação.</p>
             )}
           </div>
-          {ev.ia_resumo ? (
-            <>
-              <div className="mt-1 flex items-start gap-2">
-                {rotuloCategoria(ev.ia_categoria) && (
-                  <Badge className="h-5 shrink-0 text-[10px]">{rotuloCategoria(ev.ia_categoria)}</Badge>
-                )}
-                <p className="text-sm font-medium">{ev.ia_resumo}</p>
-              </div>
-              <p className="mt-1 text-[11px] uppercase tracking-wide text-muted-foreground">Texto original · resumo feito por IA, confira</p>
-              <p className="text-sm whitespace-pre-wrap text-muted-foreground">{ev.conteudo}</p>
-            </>
-          ) : (
-            <>
-              <p className="text-sm mt-1 whitespace-pre-wrap">{ev.conteudo}</p>
-              {ev.ia_pendente && (
-                <p className="mt-1 text-[11px] italic text-muted-foreground">Resumo com IA pendente: será refeito na próxima verificação.</p>
-              )}
-            </>
-          )}
-        </div>
-      ))}
+        );
+      })}
     </div>
   );
 }

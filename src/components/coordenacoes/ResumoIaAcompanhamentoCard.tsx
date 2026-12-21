@@ -52,7 +52,7 @@ export function ResumoIaAcompanhamentoCard({ coordenacaoId }: { coordenacaoId: s
         <div className="min-w-0 flex-1">
           <h3 className="font-semibold text-foreground">Resumo das movimentações com IA</h3>
           <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-            No Acompanhamento Especial, classifica cada movimentação nova e escreve um resumo curto, mantendo o texto original.
+            No Acompanhamento Especial, classifica cada movimentação nova e resume apenas quando isso ajuda a ler textos longos, sem repetir andamentos curtos.
           </p>
           <RadioGroup
             value={modo ?? "por_processo"}
