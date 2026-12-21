@@ -3,11 +3,11 @@ import { strict as assert } from "node:assert";
 import { QueryClient } from "@tanstack/react-query";
 import { consultarIndicadoresEmLotes, LOTES_SIMULTANEOS, precisaResumoGeralComentarios, deveAguardarResumoComentarios } from "./consultaIndicadores";
 
-test("resumo geral de comentários evita duplicar as visões com consulta própria", () => {
+test("sem filtro, nenhuma visão repete o resumo geral dos itens exibidos", () => {
   assert.equal(precisaResumoGeralComentarios("lista", "todas"), false);
   assert.equal(precisaResumoGeralComentarios("kanban", "todas"), false);
   assert.equal(precisaResumoGeralComentarios("equipe", "todas"), false);
-  assert.equal(precisaResumoGeralComentarios("agenda", "todas"), true);
+  assert.equal(precisaResumoGeralComentarios("agenda", "todas"), false);
 });
 
 test("filtro de comentários sempre exige o resumo geral, em qualquer visão", () => {

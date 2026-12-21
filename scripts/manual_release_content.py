@@ -1,11 +1,14 @@
 """User-facing additions to the official manuals, verified against release features."""
 
-VERSION = "10.5.72"
+VERSION = "10.5.73"
 RELEASE_DATE = "21 de dezembro de 2026"
 
 CHAPTERS = [
+    ("Novidades da versão 10.5.73", "O Calendário consulta primeiro os comentários das cinco atividades visíveis em cada dia.", [
+        ("Comentários no Calendário", ["Sem usar o filtro Comentários, o Calendário verifica inicialmente somente as cinco atividades que aparecem em cada dia, em vez de verificar também todas as que ficam escondidas. Os balõezinhos continuam aparecendo nas atividades exibidas.", "Ao clicar no dia, o painel lateral abre todas as atividades e verifica os comentários de todas elas, inclusive das que não cabiam na grade.", "Ao escolher Com ou Sem no filtro Comentários, a consulta continua completa e a tela aguarda o resultado antes de filtrar. Assim, nenhuma atividade fica de fora por ainda não ter sido verificada."]),
+    ]),
     ("Novidades da versão 10.5.72", "O Painel evita buscas repetidas de comentários nas visões que já consultam as atividades exibidas.", [
-        ("Menos consultas repetidas", ["Na Lista, no Kanban e na Equipe, os balõezinhos de comentário continuam aparecendo, mas o Painel não repete em segundo plano a consulta de toda a agenda. Na Lista, são consultadas apenas as 50 atividades da página exibida.", "O Calendário continua consultando os comentários necessários para todos os dias exibidos. O filtro Comentários, com as opções Com e Sem, também continua funcionando sobre todo o resultado e aguarda a consulta antes de apresentar a lista."]),
+        ("Menos consultas repetidas", ["Na Lista, no Kanban e na Equipe, os balõezinhos de comentário continuam aparecendo, mas o Painel não repete em segundo plano a consulta de toda a agenda. Na Lista, são consultadas apenas as 50 atividades da página exibida.", "O filtro Comentários, com as opções Com e Sem, também continua funcionando sobre todo o resultado e aguarda a consulta antes de apresentar a lista."]),
     ]),
     ("Novidades da versão 10.5.71", "O sistema ficou mais rápido para abrir a ficha do processo e para buscar processos, principalmente nos horários de maior uso.", [
         ("Telas mais rápidas em horário de pico", ["A consulta que mostra o balãozinho de comentário nas atividades ficou muito mais leve e deixou de ocupar o sistema enquanto outras pessoas abrem a ficha de um processo.", "Em agendas muito grandes, os indicadores das atividades (comentário, cobrança, origem em publicação, workflow e acompanhamento) podem aparecer uma fração de segundo depois da lista. Nada mudou no que cada pessoa pode ver."]),

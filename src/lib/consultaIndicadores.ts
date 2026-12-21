@@ -4,11 +4,11 @@ import type { QueryClient } from "@tanstack/react-query";
 export const LOTES_SIMULTANEOS = 3;
 
 /**
- * O resumo geral só é necessário no Calendário ou quando o filtro depende dele.
- * Lista, Kanban e Equipe já consultam os comentários dos itens que exibem.
+ * O resumo geral só é necessário quando o filtro depende dele.
+ * As visões consultam os comentários dos itens exibidos; no Calendário, só dos cinco visíveis por dia.
  */
-export function precisaResumoGeralComentarios(visao: string, filtroComentarios: string): boolean {
-  return filtroComentarios !== "todas" || visao === "agenda";
+export function precisaResumoGeralComentarios(_visao: string, filtroComentarios: string): boolean {
+  return filtroComentarios !== "todas";
 }
 
 /** Só espera uma consulta realmente em andamento; consulta desativada não bloqueia a Lista. */

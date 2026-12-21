@@ -1,5 +1,11 @@
 # Roadmap
 
+## Comentários do Calendário em duas etapas (21/12/2026)
+- [x] Sem filtro, o Calendário consulta somente os cinco itens visíveis por dia; eventos repetidos em vários dias entram uma única vez
+- [x] Painel lateral do dia mantém a consulta de todos os itens; filtro Com/Sem continua completo e aguarda o resumo
+- [x] Onze testes passaram e a compilação está sem erros; versão 10.5.73 e manuais atualizados
+- [ ] Conferir as visões com login e medir as chamadas após a publicação da 10.5.73; o acesso autenticado não está disponível daqui
+
 ## Consulta de comentários sem duplicidade (21/12/2026)
 - [x] Painel consulta todos os comentários só no Calendário ou quando o filtro Com/Sem está ativo; Lista, Kanban e Equipe usam suas consultas próprias
 - [x] Filtro Com/Sem aguarda o resumo inicial em vez de interpretar dados ausentes como ausência de comentário; sete testes passaram e a compilação está sem erros

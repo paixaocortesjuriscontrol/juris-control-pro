@@ -123,6 +123,7 @@ import { useModeloTarefaItens } from "@/hooks/useModeloTarefaItens";
 import { useSituacoesPainel, statusCasaSituacao } from "@/hooks/useSituacoesPainel";
 import { contarItensPorSituacao, filtroEhProtocoladosBaixados, situacoesEfetivasPainel, SITUACOES_PROTOCOLADOS_BAIXADOS } from "@/lib/situacoesPainel";
 import { precisaResumoGeralComentarios, deveAguardarResumoComentarios } from "@/lib/consultaIndicadores";
+import { MAX_ITENS_VISIVEIS_DIA, selecionarItensVisiveisCalendario } from "@/lib/comentariosCalendario";
 import { AtividadeBadge } from "@/components/comum/AtividadeBadge";
 import { ComentarioBadge } from "@/components/comum/ComentarioBadge";
 import { useItensComComentarios, temComentarioItem, ultimoComentarioItem, chaveComentarioItem, autoriaComentarioItem } from "@/hooks/useItensComComentarios";
@@ -978,7 +979,7 @@ export default function PainelControle() {
   }, [iconesLiberados, itensAgenda, vencidosQuery.data, drillQuery.data]);
   const resumoGeralComentariosNecessario = precisaResumoGeralComentarios(viewMode, painelFiltros.comentarios);
   const {
-    data: itensComComentarios = MAPA_COMENTARIOS_VAZIO,
+    data: itensComComentariosGeral = MAPA_COMENTARIOS_VAZIO,
     isLoading: resumoComentariosCarregando,
   } = useItensComComentarios(resumoGeralComentariosNecessario ? itensParaComentarios : undefined);
   // No filtro "sem comentários", um resumo ainda vazio não pode virar um "não" temporário.
@@ -1025,14 +1026,14 @@ export default function PainelControle() {
       }
       if (painelFiltros.comentarios === "todas") return true;
       if (resumoComentariosInicialPendente) return false;
-      const temComentario = temComentarioItem(itensComComentarios, item);
+      const temComentario = temComentarioItem(itensComComentariosGeral, item);
       return painelFiltros.comentarios === "com" ? temComentario : !temComentario;
     },
     [
       painelFiltros.comentarios,
       painelFiltros.cobrancas,
       resumoComentariosInicialPendente,
-      itensComComentarios,
+      itensComComentariosGeral,
       mapaCobrancas,
       somenteCobrados,
       escopoCobranca,
@@ -2427,6 +2428,18 @@ export default function PainelControle() {
     });
     return map;
   }, [itensPainelFiltrados, painelFiltros]);
+
+  // Sem o filtro Com/Sem, o Calendário consulta só os balões que realmente cabem
+  // na grade. Ao abrir o dia, DiaAgendaLateral consulta todos os itens dele.
+  const itensVisiveisCalendario = useMemo(() => {
+    if (viewMode !== "agenda" || painelFiltros.comentarios !== "todas") return [];
+    return selecionarItensVisiveisCalendario(itensPorDia);
+  }, [viewMode, painelFiltros.comentarios, itensPorDia]);
+  const { data: itensComComentariosVisiveis = MAPA_COMENTARIOS_VAZIO } =
+    useItensComComentarios(itensVisiveisCalendario);
+  const itensComComentariosCalendario = painelFiltros.comentarios === "todas"
+    ? itensComComentariosVisiveis
+    : itensComComentariosGeral;
 
   const handleDayClick = (_dia: Date) => {
     // Apenas para visualização
@@ -3846,7 +3859,7 @@ export default function PainelControle() {
                         const atividadesDia = atividadesPorDia.get(key) || [];
                         const ehHoje = isToday(dia);
                         const ehMesAtual = isSameMonth(dia, mesAtual);
-                        const MAX_VISIBLE = 5;
+                        const MAX_VISIBLE = MAX_ITENS_VISIVEIS_DIA;
                         const visiveis = itens.slice(0, MAX_VISIBLE);
                         const extras = itens.length - MAX_VISIBLE;
 
@@ -3889,7 +3902,7 @@ export default function PainelControle() {
                                 const temAtividade = itensComAtividades.has(getItemRawId(item.id));
                                 const veioDeWorkflow = itensDeWorkflow.has(getItemRawId(item.id));
                                 const veioDePublicacao = !!itensDePublicacao?.has(getItemRawId(item.id));
-                                const temComentario = temComentarioItem(itensComComentarios, item);
+                                const temComentario = temComentarioItem(itensComComentariosCalendario, item);
                                 const infoCobranca = infoCobrancaItem(mapaCobrancas, item);
 
                                 return (
@@ -3946,7 +3959,7 @@ export default function PainelControle() {
                                     <AcompanhamentoEspecialBadge className="w-3 h-3 md:w-3.5 md:h-3.5 text-[8px]" />
                                   )}
                                   {temComentario && (
-                                    <ComentarioBadge className="w-3 h-3 md:w-3.5 md:h-3.5 text-[8px]" autoria={autoriaComentarioItem(itensComComentarios, item)} />
+                                    <ComentarioBadge className="w-3 h-3 md:w-3.5 md:h-3.5 text-[8px]" autoria={autoriaComentarioItem(itensComComentariosCalendario, item)} />
                                   )}
                                   {infoCobranca && (
                                     <CobrancaBadge
