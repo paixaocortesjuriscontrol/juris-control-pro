@@ -1,40 +1,34 @@
-# Concluir em lote: um item sem permissão não pode derrubar o lote inteiro
+# Concluir em lote mais seguro e busca por número que acha atividade sem processo
 
-## O que encontrei
+Nenhuma atividade será devolvida por mim: a Jéssica reabre o que precisar pela tela, como você escolheu.
 
-A reclamação procede em parte: a regra de permissão está certa, mas a forma como o lote trata o bloqueio está errada.
+## O que encontrei (21/12/2026, horário de Brasília)
 
-- A mensagem da tela ("Somente o responsável pode alterar a situação deste item") vem da trava do banco que impede mudar a situação de atividade de outra pessoa sem liberação do coordenador.
-- Na **Coordenação Dra. Beatriz Costa** a Jéssica está liberada (aparece pelo nome e pelo cargo Assistente Coordenador em "Alterar itens de terceiros"). Conferi os 38 prazos e tarefas dessa coordenação com vencimento em 21/12/2026: nenhum é bloqueado para ela.
-- Ela também é membro da **GOL Especiais - Sindicatos e MPT**, como "assistente", e essa coordenação não tem nenhuma liberação configurada. Lá ela só conclui o que é dela. Em 21/12/2026 existem 2 prazos dessa coordenação que ela não pode alterar (e 4 na semana de 14 a 23/12/2026).
-- Com "Todas as coordenações" selecionado, esses itens aparecem na mesma Lista. Hoje o lote é gravado de uma vez só: basta um item sem permissão para o banco recusar todos, inclusive os da Beatriz Costa que ela pode concluir. A mensagem também não diz qual item travou.
-
-Não consegui confirmar quais linhas ela marcou na hora do erro; o sistema não registra a tentativa recusada. A explicação acima é a única combinação que encontrei em que a conta dela recebe essa mensagem.
-
-Encontrei ainda uma diferença no mesmo comando: atividades repetidas (uma ocorrência de uma série) são baixadas em lote sem passar por essa conferência de permissão, enquanto a baixa individual confere.
+- Às 14h10 a Jéssica concluiu 4 atas de uma vez e já reabriu 3. Falta a ata "JUNTADA: CARTA DE PREPOSIÇÃO E SUSBTABELECIMENTO - 0011783-34.2026.5.03.0142", ainda cumprida.
+- Às 14h22 foram concluídas 50 atividades da Coordenação Dra. Beatriz Costa no mesmo segundo (43 pendentes, 6 baixadas, 1 protocolada).
+- "Concluir em lote" grava direto, sem confirmação. Marcar todos pega a página inteira de 50 linhas. A marcação não é limpa quando a Lista troca de dia, busca ou aba. O lote também troca a situação do que já estava baixado ou protocolado.
+- A ata do 0011783 não aparece para reabrir porque não está ligada a um processo cadastrado: ao digitar o número completo, a Lista procura só atividades ligadas a um processo com esse número. O atalho de títulos acima vem de outra leitura e por isso mostra "(1)" com a lista vazia.
+- O erro "Somente o responsável pode alterar a situação deste item" vem de itens da GOL Especiais - Sindicatos e MPT, onde a Jéssica é "assistente" sem liberação. Um único item assim faz o banco recusar o lote inteiro.
 
 ## O que vai mudar
 
-1. **Lote conclui o que pode e avisa o resto.** As atividades em que a pessoa tem permissão são concluídas normalmente. As demais ficam como estavam.
-2. **Aviso claro no fim.** Exemplo: "31 atividades concluídas. 2 não foram concluídas porque você não tem permissão nelas", com o título e a coordenação de cada uma, e a orientação de pedir a liberação ao coordenador em Coordenações > "Quem pode mudar cada situação". Some a mensagem técnica atual.
-3. **As recusadas continuam marcadas** na Lista, para a pessoa ver quais foram.
-4. **Ocorrências de séries repetidas** passam pela mesma conferência de permissão da baixa individual.
-5. Vale nos três lugares que usam o comando: Lista do Painel, Minha Agenda e Central de Delegação.
+1. **Confirmação antes de concluir em lote.** Abre uma janela dizendo quantas atividades serão concluídas, com a lista (título, processo, responsável, data limite e situação atual), para a pessoa conferir e confirmar ou cancelar.
+2. **Marcação limpa quando a Lista muda.** Ao trocar de dia, busca, aba, filtro ou página, as marcações são apagadas. Só entra no lote o que está visível e marcado naquele momento.
+3. **Lote só mexe no que está em aberto.** Atividades já cumpridas, baixadas, protocoladas ou canceladas ficam de fora e a janela avisa quantas foram ignoradas.
+4. **Item sem permissão não derruba o lote.** As atividades permitidas são concluídas; as recusadas ficam como estavam e aparecem no aviso final, com título e coordenação e a orientação de pedir liberação ao coordenador em Coordenações. Ocorrências de séries repetidas passam pela mesma conferência da baixa individual.
+5. **Busca por número completo acha atividade sem processo.** Além das atividades ligadas ao processo, a Lista passa a trazer as que têm o número no título, na descrição ou nas observações. Assim a ata do 0011783 aparece e pode ser reaberta.
+6. Os itens 1, 3 e 4 valem também em Minha Agenda e na Central de Delegação, que usam o mesmo comando.
 
 ## O que não muda
 
-- Nenhuma alteração no banco nem na regra de quem pode concluir o quê.
-- A Jéssica continua sem poder concluir atividades de terceiros na GOL Especiais. Se ela deve poder, o coordenador de lá libera em Coordenações > "Alterar itens de terceiros"; não depende de mudança no sistema.
-- Tarefas, prazos e datas existentes não são tocados.
+- Nenhum dado é alterado e nada muda no banco nem nas permissões.
+- A Jéssica continua sem poder concluir atividades de terceiros na GOL Especiais; se deve poder, o coordenador de lá libera em Coordenações > "Alterar itens de terceiros".
+- Conclusão individual, Calendário, Kanban e Equipe ficam como estão.
 
 ## Detalhes técnicos
 
-- `src/lib/concluirItensEmLote.ts`: passa a devolver `{ concluidos, semPermissao: [{ id }], }`. Mantém a gravação única como caminho rápido; se o banco responder com o bloqueio (código 42501 / texto "Somente o responsável"), refaz item a item em pequenos grupos, separando os recusados. Outros erros continuam interrompendo com a mensagem original.
-- Ocorrências: antes de `salvarBaixaOcorrencia` com origem tarefa, chamar `pode_alterar_situacao_item` (mesma chamada de `BaixaOcorrenciaBar.tsx`); recusadas entram em `semPermissao`.
-- `ListaAtividadesView.tsx` e `AcoesEmLoteDialog.tsx`: usar o novo retorno, montar o aviso com título e coordenação a partir das linhas já carregadas, manter seleção só das recusadas, reaproveitar o texto de `MSG_SOMENTE_RESPONSAVEL`.
-- Teste novo `concluirItensEmLote.test.ts` (separação de permitidos e recusados, ocorrência recusada, erro diferente continua sendo erro) e conferência da contagem do aviso.
+- `src/lib/concluirItensEmLote.ts`: recebe a situação atual de cada item, descarta os encerrados (`isItemTratado`/cancelado) e devolve `{ concluidos, ignorados, semPermissao }`. Mantém a gravação única; se o banco responder 42501 / "Somente o responsável", refaz item a item em pequenos grupos e separa os recusados. Outros erros continuam interrompendo. Ocorrências de tarefa chamam `pode_alterar_situacao_item` antes de `salvarBaixaOcorrencia`, como `BaixaOcorrenciaBar.tsx`.
+- `ListaAtividadesView.tsx`: `AlertDialog` de confirmação com a lista; limpar `selected` quando mudam `page` e a identidade de `externalItems` (chave dos IDs), além dos filtros internos; após o lote, manter marcadas só as recusadas. `AcoesEmLoteDialog.tsx`: mesma confirmação e mesmo aviso.
+- `PainelControle.tsx`, busca com 15 dígitos ou mais: manter `processoIds` e somar uma segunda leitura de atividades cujo texto contém o número (formatado e só dígitos), unidas por ID e conferidas por `itemCasaNumeroBusca`; sem listas longas de IDs na URL, respeitando coordenação e permissões.
+- Testes: separação de permitidos, ignorados e recusados; erro diferente continua erro; ocorrência recusada; busca por número trazendo item sem processo. Conferência na tela pública do que for possível sem login.
 - Versão 10.5.69, histórico de versões e capítulo no manual.
-
-## Ideia opcional
-
-Hoje é possível marcar e "concluir" de novo uma atividade que já está cumprida, protocolada ou baixada, o que troca a situação e a data de conclusão registradas. Posso fazer o lote pular as que já estão encerradas, se você quiser.
