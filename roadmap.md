@@ -1,5 +1,11 @@
 # Roadmap
 
+## Concluir em lote mais seguro (21/12/2026)
+- [x] Confirmação com a lista, só itens em aberto, marcações limpas quando a Lista muda, item sem permissão não derruba o lote (Lista do Painel, Minha Agenda, Central de Delegação)
+- [x] Protocolados/Baixados aplica sempre as duas situações e desliga junto com o filtro
+- [x] Busca por número completo traz atividades sem processo que têm o número no texto
+- [ ] Conferir as telas com login. Não é possível daqui; aguarda a publicação da 10.5.69 e o uso pela Jéssica.
+
 ## Todas na Lista do Painel (21/12/2026)
 - [x] Reunir limite, fatal, data-base e cadastro no dia escolhido, sem duplicar registros e preservando os filtros
 - [x] Conferir testes, aplicativo, versão e manuais — 18 testes passaram, compilação sem erros, versão 10.5.68 e manuais gerados; a Lista com login não pôde ser conferida porque o acesso autenticado não está disponível neste projeto

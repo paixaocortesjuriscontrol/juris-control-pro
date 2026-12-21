@@ -1,3 +1,4 @@
 # Shared helpers
 
 - Single-occurrence rescheduling lives in `reagendarOcorrencia.ts`: preserve the recurring parent, validate and copy its people before hiding the original date, and remove an incomplete copy on failure to prevent silent loss or duplicate retries.- Painel Lista "Mostrar por" (fatal/data-base/cadastro) and "Cadastradas por mim" use `buscarItensDoDiaPorReferencia`: it finds the agenda days holding the matches, then reads only those days through `fetchAgendaPage`, so scope/permissions match the agenda and no ID lists are sent.
+- Bulk completion goes through `concluirItensEmLote` (rules in `planoConclusaoLote.ts`): closed items are skipped and a permission refusal falls back to per-item writes, so one blocked item never aborts or overwrites the rest; callers confirm first and report the partial result.

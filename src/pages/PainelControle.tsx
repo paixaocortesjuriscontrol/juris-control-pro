@@ -1,4 +1,5 @@
 import { itemCasaNumeroBusca } from "@/lib/numerosBuscaItem";
+import { buscarItensSemProcessoPorNumero } from "@/lib/buscarItensPorNumeroNoTexto";
 import { normalizarCargo as normalizarCargoCanonico } from "@/lib/permissoesMenuCoordenacao";
 import { useSessionState } from "@/hooks/useSessionState";
 import { tipoComModalidade, ordenarLinhasAudiencia } from "@/lib/planilhaAudiencias";
@@ -120,7 +121,7 @@ import { horaBrt, dataInicioAudiencia, diaBrt } from "@/utils/date";
 import { diasEventoAgenda } from "@/lib/diasEventoAgenda";
 import { useModeloTarefaItens } from "@/hooks/useModeloTarefaItens";
 import { useSituacoesPainel, statusCasaSituacao } from "@/hooks/useSituacoesPainel";
-import { contarItensPorSituacao } from "@/lib/situacoesPainel";
+import { contarItensPorSituacao, filtroEhProtocoladosBaixados, situacoesEfetivasPainel, SITUACOES_PROTOCOLADOS_BAIXADOS } from "@/lib/situacoesPainel";
 import { AtividadeBadge } from "@/components/comum/AtividadeBadge";
 import { ComentarioBadge } from "@/components/comum/ComentarioBadge";
 import { useItensComComentarios, temComentarioItem, ultimoComentarioItem, chaveComentarioItem, autoriaComentarioItem } from "@/hooks/useItensComComentarios";
@@ -511,7 +512,7 @@ export default function PainelControle() {
       setSomenteHoje(false);
       setPainelFiltros((s) => ({
         ...s,
-        situacoes: ["protocolado", "baixado"],
+        situacoes: [...SITUACOES_PROTOCOLADOS_BAIXADOS],
         classificacoes: [],
         statusGroup: "todas",
         souResponsavel: false,
@@ -520,6 +521,19 @@ export default function PainelControle() {
       return true;
     });
   }, [isAdmin]);
+
+  // Com o atalho ligado valem sempre Protocolado e Baixado; se o filtro de situação
+  // for apagado ou trocado em Filtros, o atalho desliga junto (antes ficava ligado
+  // mostrando pendentes).
+  const situacoesPainelEfetivas = useMemo(
+    () => situacoesEfetivasPainel(modoProtocoladosBaixados, painelFiltros.situacoes),
+    [modoProtocoladosBaixados, JSON.stringify(painelFiltros.situacoes)],
+  );
+  useEffect(() => {
+    if (modoProtocoladosBaixados && !filtroEhProtocoladosBaixados(painelFiltros.situacoes)) {
+      setModoProtocoladosBaixados(false);
+    }
+  }, [modoProtocoladosBaixados, JSON.stringify(painelFiltros.situacoes)]);
 
   // Sair do modo ao trocar de visão
   useEffect(() => {
@@ -806,13 +820,13 @@ export default function PainelControle() {
       enabled: vencidosAtivo && agendaPronta,
       // Desempenho: dos meses anteriores só interessam os itens em aberto
       // (salvo quando o usuário pede encerrados). Antes baixava 24 meses inteiros.
-      ...(painelFiltros.situacoes.length === 0 && (!situacaoFilter || situacaoFilter === "todos") &&
+      ...(situacoesPainelEfetivas.length === 0 && (!situacaoFilter || situacaoFilter === "todos") &&
         !modoProtocoladosBaixados && !drill &&
         painelFiltros.statusGroup !== "concluidas" && painelFiltros.statusGroup !== "canceladas"
         ? { statusNotIn: ["cumprido", "concluido", "cancelado", "cancelado_oculto", "protocolado", "baixado", "tratado", "verificado", "concluido_sem_sucesso"] }
         : {}),
     }),
-    [filters, dataInicio, vencidosAtivo, modoProtocoladosBaixados, drill, painelFiltros.statusGroup, JSON.stringify(painelFiltros.situacoes), situacaoFilter],
+    [filters, dataInicio, vencidosAtivo, modoProtocoladosBaixados, drill, painelFiltros.statusGroup, situacoesPainelEfetivas, situacaoFilter],
   );
   const vencidosQuery = useAgendaUnificada(filtersVencidos);
   useEffect(() => {
@@ -1103,8 +1117,8 @@ export default function PainelControle() {
       }
 
       // Situação detalhada (avançado)
-      if (!ignorarSituacoes && painelFiltros.situacoes.length > 0) {
-        if (!painelFiltros.situacoes.some((v) => statusCasaSituacao(item.status, v))) return false;
+      if (!ignorarSituacoes && situacoesPainelEfetivas.length > 0) {
+        if (!situacoesPainelEfetivas.some((v) => statusCasaSituacao(item.status, v))) return false;
       }
 
       if (painelFiltros.agendadoPorMim) {
@@ -1206,7 +1220,7 @@ export default function PainelControle() {
 
       return true;
     },
-    [painelFiltros, itemPassaFiltroComentario, user?.id, somenteHoje, hoje_str, situacaoFilter, buscaProcessoDigits, buscaTexto, itensDePublicacao, modeloPorTarefa, vinculosPessoas],
+    [painelFiltros, situacoesPainelEfetivas, itemPassaFiltroComentario, user?.id, somenteHoje, hoje_str, situacaoFilter, buscaProcessoDigits, buscaTexto, itensDePublicacao, modeloPorTarefa, vinculosPessoas],
 
 
   );
@@ -1263,6 +1277,11 @@ export default function PainelControle() {
         f.processoIds = ids.length ? ids : ["00000000-0000-0000-0000-000000000000"];
         f.processoNumeroDigits = buscaProcessoDigits;
       }
+      // Atividades sem processo ligado que trazem o número só no texto (título,
+      // descrição, observações): sem isto a lista vinha vazia e não dava para reabri-las.
+      const semProcessoPromise = buscaPorNumeroServidor
+        ? buscarItensSemProcessoPorNumero({ digitos: buscaProcessoDigits, filtros: filters as any, userId: user?.id })
+        : Promise.resolve([] as any[]);
       // Páginas baixadas em paralelo (lotes de 4) em vez de uma por vez.
       const coletados: any[] = [];
       const LOTE = 4;
@@ -1276,6 +1295,7 @@ export default function PainelControle() {
           if (proximaPaginaAgenda(pageItens, base + 1) === undefined) { acabou = true; break; }
         }
       }
+      coletados.push(...(await semProcessoPromise));
       const vistos = new Set<string>();
       return coletados.filter((it) => {
         const k = `${it.origem}:${it.id}`;
@@ -1318,7 +1338,7 @@ export default function PainelControle() {
       // pelo grupo Concluídas/Canceladas, os itens encerrados de meses anteriores
       // também precisam aparecer — antes eram descartados aqui.
       const pediuEncerrados =
-        painelFiltros.situacoes.length > 0 ||
+        situacoesPainelEfetivas.length > 0 ||
         (situacaoFilter && situacaoFilter !== "todos") ||
         painelFiltros.statusGroup === "concluidas" ||
         painelFiltros.statusGroup === "canceladas";
@@ -1331,7 +1351,7 @@ export default function PainelControle() {
       }
     }
     return base;
-  }, [vencidosAtivo, vencidosQuery.data, itensPainelFiltrados, passaFiltrosPainel, drill, drillQuery.data, hoje_str, modoProtocoladosBaixados, buscaGlobalAtiva, buscaGlobalQuery.data, painelFiltros.situacoes, painelFiltros.statusGroup, situacaoFilter]);
+  }, [vencidosAtivo, vencidosQuery.data, itensPainelFiltrados, passaFiltrosPainel, drill, drillQuery.data, hoje_str, modoProtocoladosBaixados, buscaGlobalAtiva, buscaGlobalQuery.data, situacoesPainelEfetivas, painelFiltros.statusGroup, situacaoFilter]);
 
   // ===== Visão Lista: só o dia escolhido (quando não há período, ranking ou busca) =====
   const diaListaEfetivo = diaLista || hoje_str;
@@ -2272,8 +2292,8 @@ export default function PainelControle() {
         return false;
       }
       if (
-        painelFiltros.situacoes.length > 0 &&
-        !painelFiltros.situacoes.some((v) => statusCasaSituacao(item.status, v))
+        situacoesPainelEfetivas.length > 0 &&
+        !situacoesPainelEfetivas.some((v) => statusCasaSituacao(item.status, v))
       )
         return false;
       if (painelFiltros.agendadoPorMim && (!user?.id || (item as any).criado_por !== user.id)) return false;
@@ -2526,7 +2546,7 @@ export default function PainelControle() {
       const sitAtiv = normalizeAgendaStatus(a.situacao || "pendente");
       const sitMasc = sitAtiv.replace(/ada$/, "ado").replace(/ida$/, "ido");
       const casa = (v: string) => statusCasaSituacao(sitAtiv, v) || statusCasaSituacao(sitMasc, v);
-      if (painelFiltros.situacoes.length > 0 && !painelFiltros.situacoes.some(casa)) return;
+      if (situacoesPainelEfetivas.length > 0 && !situacoesPainelEfetivas.some(casa)) return;
       if (situacaoFilter && situacaoFilter !== "todos" && !casa(situacaoFilter)) return;
       if (painelFiltros.statusGroup && painelFiltros.statusGroup !== "todas") {
         const cancelada = sitMasc === "cancelado";
@@ -2551,7 +2571,7 @@ export default function PainelControle() {
     buscaTexto,
     itemPassaFiltroComentario,
     passaFiltrosPainel,
-    painelFiltros.situacoes,
+    situacoesPainelEfetivas,
     painelFiltros.statusGroup,
     situacaoFilter,
     adminCoordFilter,

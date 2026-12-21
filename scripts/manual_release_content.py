@@ -1,9 +1,15 @@
 """User-facing additions to the official manuals, verified against release features."""
 
-VERSION = "10.5.68"
+VERSION = "10.5.69"
 RELEASE_DATE = "21 de dezembro de 2026"
 
 CHAPTERS = [
+    ("Novidades da versão 10.5.69", "Concluir em lote ficou mais seguro, o atalho Protocolados/Baixados não mostra mais pendentes e a busca por número encontra atividades sem processo.", [
+        ("Concluir em lote com conferência", ["Na Lista do Painel, marque as atividades e clique em Concluir em lote. Abre uma janela com a quantidade e a lista do que será concluído (título, processo, responsável, data limite e situação). Nada é gravado antes de confirmar.", "Só entram no lote as linhas que estão na tela e marcadas naquele momento. Ao trocar de dia, busca, aba, filtro ou página, as marcações são apagadas.", "Atividades já concluídas, protocoladas, baixadas ou canceladas ficam de fora e continuam como estavam; a janela informa quantas foram ignoradas."]),
+        ("Atividade sem permissão não trava o lote", ["Se alguma atividade marcada for de outra pessoa e você não tiver liberação naquela coordenação, as demais são concluídas normalmente. O aviso final diz quantas foram concluídas e quais ficaram de fora, e elas continuam marcadas.", "A liberação é feita pelo coordenador, no menu Coordenações. A mesma regra vale em Minha Agenda e na Central de Delegação."]),
+        ("Protocolados/Baixados", ["Com o atalho Protocolados/Baixados ligado, a Lista mostra somente atividades protocoladas ou baixadas. Se o filtro de situação for limpo ou trocado em Filtros, o atalho desliga junto, e a Lista volta ao normal."]),
+        ("Busca por número de atividade sem processo", ["Ao digitar o número completo na busca da Lista, o sistema também traz as atividades sem processo vinculado que têm esse número no título, na descrição ou nas observações. Assim é possível abrir e reabrir essas atividades pela busca."]),
+    ]),
     ("Novidades da versão 10.5.68", "A Lista do Painel reúne as quatro referências de data na opção Todas.", [
         ("Mostrar por: Todas", ["No Painel de Controle, visão Lista, escolha o dia e selecione Todas em Mostrar por. A lista reúne as atividades cuja data limite, data fatal, data-base ou data do cadastro corresponde ao dia escolhido, mesmo quando o vencimento fica em outro mês.", "Cada cadastro aparece uma única vez, mesmo quando várias datas coincidirem. Os filtros Cadastradas por mim, Sem processo e os demais filtros do Painel continuam valendo. Data limite permanece como opção inicial."]),
     ]),

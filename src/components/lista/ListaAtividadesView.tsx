@@ -3,7 +3,7 @@ import { PessoasDoItem } from "@/components/comum/PessoasDoItem";
 import { formatInTimeZone } from "date-fns-tz";
 import { SituacaoBadge } from "@/components/situacao/SituacaoBadge";
 import { useSessionState } from "@/hooks/useSessionState";
-import { Fragment, useEffect, useMemo, useState, type MouseEvent as ReactMouseEvent } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -75,6 +75,18 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import type { Prazo } from "@/hooks/usePrazos";
 import { concluirItensEmLote } from "@/lib/concluirItensEmLote";
+import { resumoConclusaoLote, separarItensParaConclusao } from "@/lib/planoConclusaoLote";
+import { MSG_SOMENTE_RESPONSAVEL } from "@/hooks/usePodeAlterarItem";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { invalidarItensAgenda } from "@/lib/invalidarItensAgenda";
 import { podeSelecionarItemLista } from "@/lib/selecaoItensLista";
 import { primeiraLinhaObservacao, trechosObservacao, textoObservacaoSemTags } from "@/lib/primeiraLinhaObservacao";
@@ -237,6 +249,7 @@ export default function ListaAtividadesView({
   const [detalhesPrazo, setDetalhesPrazo] = useState<ItemAgendaUnificado | null>(null);
   const [detalhesEditOnOpen, setDetalhesEditOnOpen] = useState(false);
   const [bulkLoading, setBulkLoading] = useState(false);
+  const [confirmarLoteOpen, setConfirmarLoteOpen] = useState(false);
   const [etiquetasInterno, setEtiquetasInterno] = useSessionState<string[]>("lista-atv-etiquetas", []);
   // Quando a tela que embute controla o filtro (Painel mostra ao lado da data), usa o valor dela.
   const etiquetasFiltro = etiquetasValue ?? etiquetasInterno;
@@ -793,6 +806,30 @@ export default function ListaAtividadesView({
     return <span className="text-muted-foreground text-[11px]">—</span>;
   }
 
+  // A marcação vale só para as linhas que estão na tela: quando a Lista troca de
+  // dia, busca, aba ou página e entram linhas novas, tudo é desmarcado; quando
+  // linhas apenas saem, elas deixam de estar marcadas. Assim o lote nunca pega
+  // o que carregou depois.
+  const chaveLinhas = useMemo(() => rows.map((r) => r.id).sort().join("|"), [rows]);
+  const linhasAnterioresRef = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    const atuais = new Set(chaveLinhas ? chaveLinhas.split("|") : []);
+    const anteriores = linhasAnterioresRef.current;
+    linhasAnterioresRef.current = atuais;
+    let entrouLinhaNova = false;
+    atuais.forEach((id) => { if (!anteriores.has(id)) entrouLinhaNova = true; });
+    setSelected((sel) => {
+      if (sel.size === 0) return sel;
+      if (entrouLinhaNova) return new Set();
+      const mantidas = [...sel].filter((id) => atuais.has(id));
+      return mantidas.length === sel.size ? sel : new Set(mantidas);
+    });
+  }, [chaveLinhas]);
+
+  // Só entra no lote o que está visível e marcado agora.
+  const linhasMarcadas = rows.filter((r) => selected.has(r.id));
+  const planoLote = separarItensParaConclusao(linhasMarcadas.map((r) => tarefaToAgendaItem(r)));
+
   const selectableRows = rows.filter((r) => podeSelecionarItemLista(tarefaToAgendaItem(r)));
   const allSelected = selectableRows.length > 0 && selectableRows.every((r) => selected.has(r.id));
   const someSelected = selected.size > 0 && !allSelected;
@@ -816,17 +853,32 @@ export default function ListaAtividadesView({
     setSelected(next);
   }
 
-  async function concluirEmLote() {
-    if (selected.size === 0) return;
+  function concluirEmLote() {
+    if (linhasMarcadas.length === 0) return;
+    setConfirmarLoteOpen(true);
+  }
+
+  async function executarConclusaoEmLote() {
+    setConfirmarLoteOpen(false);
+    if (planoLote.abertos.length === 0) return;
     setBulkLoading(true);
     try {
-      const itens = rows
-        .filter((r) => selected.has(r.id))
-        .map((r) => tarefaToAgendaItem(r));
-      const total = await concluirItensEmLote(itens);
+      const r = await concluirItensEmLote(planoLote.abertos);
       await invalidarItensAgenda(queryClient);
-      setSelected(new Set());
-      toast.success(`${total} item(ns) concluído(s)`);
+      // Ficam marcadas só as recusadas, para a pessoa ver quais foram.
+      setSelected(new Set(r.semPermissao.map((i) => String(i.id))));
+      const texto = resumoConclusaoLote({
+        concluidos: r.concluidos,
+        ignorados: planoLote.ignorados.length,
+        semPermissao: r.semPermissao.length,
+      });
+      if (r.semPermissao.length > 0) {
+        const nomes = r.semPermissao.slice(0, 5).map((i) => i.titulo || "(sem título)").join("; ");
+        const resto = r.semPermissao.length > 5 ? `; e mais ${r.semPermissao.length - 5}` : "";
+        toast.warning(texto, { description: `Não concluídas: ${nomes}${resto}. ${MSG_SOMENTE_RESPONSAVEL}`, duration: 15000 });
+      } else {
+        toast.success(texto);
+      }
     } catch (e: any) {
       toast.error("Erro ao concluir em lote: " + (e?.message || ""));
     } finally {
@@ -1076,7 +1128,7 @@ export default function ListaAtividadesView({
             <div className="flex items-center justify-between border-b px-3 py-2 bg-muted/40 flex-shrink-0">
               <div className="text-xs text-muted-foreground">
                 {selected.size > 0
-                  ? `${selected.size} selecionada(s)`
+                  ? `${linhasMarcadas.length} selecionada(s)`
                   : `Página ${page} de ${totalPages}`}
               </div>
               <div className="flex items-center gap-2">
@@ -1437,6 +1489,53 @@ export default function ListaAtividadesView({
           />
         )}
       </ItemDrawer>
+
+      <AlertDialog open={confirmarLoteOpen} onOpenChange={setConfirmarLoteOpen}>
+        <AlertDialogContent className="max-w-2xl">
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {planoLote.abertos.length > 0
+                ? `Concluir ${planoLote.abertos.length} atividade(s)?`
+                : "Nenhuma atividade em aberto marcada"}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {planoLote.abertos.length > 0
+                ? "Confira a lista abaixo. Ao confirmar, estas atividades passam para concluídas."
+                : "As atividades marcadas já estão concluídas, protocoladas, baixadas ou canceladas."}
+              {planoLote.ignorados.length > 0 && planoLote.abertos.length > 0 &&
+                ` ${planoLote.ignorados.length} marcada(s) já está(ão) encerrada(s) e não será(ão) alterada(s).`}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          {planoLote.abertos.length > 0 && (
+            <div className="max-h-[50vh] overflow-y-auto rounded-md border divide-y text-xs">
+              {planoLote.abertos.map((item: any) => {
+                const pessoas = pessoasDe(item);
+                const responsaveis = (pessoas?.resp ?? []).join(", ");
+                const data = String(item.data_vencimento ?? item.data_inicio ?? "").slice(0, 10);
+                return (
+                  <div key={item.id} className="px-3 py-2">
+                    <div className="font-semibold text-foreground break-words">{item.titulo || "(sem título)"}</div>
+                    <div className="text-muted-foreground flex flex-wrap gap-x-3">
+                      <span>{item.processo?.numero || "Sem processo"}</span>
+                      {responsaveis && <span>Responsável: {responsaveis}</span>}
+                      {data && <span>Limite: {data.split("-").reverse().join("/")}</span>}
+                      <span>Situação: {String(item.status || "pendente").replace(/_/g, " ")}</span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            {planoLote.abertos.length > 0 && (
+              <AlertDialogAction onClick={executarConclusaoEmLote}>
+                Concluir {planoLote.abertos.length} atividade(s)
+              </AlertDialogAction>
+            )}
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
 
   );

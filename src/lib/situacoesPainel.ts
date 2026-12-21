@@ -92,3 +92,20 @@ export function contarItensPorSituacao(
   }
   return totais;
 }
+
+/** Situações do atalho Protocolados/Baixados do Painel. */
+export const SITUACOES_PROTOCOLADOS_BAIXADOS = ["protocolado", "baixado"];
+
+/** O atalho só vale enquanto o filtro de situação for exatamente Protocolado + Baixado. */
+export function filtroEhProtocoladosBaixados(situacoes: string[] | undefined): boolean {
+  const s = situacoes ?? [];
+  return s.length === 2 && SITUACOES_PROTOCOLADOS_BAIXADOS.every((v) => s.includes(v));
+}
+
+/**
+ * Situações que a Lista realmente aplica: com o atalho ligado valem sempre
+ * Protocolado e Baixado, mesmo que o filtro guardado tenha sido apagado.
+ */
+export function situacoesEfetivasPainel(modoProtocoladosBaixados: boolean, situacoes: string[] | undefined): string[] {
+  return modoProtocoladosBaixados ? SITUACOES_PROTOCOLADOS_BAIXADOS : (situacoes ?? []);
+}

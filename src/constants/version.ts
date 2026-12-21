@@ -1,8 +1,9 @@
 // Versão do sistema - atualizar a cada release
-export const APP_VERSION = "10.5.68";
+export const APP_VERSION = "10.5.69";
 
 // Changelog resumido (opcional, para referência interna)
 export const VERSION_HISTORY = [
+  { version: "10.5.69", date: "2026-12-21", notes: "Concluir em lote: pede confirmação com a lista do que será concluído, só mexe no que está em aberto, limpa as marcações quando a Lista muda e conclui o que a pessoa pode mesmo havendo item sem permissão. Protocolados/Baixados mostra sempre só protocolados e baixados. Busca por número completo encontra atividade sem processo vinculado." },
   { version: "10.5.68", date: "2026-12-21", notes: "Lista do Painel: opção Todas em Mostrar por reúne atividades com data limite, fatal, data-base ou cadastro no dia escolhido, sem repetir registros e mantendo os filtros existentes." },
   { version: "10.5.67", date: "2026-12-21", notes: "Painel de Controle, Lista: novo seletor Mostrar por (Data limite, Data fatal, Data-base ou Data do cadastro) ao lado da data, com os recortes Cadastradas por mim e Sem processo; a busca por data-base e por cadastro encontra atividades que vencem em outros dias ou meses. O botão ao lado de Limite passa a indicar que só muda a ordem das linhas." },
   { version: "10.5.66", date: "2026-12-21", notes: "Acompanhamento Especial: a IA deixa de parafrasear andamentos curtos; WhatsApp, e-mail e ficha mostram o texto do tribunal uma única vez, com a categoria útil, e mantêm resumo apenas quando ele ajuda a sintetizar uma movimentação longa. Categoria sem resumo não fica pendente de nova análise." },

@@ -54,3 +54,22 @@ test("totalizadores contam somente os itens da base filtrada em cada situação"
   assert.equal(totais[pendente.value], 2);
   assert.equal(totais[concluido.value], 2);
 });
+
+import { filtroEhProtocoladosBaixados, situacoesEfetivasPainel, statusCasaSituacao } from "./situacoesPainel";
+test("Protocolados/Baixados ligado nunca mostra pendente, mesmo com o filtro de situação apagado", () => {
+  const efetivas = situacoesEfetivasPainel(true, []);
+  assert.deepEqual(efetivas, ["protocolado", "baixado"]);
+  assert.equal(efetivas.some((v) => statusCasaSituacao("pendente", v)), false);
+  assert.equal(efetivas.some((v) => statusCasaSituacao("baixado", v)), true);
+  assert.equal(efetivas.some((v) => statusCasaSituacao("protocolado", v)), true);
+});
+test("com o atalho desligado valem as situações escolhidas em Filtros", () => {
+  assert.deepEqual(situacoesEfetivasPainel(false, ["cumprido"]), ["cumprido"]);
+  assert.deepEqual(situacoesEfetivasPainel(false, undefined), []);
+});
+test("o atalho só continua ligado enquanto o filtro for exatamente Protocolado e Baixado", () => {
+  assert.equal(filtroEhProtocoladosBaixados(["baixado", "protocolado"]), true);
+  assert.equal(filtroEhProtocoladosBaixados([]), false);
+  assert.equal(filtroEhProtocoladosBaixados(["protocolado"]), false);
+  assert.equal(filtroEhProtocoladosBaixados(["protocolado", "baixado", "cumprido"]), false);
+});

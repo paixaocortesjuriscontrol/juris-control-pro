@@ -2,6 +2,8 @@ import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { concluirItensEmLote, type ItemConclusaoLote } from "@/lib/concluirItensEmLote";
+import { resumoConclusaoLote, separarItensParaConclusao } from "@/lib/planoConclusaoLote";
+import { MSG_SOMENTE_RESPONSAVEL } from "@/hooks/usePodeAlterarItem";
 import { invalidarItensAgenda } from "@/lib/invalidarItensAgenda";
 import {
   Dialog,
@@ -54,6 +56,7 @@ export function AcoesEmLoteDialog({
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const itensSelecionados: ItemConclusaoLote[] = selectedItens ?? selectedIds.map((id) => ({ id, tipo: "tarefa", origem: "tarefa" }));
+  const planoLote = separarItensParaConclusao(itensSelecionados);
   const somenteTarefas = itensSelecionados.every((item) => item.origem === "tarefa");
 
   // Fetch all profiles for reassignment
@@ -73,12 +76,23 @@ export function AcoesEmLoteDialog({
   const handleConcluirEmLote = async () => {
     setLoading(true);
     try {
-      const total = await concluirItensEmLote(itensSelecionados);
+      const r = await concluirItensEmLote(planoLote.abertos);
       await invalidarItensAgenda(queryClient);
-      toast({
-        title: "Itens concluídos!",
-        description: `${total} item(ns) foram concluídos.`,
+      const texto = resumoConclusaoLote({
+        concluidos: r.concluidos,
+        ignorados: planoLote.ignorados.length,
+        semPermissao: r.semPermissao.length,
       });
+      if (r.semPermissao.length > 0) {
+        const nomes = r.semPermissao.slice(0, 5).map((i) => i.titulo || "(sem título)").join("; ");
+        toast({
+          title: "Parte das atividades não foi concluída",
+          description: `${texto} Não concluídas: ${nomes}${r.semPermissao.length > 5 ? "; e outras" : ""}. ${MSG_SOMENTE_RESPONSAVEL}`,
+          variant: "destructive",
+        });
+      } else {
+        toast({ title: "Itens concluídos!", description: texto });
+      }
 
       onSuccess();
       onOpenChange(false);
@@ -181,14 +195,15 @@ export function AcoesEmLoteDialog({
                 <div>
                   <p className="font-medium">Concluir itens</p>
                   <p className="text-sm text-muted-foreground">
-                    Marcar todas como concluídas
+                    {planoLote.abertos.length} em aberto será(ão) concluída(s)
+                    {planoLote.ignorados.length > 0 && `; ${planoLote.ignorados.length} já encerrada(s) fica(m) como está(ão)`}
                   </p>
                 </div>
               </div>
               <Button
                 size="sm"
                 onClick={handleConcluirEmLote}
-                disabled={loading}
+                disabled={loading || planoLote.abertos.length === 0}
               >
                 {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Executar"}
               </Button>
