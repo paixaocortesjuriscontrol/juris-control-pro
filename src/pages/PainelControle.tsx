@@ -122,6 +122,7 @@ import { diasEventoAgenda } from "@/lib/diasEventoAgenda";
 import { useModeloTarefaItens } from "@/hooks/useModeloTarefaItens";
 import { useSituacoesPainel, statusCasaSituacao } from "@/hooks/useSituacoesPainel";
 import { contarItensPorSituacao, filtroEhProtocoladosBaixados, situacoesEfetivasPainel, SITUACOES_PROTOCOLADOS_BAIXADOS } from "@/lib/situacoesPainel";
+import { precisaResumoGeralComentarios, deveAguardarResumoComentarios } from "@/lib/consultaIndicadores";
 import { AtividadeBadge } from "@/components/comum/AtividadeBadge";
 import { ComentarioBadge } from "@/components/comum/ComentarioBadge";
 import { useItensComComentarios, temComentarioItem, ultimoComentarioItem, chaveComentarioItem, autoriaComentarioItem } from "@/hooks/useItensComComentarios";
@@ -272,6 +273,8 @@ const textoBuscavelItem = (item: any): string => {
   cacheTextoBusca.set(item, texto);
   return texto;
 };
+
+const MAPA_COMENTARIOS_VAZIO = new Map<string, string>();
 
 export default function PainelControle() {
   const { user } = useAuth();
@@ -973,7 +976,14 @@ export default function PainelControle() {
     });
     return Array.from(unicos.values());
   }, [iconesLiberados, itensAgenda, vencidosQuery.data, drillQuery.data]);
-  const { data: itensComComentarios = new Map<string, string>() } = useItensComComentarios(itensParaComentarios);
+  const resumoGeralComentariosNecessario = precisaResumoGeralComentarios(viewMode, painelFiltros.comentarios);
+  const {
+    data: itensComComentarios = MAPA_COMENTARIOS_VAZIO,
+    isLoading: resumoComentariosCarregando,
+  } = useItensComComentarios(resumoGeralComentariosNecessario ? itensParaComentarios : undefined);
+  // No filtro "sem comentários", um resumo ainda vazio não pode virar um "não" temporário.
+  // isLoading é falso quando a consulta está desativada por não haver itens, evitando espera infinita.
+  const resumoComentariosInicialPendente = deveAguardarResumoComentarios(painelFiltros.comentarios, resumoComentariosCarregando);
 
   // Marca "já cobrei" dos itens exibidos (pessoal ou da equipe, conforme escolha).
   const { data: mapaCobrancas } = useCobrancasItens(itensParaComentarios, escopoCobranca);
@@ -1014,12 +1024,14 @@ export default function PainelControle() {
         if (painelFiltros.cobrancas === "hoje" ? !cobradoHoje : cobradoHoje) return false;
       }
       if (painelFiltros.comentarios === "todas") return true;
+      if (resumoComentariosInicialPendente) return false;
       const temComentario = temComentarioItem(itensComComentarios, item);
       return painelFiltros.comentarios === "com" ? temComentario : !temComentario;
     },
     [
       painelFiltros.comentarios,
       painelFiltros.cobrancas,
+      resumoComentariosInicialPendente,
       itensComComentarios,
       mapaCobrancas,
       somenteCobrados,
@@ -3659,13 +3671,15 @@ export default function PainelControle() {
               onRequestNovo={() => { setSelectedItem(null); setViewMode("agenda"); setNovoItemData(null); setNovoItemTipo("tarefa"); }}
               externalItems={comDataPublicacao(itensListaVisiveis)}
               externalLoading={
-                buscaGlobalAtiva && !drill
-                  ? buscaGlobalQuery.isLoading
-                  : listaRefAtiva
-                    ? listaRefQuery.isLoading
-                  : listaPorDia
-                    ? (listaDiaRapidaAtiva ? !usarListaDiaRapida && listaDiaQuery.isLoading : isLoading)
-                    : isLoading || (vencidosAtivo && vencidosQuery.isLoading)
+                resumoComentariosInicialPendente || (
+                  buscaGlobalAtiva && !drill
+                    ? buscaGlobalQuery.isLoading
+                    : listaRefAtiva
+                      ? listaRefQuery.isLoading
+                    : listaPorDia
+                      ? (listaDiaRapidaAtiva ? !usarListaDiaRapida && listaDiaQuery.isLoading : isLoading)
+                      : isLoading || (vencidosAtivo && vencidosQuery.isLoading)
+                )
               }
               forcedCoordenacaoId={listaForcedCoordenacaoId}
               forcedResponsavelId={tabMode === "pessoal" ? (user?.id ?? undefined) : undefined}

@@ -1,8 +1,9 @@
 // Versão do sistema - atualizar a cada release
-export const APP_VERSION = "10.5.71";
+export const APP_VERSION = "10.5.72";
 
 // Changelog resumido (opcional, para referência interna)
 export const VERSION_HISTORY = [
+  { version: "10.5.72", date: "2026-12-21", notes: "Desempenho: o Painel não repete mais a consulta geral de comentários na Lista, no Kanban e na Equipe, que já consultam os itens exibidos; o resumo geral continua no Calendário e no filtro Com/Sem comentários." },
   { version: "10.5.71", date: "2026-12-21", notes: "Desempenho: consulta dos comentários das atividades confere a permissão só dos itens com comentário; indicadores pedidos em poucos lotes por vez; busca de processos com índices de texto que faltavam." },
   { version: "10.5.70", date: "2026-12-21", notes: "Desfazer último lote: devolve as atividades do último Concluir em lote à situação anterior (mesmo navegador, até 24 horas, sem mexer no que foi alterado depois). Conferências do lote e Ações em lote da Central de Delegação abrem em painel lateral direito. Conclusão em lote de audiências corrigida." },
   { version: "10.5.69", date: "2026-12-21", notes: "Concluir em lote: pede confirmação com a lista do que será concluído, só mexe no que está em aberto, limpa as marcações quando a Lista muda e conclui o que a pessoa pode mesmo havendo item sem permissão. Protocolados/Baixados mostra sempre só protocolados e baixados. Busca por número completo encontra atividade sem processo vinculado." },

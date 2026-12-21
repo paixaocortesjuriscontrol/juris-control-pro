@@ -1,7 +1,28 @@
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { QueryClient } from "@tanstack/react-query";
-import { consultarIndicadoresEmLotes, LOTES_SIMULTANEOS } from "./consultaIndicadores";
+import { consultarIndicadoresEmLotes, LOTES_SIMULTANEOS, precisaResumoGeralComentarios, deveAguardarResumoComentarios } from "./consultaIndicadores";
+
+test("resumo geral de comentários evita duplicar as visões com consulta própria", () => {
+  assert.equal(precisaResumoGeralComentarios("lista", "todas"), false);
+  assert.equal(precisaResumoGeralComentarios("kanban", "todas"), false);
+  assert.equal(precisaResumoGeralComentarios("equipe", "todas"), false);
+  assert.equal(precisaResumoGeralComentarios("agenda", "todas"), true);
+});
+
+test("filtro de comentários sempre exige o resumo geral, em qualquer visão", () => {
+  for (const visao of ["lista", "kanban", "equipe", "agenda"]) {
+    assert.equal(precisaResumoGeralComentarios(visao, "com"), true);
+    assert.equal(precisaResumoGeralComentarios(visao, "sem"), true);
+  }
+});
+
+test("filtro espera somente consulta de comentários realmente em andamento", () => {
+  assert.equal(deveAguardarResumoComentarios("sem", true), true);
+  assert.equal(deveAguardarResumoComentarios("com", true), true);
+  assert.equal(deveAguardarResumoComentarios("sem", false), false);
+  assert.equal(deveAguardarResumoComentarios("todas", true), false);
+});
 
 test("mais páginas reutilizam lotes completos dos indicadores sem omitir os novos", async () => {
   const client = new QueryClient();
