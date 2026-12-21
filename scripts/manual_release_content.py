@@ -1,9 +1,13 @@
 """User-facing additions to the official manuals, verified against release features."""
 
-VERSION = "10.5.70"
+VERSION = "10.5.71"
 RELEASE_DATE = "21 de dezembro de 2026"
 
 CHAPTERS = [
+    ("Novidades da versão 10.5.71", "O sistema ficou mais rápido para abrir a ficha do processo e para buscar processos, principalmente nos horários de maior uso.", [
+        ("Telas mais rápidas em horário de pico", ["A consulta que mostra o balãozinho de comentário nas atividades ficou muito mais leve e deixou de ocupar o sistema enquanto outras pessoas abrem a ficha de um processo.", "Em agendas muito grandes, os indicadores das atividades (comentário, cobrança, origem em publicação, workflow e acompanhamento) podem aparecer uma fração de segundo depois da lista. Nada mudou no que cada pessoa pode ver."]),
+        ("Busca de processos mais rápida", ["A busca do topo da tela e a dos formulários de tarefa, prazo, evento e audiência respondem mais rápido, principalmente ao digitar o número completo do processo. Os resultados e a ordem continuam os mesmos."]),
+    ]),
     ("Novidades da versão 10.5.70", "A conclusão em lote pode ser desfeita e as conferências do lote abrem em painel lateral direito.", [
         ("Desfazer último lote", ["Depois de usar Concluir em lote, aparece ao lado o botão Desfazer último lote, com a quantidade de atividades e o horário. O aviso de conclusão também traz o atalho Desfazer.", "Ao clicar, abre um painel à direita com a lista das atividades e a situação para a qual cada uma volta. Confirmando, cada atividade retorna exatamente à situação que tinha antes do lote e a data de cumprimento é apagada; ocorrências de atividades repetidas voltam a seguir a série.", "Atividades alteradas depois do lote (reabertas, baixadas ou protocoladas por alguém) ficam como estão, e o aviso final informa quantas ficaram de fora."]),
         ("Até quando é possível desfazer", ["O botão vale para o último lote de cada pessoa, no mesmo navegador em que ele foi feito, por até 24 horas, mesmo depois de recarregar a página. Um lote novo substitui o anterior e, depois de desfeito, o botão some.", "As permissões são as mesmas da conclusão. O botão aparece na Lista do Painel, em Minha Agenda e na Central de Delegação."]),

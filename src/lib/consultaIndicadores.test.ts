@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { QueryClient } from "@tanstack/react-query";
-import { consultarIndicadoresEmLotes } from "./consultaIndicadores";
+import { consultarIndicadoresEmLotes, LOTES_SIMULTANEOS } from "./consultaIndicadores";
 
 test("mais páginas reutilizam lotes completos dos indicadores sem omitir os novos", async () => {
   const client = new QueryClient();
@@ -34,5 +34,23 @@ test("falhas de um lote rejeitam o resultado em vez de ocultar indicadores", asy
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   try {
     await assert.rejects(consultarIndicadoresEmLotes(client, "indicadores", [], ["a"], 2, 60_000, async () => { throw new Error("consulta falhou"); }), /consulta falhou/);
+  } finally { client.clear(); }
+});
+test("lotes de indicadores rodam poucos por vez e voltam na ordem dos ids", async () => {
+  const client = new QueryClient();
+  let ativos = 0;
+  let pico = 0;
+  const consultar = async (ids: string[]) => {
+    ativos++;
+    pico = Math.max(pico, ativos);
+    await new Promise((r) => setTimeout(r, ids[0] === "0" ? 15 : 2));
+    ativos--;
+    return ids;
+  };
+  const ids = Array.from({ length: 20 }, (_, i) => String(i));
+  try {
+    const resultado = await consultarIndicadoresEmLotes(client, "indicadores", ["u"], ids, 2, 60_000, consultar);
+    assert.equal(pico, LOTES_SIMULTANEOS);
+    assert.deepEqual(resultado, ids);
   } finally { client.clear(); }
 });
