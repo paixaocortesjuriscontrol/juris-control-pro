@@ -1,6 +1,6 @@
 import { test as it } from "node:test";
 import { strict as assert } from "node:assert";
-import { agruparAtividadesDaAgenda, filtrarPorAtividades, dataDoItemNaAgenda, itemCaiNoDia, itemSemProcesso, idRegistroBase } from "./atividadesDaAgenda";
+import { agruparAtividadesDaAgenda, filtrarPorAtividades, dataDoItemNaAgenda, itemCaiNoDia, itemSemProcesso, idRegistroBase, chaveItemDiaReferencia } from "./atividadesDaAgenda";
 import { agruparDiasEmJanelas, janelaBrtDoDia } from "./listaDiaReferencia";
 import { modeloAtualDoRegistro, montarCatalogoModelos } from "./modeloTarefa";
 
@@ -96,6 +96,32 @@ it("ocorrências de uma série valem como um registro", () => {
 });
 it("dia de Brasília vira a janela certa em UTC", () => {
   assert.deepEqual(janelaBrtDoDia("2026-12-03"), { inicioIso: "2026-12-03T03:00:00.000Z", fimIso: "2026-12-04T03:00:00.000Z" });
+});
+it("Todas encontra cada referência no dia 03, inclusive vencimentos fora do mês", () => {
+  const registros = [
+    { id: "limite", origem: "tarefa", data_vencimento: "2026-12-03" },
+    { id: "fatal", origem: "tarefa", data_fatal: "2026-12-03", data_vencimento: "2027-01-10" },
+    { id: "base", origem: "tarefa", data_base: "2026-12-03", data_vencimento: "2027-02-10" },
+    { id: "cadastro", origem: "tarefa", created_at: "2026-12-04T01:30:00Z", data_vencimento: "2027-03-10" },
+    { id: "fora", origem: "tarefa", data_base: "2026-12-04", data_vencimento: "2026-12-05" },
+    { id: "vazio", origem: "tarefa" },
+  ];
+  assert.deepEqual(registros.filter((i) => itemCaiNoDia(i, "2026-12-03", false, "todas")).map((i) => i.id),
+    ["limite", "fatal", "base", "cadastro"]);
+  assert.equal(itemCaiNoDia({ ...registros[3], created_at: "2026-12-03T02:59:00Z" }, "2026-12-03", false, "todas"), false);
+});
+it("Todas preserva eventos de vários dias e cadastro de audiências", () => {
+  assert.equal(itemCaiNoDia({ id: "e", origem: "evento", data_inicio: "2026-12-01T12:00:00Z", data_fim: "2026-12-05T12:00:00Z" }, "2026-12-03", false, "todas"), true);
+  assert.equal(itemCaiNoDia({ id: "a", origem: "audiencia", data_inicio: "2027-01-05", created_at: "2026-12-03T15:00:00Z" }, "2026-12-03", false, "todas"), true);
+});
+it("Todas não duplica datas coincidentes ou cadastros recorrentes e preserva origens distintas", () => {
+  const registro = { ...prazoJessica, data_vencimento: "2026-12-03", data_fatal: "2026-12-03" };
+  const repetidos = [registro, registro, { ...registro, id: "p::2026-12-03", recorrencia_pai_id: "p" }];
+  const chaves = repetidos.filter((i) => itemCaiNoDia(i, "2026-12-03", false, "todas"))
+    .map((i) => chaveItemDiaReferencia(i, "todas"));
+  assert.equal(new Set(chaves).size, 1);
+  assert.notEqual(chaveItemDiaReferencia(registro, "todas"), chaveItemDiaReferencia({ ...registro, origem: "evento" }, "todas"));
+  assert.notEqual(chaveItemDiaReferencia(registro, "limite"), chaveItemDiaReferencia(repetidos[2], "limite"));
 });
 it("dias próximos viram um período; distantes ficam separados; respeita o máximo", () => {
   assert.deepEqual(

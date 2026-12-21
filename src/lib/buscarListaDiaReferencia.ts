@@ -1,7 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { fetchAgendaPage, type AgendaUnificadaFilters, type ItemAgendaUnificado } from "@/hooks/useAgendaUnificada";
 import { proximaPaginaAgenda } from "@/lib/agendaPaginacao";
-import { idRegistroBase, itemCaiNoDia, type ReferenciaDiaLista } from "@/lib/atividadesDaAgenda";
+import { chaveItemDiaReferencia, itemCaiNoDia, REFERENCIAS_DIA_INDIVIDUAIS, type ReferenciaDiaLista } from "@/lib/atividadesDaAgenda";
 import { agruparDiasEmJanelas, janelaBrtDoDia } from "@/lib/listaDiaReferencia";
 import { diaBrt } from "@/utils/date";
 
@@ -26,6 +26,15 @@ async function diasNaAgenda(
   dia: string,
   criadoPor?: string,
 ): Promise<{ dias: string[]; cortou: boolean }> {
+  if (referencia === "todas") {
+    const resultados = await Promise.all(
+      REFERENCIAS_DIA_INDIVIDUAIS.map((r) => diasNaAgenda(r, dia, criadoPor)),
+    );
+    return {
+      dias: [...new Set(resultados.flatMap((r) => r.dias))],
+      cortou: resultados.some((r) => r.cortou),
+    };
+  }
   if (referencia === "limite") return { dias: [dia], cortou: false };
   const { inicioIso, fimIso } = janelaBrtDoDia(dia);
   const dias: string[] = [];
@@ -94,7 +103,7 @@ export async function buscarItensDoDiaPorReferencia(p: {
         if (!itemCaiNoDia(it, p.dia, false, p.referencia)) continue;
         if (p.somenteCriadoPor && String((it as any).criado_por ?? "") !== p.somenteCriadoPor) continue;
         // Fora da data limite, uma série recorrente conta como um registro só.
-        const chave = `${it.origem}:${p.referencia === "limite" ? it.id : idRegistroBase(it)}`;
+        const chave = chaveItemDiaReferencia(it, p.referencia);
         if (vistos.has(chave)) continue;
         vistos.add(chave);
         itens.push(it);

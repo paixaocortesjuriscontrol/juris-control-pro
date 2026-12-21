@@ -3597,7 +3597,7 @@ export default function PainelControle() {
                     <span className="text-xs text-muted-foreground whitespace-nowrap">
                       {listaRefAtiva && listaRefQuery.isFetching && !listaRefQuery.data
                         ? "Buscando…"
-                        : `${itensListaVisiveis.length} ${refDiaLista === "limite" ? "itens no dia" : `itens com ${ROTULO_REFERENCIA_DIA[refDiaLista].toLowerCase()} neste dia`}`}
+                        : `${itensListaVisiveis.length} ${refDiaLista === "limite" ? "itens no dia" : refDiaLista === "todas" ? "itens com data limite, fatal, data-base ou cadastro neste dia" : `itens com ${ROTULO_REFERENCIA_DIA[refDiaLista].toLowerCase()} neste dia`}`}
                     </span>
                   </div>
                 </div>

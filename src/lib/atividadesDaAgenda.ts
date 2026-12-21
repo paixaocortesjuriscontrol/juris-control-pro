@@ -65,18 +65,25 @@ export function dataDoItemNaAgenda(item: any, usarFatal = false): string {
 }
 
 /** A que data o dia escolhido na Lista se refere. */
-export type ReferenciaDiaLista = "limite" | "fatal" | "base" | "cadastro";
+export type ReferenciaDiaLista = "limite" | "fatal" | "base" | "cadastro" | "todas";
+
+export const REFERENCIAS_DIA_INDIVIDUAIS = ["limite", "fatal", "base", "cadastro"] as const;
 
 export const ROTULO_REFERENCIA_DIA: Record<ReferenciaDiaLista, string> = {
   limite: "Data limite",
   fatal: "Data fatal",
   base: "Data-base",
   cadastro: "Data do cadastro",
+  todas: "Todas",
 };
 
 /** Itens repetidos (ocorrências de uma série) valem como um só registro. */
 export const idRegistroBase = (item: any): string =>
   String(item?.recorrencia_pai_id ?? String(item?.id ?? "").split("::")[0]);
+
+/** Referências combinadas não multiplicam uma atividade ou seu cadastro recorrente. */
+export const chaveItemDiaReferencia = (item: any, referencia: ReferenciaDiaLista): string =>
+  `${item.origem}:${referencia === "limite" ? item.id : idRegistroBase(item)}`;
 
 /** Atividade sem processo vinculado (nem número gravado). */
 export const itemSemProcesso = (item: any): boolean =>
@@ -94,6 +101,9 @@ export function itemCaiNoDia(
   usarFatal = false,
   referencia: ReferenciaDiaLista = "limite",
 ): boolean {
+  if (referencia === "todas") {
+    return REFERENCIAS_DIA_INDIVIDUAIS.some((r) => itemCaiNoDia(item, dia, false, r));
+  }
   if (referencia === "base") {
     return item?.origem === "tarefa" && !!item.data_base && String(item.data_base).slice(0, 10) === dia;
   }

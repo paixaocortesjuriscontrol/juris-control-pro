@@ -1,5 +1,9 @@
 # Roadmap
 
+## Todas na Lista do Painel (21/12/2026)
+- [x] Reunir limite, fatal, data-base e cadastro no dia escolhido, sem duplicar registros e preservando os filtros
+- [x] Conferir testes, aplicativo, versão e manuais — 18 testes passaram, compilação sem erros, versão 10.5.68 e manuais gerados; a Lista com login não pôde ser conferida porque o acesso autenticado não está disponível neste projeto
+
 ## Resumo com IA sem repetir a movimentação (21/12/2026)
 - [x] Evitar paráfrases de andamentos curtos e aceitar categoria sem resumo como processamento concluído
 - [x] Aplicar a apresentação sem duplicação no WhatsApp, e-mail e ficha, inclusive nos resumos já gravados

@@ -1,9 +1,12 @@
 """User-facing additions to the official manuals, verified against release features."""
 
-VERSION = "10.5.67"
+VERSION = "10.5.68"
 RELEASE_DATE = "21 de dezembro de 2026"
 
 CHAPTERS = [
+    ("Novidades da versão 10.5.68", "A Lista do Painel reúne as quatro referências de data na opção Todas.", [
+        ("Mostrar por: Todas", ["No Painel de Controle, visão Lista, escolha o dia e selecione Todas em Mostrar por. A lista reúne as atividades cuja data limite, data fatal, data-base ou data do cadastro corresponde ao dia escolhido, mesmo quando o vencimento fica em outro mês.", "Cada cadastro aparece uma única vez, mesmo quando várias datas coincidirem. Os filtros Cadastradas por mim, Sem processo e os demais filtros do Painel continuam valendo. Data limite permanece como opção inicial."]),
+    ]),
     ("Novidades da versão 10.5.67", "A Lista do Painel de Controle passa a localizar atividades pela data-base ou pelo dia do cadastro.", [
         ("Mostrar por", ["No Painel de Controle, abra a visão Lista. Ao lado da data há o seletor Mostrar por, com Data limite (padrão), Data fatal, Data-base e Data do cadastro.", "Data-base é a data usada para contar o prazo; Data do cadastro é o dia em que a atividade foi criada, no horário de Brasília. Nessas opções a lista traz as atividades mesmo que vençam em outro dia ou em outro mês, e mostra a data escolhida abaixo da Limite para conferência."]),
         ("Cadastradas por mim e Sem processo", ["Cadastradas por mim mostra só o que você mesmo criou, ainda que não seja responsável nem envolvido. Sem processo mostra só as atividades sem processo vinculado.", "Os demais filtros do Painel continuam valendo sobre o resultado."]),
