@@ -1,6 +1,6 @@
 import { invalidarItensAgenda } from "@/lib/invalidarItensAgenda";
 import { sufixoHoraAudiencia } from "@/utils/date";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -9,11 +9,11 @@ import { supabase } from "@/integrations/supabase/client";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import {
   Form,
   FormControl,
@@ -84,6 +84,8 @@ export function CriarTarefaAudienciaDialog({
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [loading, setLoading] = useState(false);
+  const tarefaSalvaRef = useRef<any>(null);
+  useEffect(() => { if (!open) tarefaSalvaRef.current = null; }, [open]);
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
@@ -183,7 +185,9 @@ export function CriarTarefaAudienciaDialog({
 
     setLoading(true);
     try {
-      const { data: tarefa, error } = await supabase
+      let tarefa = tarefaSalvaRef.current;
+      if (!tarefa) {
+      const { data: nova, error } = await supabase
         .from("tarefas")
         .insert({
           processo_id: audiencia.processo_id,
@@ -203,6 +207,8 @@ export function CriarTarefaAudienciaDialog({
         .single();
 
       if (error) throw error;
+      tarefa = nova; tarefaSalvaRef.current = nova;
+      }
 
       // Vincular tarefa à audiência
       if (tarefa?.id) {
@@ -218,10 +224,11 @@ export function CriarTarefaAudienciaDialog({
       await invalidarItensAgenda(queryClient, [["audiencias-prazos"], ["prazo-audiencias"]]);
       toast.success("Tarefa criada com sucesso!");
       
+      tarefaSalvaRef.current = null;
       onOpenChange(false);
     } catch (error) {
       console.error("Erro ao criar tarefa:", error);
-      toast.error("Erro ao criar tarefa");
+      toast.error(tarefaSalvaRef.current ? "Atividade salva, mas o vínculo falhou. Tente novamente sem criar outra atividade." : "Erro ao criar tarefa");
     } finally {
       setLoading(false);
     }
@@ -230,14 +237,14 @@ export function CriarTarefaAudienciaDialog({
   if (!audiencia) return null;
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl w-[95vw] h-[90vh] p-0 gap-0 overflow-hidden flex flex-col">
-        <DialogHeader className="p-4 pb-2 border-b shrink-0">
-          <DialogTitle className="flex items-center gap-2 text-base">
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent side="right" className="sm:max-w-4xl w-full h-full p-0 gap-0 overflow-hidden flex flex-col">
+        <SheetHeader className="p-4 pb-2 border-b shrink-0">
+          <SheetTitle className="flex items-center gap-2 text-base">
             <Calendar className="w-5 h-5" />
             Criar Tarefa - Audiência
-          </DialogTitle>
-        </DialogHeader>
+          </SheetTitle>
+        </SheetHeader>
 
         <div className="flex flex-col lg:flex-row flex-1 min-h-0 overflow-hidden">
           {/* Lado Esquerdo - Detalhes da Audiência */}
@@ -462,7 +469,7 @@ export function CriarTarefaAudienciaDialog({
             </div>
           </div>
         </div>
-      </DialogContent>
-    </Dialog>
+      </SheetContent>
+    </Sheet>
   );
 }

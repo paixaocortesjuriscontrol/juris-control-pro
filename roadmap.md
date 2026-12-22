@@ -2,8 +2,9 @@
 
 ## Vários prazos por audiência
 - [x] Relação persistente com validação, permissões e auditoria
-- [ ] Seleção/criação no painel direito e fichas nos dois sentidos
-- [ ] Testes, conferência, versão e manual
+- [x] Seleção/criação no painel direito e fichas nos dois sentidos
+- [x] Testes de regras e conferência simulada; versão 10.5.76 e manual
+- [ ] Conferir criação/vinculação com conta real após publicar; sessão autenticada do Supabase externo indisponível daqui
 
 ## Lista do Painel: Mostrar por mais rápido (21/12/2026)
 - [x] Descoberta dos dias restrita à coordenação escolhida e ao Sem processo; dias do mês aberto vêm do que já está carregado; demais dias lidos em períodos curtos, três por vez
