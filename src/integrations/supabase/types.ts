@@ -14764,6 +14764,15 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      _calcular_data_lembrete_interno: {
+        Args: {
+          p_coordenacao: string
+          p_data: string
+          p_dias: number
+          p_uteis: boolean
+        }
+        Returns: string
+      }
       _lembrete_feriados_nacionais: { Args: { ano: number }; Returns: string[] }
       _pode_gerir_coordenacao: { Args: { _coord: string }; Returns: boolean }
       acquire_kurier_execution_lease: {
