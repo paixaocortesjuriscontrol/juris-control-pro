@@ -1,8 +1,9 @@
 // Versão do sistema - atualizar a cada release
-export const APP_VERSION = "10.5.82";
+export const APP_VERSION = "10.5.83";
 
 // Changelog resumido (opcional, para referência interna)
 export const VERSION_HISTORY = [
+  { version: "10.5.83", date: "2026-12-22", notes: "Painel de Controle: retirada a lista de seleção de títulos que aparecia ao ligar o atalho Atas." },
   { version: "10.5.82", date: "2026-12-22", notes: "Modelos de tarefas: novo tipo Ata, com aba própria e os mesmos preenchimentos padrão da tarefa. Ao criar ou editar uma ata, o seletor de modelos mostra os modelos de ata." },
   { version: "10.5.81", date: "2026-12-22", notes: "Painel de Controle: ao ligar o atalho Atas aparece uma lista de seleção com os títulos diferentes das atas do período, com busca e quantidade, para filtrar por um ou vários títulos." },
   { version: "10.5.80", date: "2026-12-22", notes: "Painel, aba Equipe: os nomes das pessoas voltam a aparecer em períodos com muitas atividades. A leitura de responsáveis e envolvidos passou a ser feita em lotes; antes, a lista longa fazia a leitura falhar e os cartões apareciam como Sem nome." },

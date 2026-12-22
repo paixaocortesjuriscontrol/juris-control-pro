@@ -6,7 +6,7 @@ import { tipoComModalidade, ordenarLinhasAudiencia } from "@/lib/planilhaAudienc
 import { proximaPaginaAgenda } from "@/lib/agendaPaginacao";
 import { itemSemProcessoEPublicacao, itemVeioDePublicacao } from "@/lib/vinculoItem";
 import { corHeaderItem } from "@/lib/tipoItemAgenda";
-import { useState, useMemo, useEffect, useCallback, useRef, Fragment } from "react";
+import { useState, useMemo, useEffect, useCallback, useRef } from "react";
 import { MainLayout } from "@/components/layout/MainLayout";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -39,7 +39,6 @@ import {
   Plus,
 } from "lucide-react";
 import { NovaTarefaDialog } from "@/components/delegacao/NovaTarefaDialog";
-import { FiltroTitulosAtas } from "@/components/painel/FiltroTitulosAtas";
 import { PainelFiltros, PainelFiltrosState, PAINEL_FILTROS_DEFAULT } from "@/components/painel/PainelFiltros";
 import { ExportarAtividadesDialog } from "@/components/painel/ExportarAtividadesDialog";
 import { buscarItensConferencia, compararExportacao, tiposConferidos, chaveItemExportado, NOMES_TIPO_CONFERIDO, soFatalNoPeriodo, motivoFaltante, limiteDepoisDaFatal } from "@/lib/conferenciaExportacao";
@@ -70,9 +69,6 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Loader2 } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-/** O atalho Atas está ligado sozinho (é quando a lista de títulos aparece). */
-const somenteAtas = (f: { classificacoes: string[] }) =>
-  f.classificacoes.length === 1 && f.classificacoes[0] === "ata";
 type PainelTotais = Record<"tarefa"|"ata"|"evento"|"prazo"|"audiencia"|"parcelamento", number>;
 import { SeletorTipoItem } from "@/components/shared/SeletorTipoItem";
 import { escopoEscritorio } from "@/lib/escopoEscritorio";
@@ -3226,7 +3222,6 @@ export default function PainelControle() {
                   setPainelFiltros((f) => ({
                     ...f,
                     classificacoes: f.classificacoes.includes("ata") ? [] : ["ata"],
-                    atividadesSelecionadas: somenteAtas(f) ? [] : f.atividadesSelecionadas,
                   }))
                 }
                 className={cn(
@@ -3418,32 +3413,21 @@ export default function PainelControle() {
                     painelFiltros.classificacoes.length === 1 &&
                     painelFiltros.classificacoes[0] === f.key;
                   return (
-                    <Fragment key={f.key}>
-                      <Button
-                        size="sm"
-                        variant={active ? "default" : "outline"}
-                        className="h-7 px-2 text-[11px]"
-                        onClick={() =>
-                          setPainelFiltros((s) => ({
-                            ...s,
-                            classificacoes: active ? [] : [f.key],
-                            // Os títulos escolhidos valem só enquanto Atas está ligado.
-                            atividadesSelecionadas: somenteAtas(s) ? [] : s.atividadesSelecionadas,
-                          }))
-                        }
-                        title={`Somente ${f.label}`}
-                      >
-                        {f.label}
-                      </Button>
-                      {f.key === "ata" && active && (
-                        <FiltroTitulosAtas
-                          opcoes={atividadesOpcoes}
-                          selecionadas={painelFiltros.atividadesSelecionadas ?? []}
-                          onChange={(v) => setPainelFiltros((s) => ({ ...s, atividadesSelecionadas: v }))}
-                          carregando={!agendaPronta}
-                        />
-                      )}
-                    </Fragment>
+                    <Button
+                      key={f.key}
+                      size="sm"
+                      variant={active ? "default" : "outline"}
+                      className="h-7 px-2 text-[11px]"
+                      onClick={() =>
+                        setPainelFiltros((s) => ({
+                          ...s,
+                          classificacoes: active ? [] : [f.key],
+                        }))
+                      }
+                      title={`Somente ${f.label}`}
+                    >
+                      {f.label}
+                    </Button>
                   );
                 })}
                 <Button
@@ -3451,11 +3435,7 @@ export default function PainelControle() {
                   variant={painelFiltros.classificacoes.length === 0 ? "default" : "outline"}
                   className="h-7 px-2 text-[11px]"
                   onClick={() =>
-                    setPainelFiltros((s) => ({
-                      ...s,
-                      classificacoes: [],
-                      atividadesSelecionadas: somenteAtas(s) ? [] : s.atividadesSelecionadas,
-                    }))
+                    setPainelFiltros((s) => ({ ...s, classificacoes: [] }))
                   }
                   title="Todos os tipos"
                 >
