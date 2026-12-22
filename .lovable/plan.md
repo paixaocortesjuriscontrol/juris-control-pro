@@ -1,64 +1,73 @@
-# Atividades vinculadas à audiência
+# Defesa originada de audiência
 
 ## Objetivo
-Ampliar o vínculo com audiências para **Tarefas, Atas, Prazos e Eventos**, incluindo os tipos personalizados de tarefa. Manter todos os prazos já associados.
+Criar a opção **Defesa** para os prazos de apresentar defesa originados de uma audiência, com uma seção própria no Painel de Controle, ao lado de **Atas**. A classificação será escolhida pela pessoa, sem depender do título ou do modelo.
 
-## 1. Ficha da audiência
-- Substituir a seção **Prazos vinculados** por **Atividades vinculadas**, na mesma posição: logo após o título, antes de data e horário.
-- Manter **Workflows vinculados** como seção separada.
-- Permitir várias atividades por audiência, com **Selecionar atividade existente** e **Criar nova atividade**.
-- Mostrar em cada linha o tipo, título, situação, datas pertinentes, responsáveis e envolvidos, com acesso à ficha completa e **Remover vínculo**.
-- Todas as janelas de seleção, criação e detalhes abrem sobrepostas à direita.
+Este plano substitui a proposta de vincular genericamente tarefas e eventos. Não inclui vínculos de eventos nem mudanças em workflows.
 
-## 2. Seleção e criação
-- Busca paginada por título, com filtro **Todas, Tarefas, Atas, Prazos e Eventos**.
-- Por padrão, listar atividades do mesmo processo e coordenação da audiência. Manter a opção de selecionar atividades sem processo da mesma coordenação.
-- Não permitir vincular uma atividade de outro processo ou coordenação, nem repetir a mesma atividade na mesma audiência.
-- Para criar, escolher o tipo e abrir seu formulário completo, com processo e coordenação preenchidos. Tarefas e atas conservam seus modelos e preenchimentos próprios; prazos e eventos usam seus formulários correspondentes.
-- A seleção de vínculos só é gravada ao salvar a audiência. Cancelar a seleção restaura a escolha anterior.
-- Uma atividade nova é cadastrada ao confirmar seu formulário. Se a audiência for cancelada depois, a atividade permanece cadastrada, sem vínculo; apresentar esse aviso antes de criar.
-- Se o salvamento dos vínculos falhar, manter a seleção e informar a falha, permitindo tentar novamente sem criar a atividade em duplicidade.
+## 1. Criar e vincular pela audiência
+- Na seção de vínculos da audiência, permitir criar **Prazo**, **Ata** ou **Defesa** em painel lateral direito.
+- **Defesa** abre o formulário completo de prazo, identificado como Defesa, com processo e coordenação da audiência preenchidos.
+- **Ata** usa o cadastro de ata já existente e fica na seção Atas do sistema.
+- Permitir selecionar registros existentes dessas categorias, da mesma coordenação e processo, mantendo a opção de registros sem processo.
+- Mostrar tipo, título, situação, datas, responsáveis e envolvidos na seção da audiência, sem duplicar registros.
+- Preservar os prazos e demais vínculos já cadastrados.
 
-## 3. Fichas das atividades
-- Mostrar **Audiências vinculadas** também nas fichas de tarefas, atas e eventos, além dos prazos.
-- Abrir a audiência vinculada em painel lateral direito.
-- Atualizar as duas pontas após salvar ou remover um vínculo, aguardando a atualização antes de apresentar sucesso.
+## 2. Escolha explícita de Defesa
+- No cadastro e na edição do prazo, apresentar **Tipo: Prazo ou Defesa**. Ao criar pela opção Defesa da audiência, virá pré-selecionado.
+- Defesa conserva todos os campos e comportamentos de prazo: data-base, limite, fatal, responsáveis, envolvidos, situação e lembrete personalizado.
+- Para um prazo existente da audiência, a pessoa pode escolher Defesa na ficha e salvar; não haverá classificação automática pelo título.
+- Um prazo cujo título contenha “defesa” não entra nessa seção se não estiver marcado como Defesa.
+- Não converter ou reclassificar registros antigos em lote.
 
-## 4. Regras preservadas
-- O vínculo apenas organiza: não altera datas, situações, responsáveis, envolvidos nem lembretes.
-- Remarcar a audiência não recalcula nem move as atividades vinculadas.
-- Remover um vínculo não exclui nem cancela a atividade.
-- Não iniciar ou retomar workflows por causa desse vínculo.
-- Vincular não concede acesso adicional à atividade. Exigir acesso aos dois registros e permissão para alterar os vínculos da audiência.
-- Registrar inclusão e remoção no histórico da audiência, identificando o tipo e título da atividade.
+## 3. Seção Defesa no Painel
+- Acrescentar **Defesa** ao lado de **Atas**, seguindo o mesmo padrão de seleção e contagem do Painel.
+- Ao selecionar Defesa, mostrar apenas registros explicitamente classificados como Defesa, respeitando período, coordenação, pessoas, situação e demais filtros.
+- Mostrar o rótulo Defesa na lista e na ficha; permitir abrir a audiência de origem pelo vínculo.
+- Defesa continua sendo prazo nas regras de vencimento e nas contagens gerais de prazos. O contador Defesa é um recorte desse conjunto, não uma atividade extra.
+- As visões gerais mostram cada registro uma única vez; exportações não duplicam atividades quando Prazos e Defesa são escolhidos juntos.
+- Não criar lista de seleção de títulos, nem mudar a seção Atas existente.
 
-## 5. Detalhes técnicos
+## 4. Vínculo nos dois sentidos
+- Na ficha da audiência, apresentar **Prazos e atas vinculados**, incluindo as defesas com seu rótulo próprio, logo após o título.
+- Nas fichas de Defesa, Prazo e Ata, apresentar **Audiências vinculadas**, abrindo a audiência em painel lateral direito.
+- Salvar a seleção de vínculos com a audiência e aguardar a atualização dos dados antes de informar sucesso. Cancelar a seleção restaura a escolha anterior.
+- Atividade nova é cadastrada ao confirmar seu próprio formulário. Se a audiência for cancelada depois, o registro permanece sem vínculo; informar isso antes da criação.
+- Uma falha no vínculo mantém a seleção para nova tentativa, sem criar outra atividade ou informar sucesso indevido.
+
+## 5. Regras preservadas
+- Não alterar automaticamente datas de prazos, atas ou defesas ao remarcar a audiência.
+- Remover vínculo não exclui nem cancela o registro, nem remove sua classificação escolhida.
+- Não alterar responsáveis, envolvidos, lembretes ou situações por causa do vínculo.
+- Não iniciar nem retomar workflows.
+- Exigir acesso aos dois registros, mesma coordenação e permissão de alteração dos vínculos da audiência; rejeitar outro processo quando o registro já tiver processo.
+- Registrar inclusão e remoção de vínculos e alterações de classificação no histórico.
+
+## 6. Detalhes técnicos
 ### Estado conferido
-- `PrazosVinculadosAudiencia` atende ao cadastro e à edição de audiências; a busca e `erroVinculoAudienciaPrazo` restringem a seleção a prazos.
-- O vínculo atual usa `audiencias_prazos`, que referencia `tarefas`. O trigger `validar_audiencia_prazo` também rejeita outros tipos.
-- As regras de acesso de `audiencias_prazos` exigem visibilidade da audiência e da tarefa. A validação adicional exige edição da audiência e autorização de agendamento.
-- Eventos ficam em `eventos_agenda`, separadamente de tarefas, e têm regras próprias de visualização e edição.
-- `AudienciasVinculadasPrazo` aparece atualmente em `PrazoDialog`. Os formulários de tarefa e evento aceitam apresentação interna e retorno do ID criado.
+- Atas são identificadas por `tarefas.tipo_tarefa = ATA`; os filtros, cartões e rótulos do Painel fazem essa distinção.
+- `PrazoDialog` já usa os campos comuns de `tarefas`, a conversão de tipo e o lembrete personalizado.
+- O vínculo atual `audiencias_prazos` referencia `tarefas`, mas o trigger `validar_audiencia_prazo` aceita somente prazos. A seção de seleção também filtra somente prazos.
+- A ficha de prazo já tem o leitor inverso `AudienciasVinculadasPrazo`.
 
-### Implementação
-1. Generalizar a validação dos vínculos em `audiencias_prazos` para qualquer registro de `tarefas`, preservando sua estrutura, os vínculos existentes e a compatibilidade da função antiga. Manter as checagens de processo, coordenação e permissão.
-2. Criar `audiencias_eventos` com referências à audiência e ao evento, autor e datas de criação/atualização, unicidade do par e índices. Incluir concessões explícitas, proteção por usuário, validação e auditoria equivalentes às dos vínculos de tarefas, sem ampliar as políticas de `eventos_agenda`.
-3. Criar uma função de sincronização conjunta dos vínculos de tarefas e eventos. Conferir autorização e validar toda a seleção antes de gravar; se um vínculo falhar, nenhuma alteração de vínculos dessa operação é aplicada. A criação da audiência e das atividades continua sendo uma etapa separada, com falhas comunicadas sem sucesso falso.
-4. Generalizar a seção e o leitor inverso, usando identidade composta por origem e ID, para não confundir tarefas e eventos. Reaproveitar os formulários existentes e acrescentar apenas os parâmetros necessários ao contexto da audiência.
-5. Separar as leituras paginadas das duas fontes e combinar os resultados com ordenação estável e paginação correta; carregar pessoas em lotes, sem endereços com listas extensas de IDs.
-6. Atualizar os caminhos de criação, edição e fichas laterais das atividades, bem como a atualização dos dados nas duas pontas.
-7. Atualizar versão, histórico de novidades e manuais relacionados.
+### Implementação em ordem
+1. Adicionar uma classificação explícita de Defesa em `tarefas`, com padrão não classificado para os registros existentes. Manter `tipo_registro = prazo` e os tipos técnicos de prazo, evitando perder cálculos, permissões e alertas que dependem deles. Validar que a classificação Defesa só seja gravada em prazos; ela não será derivada do título.
+2. Adaptar o formulário de prazo para escolher Prazo/Defesa e preservar a classificação ao editar. Reaproveitar o formulário de ata para criação pela audiência.
+3. Ampliar a validação, busca e apresentação de `audiencias_prazos` apenas para prazos (incluindo Defesa) e atas. Preservar IDs, registros, permissões e auditoria; não criar uma tabela de vínculos de eventos.
+4. Adaptar o leitor inverso para aparecer também em atas. Atualizar os dados nas duas pontas após gravações.
+5. Transportar a classificação até a agenda e seus caminhos de listagem, ficha, cache e exportação. Conferir os retornos das consultas e funções antes de alterar somente os que precisarem incluir o campo; preservar paginação e filtros de acesso.
+6. Centralizar a identificação de Defesa em uma regra compartilhada, mantendo o tipo base prazo. Acrescentar o recorte e contador no Painel sem contagem duplicada ou mudanças na cor definida pelo modelo.
+7. Atualizar versão, novidades e manuais.
 
-## 6. Conferência
-- Prazo já vinculado continua visível e pode ser aberto/removido após a ampliação.
-- Selecionar tarefa comum, tarefa de tipo personalizado, ata, prazo e evento; todos aparecem com o tipo correto.
-- Criar cada um dos quatro tipos pela audiência e confirmar processo, coordenação e ausência de duplicação ao tentar novamente.
-- Impedir duplicidade por origem e ID.
-- Rejeitar outro processo/coordenação e usuário sem permissão, inclusive pela função de salvamento.
-- Aceitar atividade sem processo da mesma coordenação.
-- Cancelar seleção não altera os vínculos; cancelar audiência não apaga atividade recém-criada.
-- Uma seleção inválida não grava parcialmente os vínculos de tarefas e eventos.
-- Remover vínculo mantém a atividade e atualiza a ficha inversa.
-- Remarcar audiência mantém datas, situações e lembretes das atividades.
-- Conferir navegação e salvamento em painéis à direita, inclusive paginação com muitas atividades.
-- Executar testes pequenos das regras e conferência no navegador. Caso não haja conta real disponível, identificar explicitamente o que foi conferido com respostas simuladas e o que depende de validação pela equipe.
+## 7. Conferência
+- Criar Defesa pela audiência e conferir tipo, datas, pessoas, vínculo e presença na seção Defesa.
+- Criar Ata pela audiência e conferir presença em Atas, sem aparecer em Defesa.
+- Criar prazo comum e conferir que não entra em Defesa.
+- Título “Apresentar defesa” sem classificação não entra em Defesa; Defesa com outro título entra.
+- Editar prazo existente para Defesa e verificar a atualização no Painel sem recarregar manualmente.
+- Abrir a audiência pela ficha de Defesa e Ata, sempre em painel lateral direito.
+- Selecionar registros existentes, cancelar seleção e tentar novamente após falha sem duplicação.
+- Preservar os vínculos antigos, impedir outra coordenação/processo e gravação sem permissão.
+- Remarcar audiência mantém datas, situações e lembretes dos vinculados.
+- Conferir filtros, contagens e exportação: Defesa como subconjunto de Prazos, cada registro uma vez.
+- Executar testes pequenos para classificação, vínculo e deduplicação, além de conferência no navegador. Identificar separadamente os testes simulados e o que depender de conta real da equipe.
