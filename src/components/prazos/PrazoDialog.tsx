@@ -1055,16 +1055,6 @@ export function PrazoDialog({
           </div>
         )}
 
-        <div className="flex items-center gap-3">
-          <Label htmlFor="prazo-eh-defesa">É uma defesa?</Label>
-          <Select value={ehDefesa ? "sim" : "nao"} onValueChange={v => setEhDefesa(v === "sim")}
-            disabled={travarDatas || (precisaLerDefesa && (defesaSalva.isFetching || defesaSalva.isError || defesaSalva.data === undefined))}>
-            <SelectTrigger id="prazo-eh-defesa" className="w-24"><SelectValue /></SelectTrigger>
-            <SelectContent><SelectItem value="nao">Não</SelectItem><SelectItem value="sim">Sim</SelectItem></SelectContent>
-          </Select>
-          {precisaLerDefesa && defesaSalva.isFetching && <span className="text-xs text-muted-foreground">Conferindo…</span>}
-          {precisaLerDefesa && defesaSalva.isError && <Button type="button" variant="outline" onClick={() => void defesaSalva.refetch()}>Tentar conferir defesa</Button>}
-        </div>
         <div className="space-y-1.5">
           <div className="flex items-center justify-between gap-2">
             <Label className="text-sm">
@@ -1133,6 +1123,17 @@ export function PrazoDialog({
             className="h-10"
             autoFocus={!isMobile}
           />
+        </div>
+
+        <div className="flex items-center gap-3">
+          <Label htmlFor="prazo-eh-defesa">É uma defesa?</Label>
+          <Select value={ehDefesa ? "sim" : "nao"} onValueChange={v => setEhDefesa(v === "sim")}
+            disabled={travarDatas || (precisaLerDefesa && (defesaSalva.isFetching || defesaSalva.isError || defesaSalva.data === undefined))}>
+            <SelectTrigger id="prazo-eh-defesa" className="w-24"><SelectValue /></SelectTrigger>
+            <SelectContent><SelectItem value="nao">Não</SelectItem><SelectItem value="sim">Sim</SelectItem></SelectContent>
+          </Select>
+          {precisaLerDefesa && defesaSalva.isFetching && <span className="text-xs text-muted-foreground">Conferindo…</span>}
+          {precisaLerDefesa && defesaSalva.isError && <Button type="button" variant="outline" onClick={() => void defesaSalva.refetch()}>Tentar conferir defesa</Button>}
         </div>
 
         {hasPublicacao && !hidePublicacaoCollapsible && (
