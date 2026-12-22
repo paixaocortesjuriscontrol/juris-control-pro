@@ -1008,6 +1008,49 @@ export type Database = {
           },
         ]
       }
+      audiencias_prazos: {
+        Row: {
+          audiencia_id: string
+          created_at: string
+          criado_por: string | null
+          id: string
+          prazo_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          audiencia_id: string
+          created_at?: string
+          criado_por?: string | null
+          id?: string
+          prazo_id: string
+          updated_at?: string
+        }
+        Update: {
+          audiencia_id?: string
+          created_at?: string
+          criado_por?: string | null
+          id?: string
+          prazo_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "audiencias_prazos_audiencia_id_fkey"
+            columns: ["audiencia_id"]
+            isOneToOne: false
+            referencedRelation: "audiencias_detectadas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "audiencias_prazos_prazo_id_fkey"
+            columns: ["prazo_id"]
+            isOneToOne: false
+            referencedRelation: "tarefas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       audiencias_publicacoes: {
         Row: {
           audiencia_id: string
@@ -16171,6 +16214,10 @@ export type Database = {
       }
       show_limit: { Args: Record<PropertyKey, never>; Returns: number }
       show_trgm: { Args: { "": string }; Returns: string[] }
+      sincronizar_audiencia_prazos: {
+        Args: { p_audiencia_id: string; p_prazo_ids: string[] }
+        Returns: undefined
+      }
       sou_participante_audiencia: {
         Args: { _audiencia: string }
         Returns: boolean
