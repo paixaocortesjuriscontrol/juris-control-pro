@@ -271,6 +271,7 @@
 
 ## Lembrete personalizado nas atividades (22/12/2026)
 - [x] Campos persistentes e cálculo da data com calendário da coordenação, sem ativar registros antigos
-- [ ] Opção Sim/Não, dias úteis e feriados e prévia em criação/edição de todos os tipos
-- [ ] Envio pela rotina existente, preferências e proteção contra duplicação
-- [ ] Testes, conferência da tela, revisão, versão e manuais
+- [x] Opção Sim/Não, dias úteis e feriados e prévia em criação/edição de todos os tipos
+- [x] Envio pela rotina existente, preferências e proteção contra duplicação
+- [x] 17 testes aprovados; controles com respostas simuladas conferidos no navegador; revisão corrigida; versão 10.5.78 e manuais
+- [ ] Conferir salvamento e entrega com conta real e canais da equipe; sessão autenticada do Supabase externo indisponível daqui

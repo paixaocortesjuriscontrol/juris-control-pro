@@ -29,11 +29,12 @@ export function useLembretePersonalizado(tabela: Tabela, id: string | undefined,
       const {data, error} = await supabase.from("config_envio_alertas_tarefas").select("tipo_tarefa,canal_email,canal_whatsapp").eq("coordenacao_id",coordenacaoId!).eq("ativo",true);
       if (error) throw error;
       const norm = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
+      if (!data.length) return null;
       return data.some(c => (norm(c.tipo_tarefa) === norm(tipo) || tipo === "EVENTO" && c.tipo_tarefa === "OUTROS") && (c.canal_email || c.canal_whatsapp));
     }, retry: false});
   const previa = useQuery({ queryKey: ["previa-lembrete", data, valor.dias, valor.uteis, coordenacaoId], queryFn: calcular, enabled: open && valido && !!data, retry: false });
   return {
-    avisoCanal: canais.data === false ? "Nenhum canal de lembrete está habilitado para este tipo na coordenação. Confira Notificações no Painel de Controle." : canais.error ? "Não foi possível conferir os canais de envio." : null,
+    avisoCanal: canais.data === null ? "Não há configuração de canais disponível para conferência. Verifique Notificações no Painel de Controle." : canais.data === false ? "Nenhum canal de lembrete está habilitado para este tipo na coordenação. Confira Notificações no Painel de Controle." : canais.error ? "Não foi possível conferir os canais de envio." : null,
     ativo, dias: valor.dias ?? "", uteis: valor.uteis, previa: previa.data,
     carregando: !!id && registro.isPending, calculando: previa.isFetching,
     erro: registro.error?.message || (!ativo ? null : !data ? "Preencha a data da atividade." : !valido ? "Informe de 0 a 3660 dias." : previa.error?.message),

@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { processarLembretesPersonalizados } from "../../supabase/functions/_shared/lembrete-personalizado";
+(globalThis as any).Deno ??= { env: { get: () => undefined } };
+const { processarLembretesPersonalizados } = await import("./lembrete-personalizado");
 function cliente(opcoes: {status?: string; ativo?: boolean; canal?: boolean; antecedencia?: number; falha?: boolean} = {}) {
   const reservas = new Set<string>(), historico: any[] = [];
   const item = {id:"atividade", titulo:"Solicitar subsídios", status:opcoes.status || "pendente",coordenacao_id:"coord",tipo_tarefa:"PRAZO",data_vencimento:"2026-12-23",data_fatal:"2026-12-24",lembrete_dias:opcoes.antecedencia ?? 2,lembrete_uteis:false,tarefa_responsaveis:[{usuario_id:"pessoa"}],tarefa_envolvidos:[],criado_por:"pessoa"};

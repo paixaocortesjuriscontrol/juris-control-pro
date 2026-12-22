@@ -299,7 +299,6 @@ export function PrazoDialog({
   // Último modelo escolhido, para recalcular as datas quando a base muda.
   const modeloSelecionadoRef = useRef<any>(null);
   const [coordenacaoId, setCoordenacaoId] = useState<string>("");
-  const lembrete = useLembretePersonalizado("tarefas", prazo?.id, open, (dataFatal || dataLimite) ? format((dataFatal || dataLimite)!, "yyyy-MM-dd") : "", coordenacaoId, tipoTarefa || prazo?.tipo_tarefa || "PRAZO");
   // Item novo: já vem com a coordenação padrão do usuário, sem esperar a lista.
   const { data: coordPadraoNovo } = useCoordenacaoPadrao();
   useEffect(() => {
@@ -318,6 +317,8 @@ export function PrazoDialog({
   const modeloPadroesRef = useRef<Record<string, string> | null>(null);
   // Reagendamento: nova data obrigatória quando a situação passa para "reagendado"
   const [novaDataReagendamento, setNovaDataReagendamento] = useState<string>("");
+  const dataLembrete = situacao === "reagendado" && novaDataReagendamento ? (dataFatal && format(dataFatal,"yyyy-MM-dd") >= novaDataReagendamento ? format(dataFatal,"yyyy-MM-dd") : novaDataReagendamento) : (dataFatal || dataLimite) ? format((dataFatal || dataLimite)!,"yyyy-MM-dd") : "";
+  const lembrete = useLembretePersonalizado("tarefas", prazo?.id, open, dataLembrete, coordenacaoId, tipoTarefa || prazo?.tipo_tarefa || "PRAZO");
   const { podeCancelar } = usePodeCancelarItens();
   // Processo resolvido a partir da publicação (quando não há defaultProcessoId)
   const [resolvedProcessoId, setResolvedProcessoId] = useState<string>("");
