@@ -36,9 +36,20 @@ Permitir que o advogado crie ou configure um prazo vinculado com antecedência �
 - Validar acesso à audiência e permissão de alterar cada prazo, além da coordenação e processo compatíveis.
 - Um prazo poderá ter vários vínculos simples, mas apenas uma audiência de referência para o cálculo da sua Data fatal. Trocar essa referência exigirá confirmação.
 - Gravar a mudança da audiência e dos prazos selecionados em uma operação consistente. Se houver conflito de edição ou falta de permissão, não apresentar sucesso parcial: informar o problema e permitir revisar a seleção, inclusive salvar somente a audiência.
-- Registrar autoria, regra, datas anteriores e novas na auditoria; usar os avisos de alteração existentes, sem criar um novo canal de lembretes ou duplicar notificações.
+- Registrar autoria, regra, datas anteriores e novas na auditoria; usar os avisos de alteração existentes e os canais de lembrete descritos abaixo, sem duplicar notificações.
 - Atualizar agenda, ficha do prazo, ficha da audiência e atividades do processo depois de confirmar a gravação, sem exigir recarga manual.
 - Remover vínculo não exclui o prazo. Para a audiência usada no cálculo, confirmar a retirada da regra e manter a última Data fatal como manual.
+
+## 5. Envio do lembrete
+- Distinguir a antecedência do prazo em relação à audiência da antecedência do aviso em relação ao prazo. “10 dias antes da audiência” define a Data fatal, não dez notificações nem um aviso dez dias antes do próprio prazo.
+- Reaproveitar os canais existentes de e-mail e WhatsApp e as configurações de alertas da coordenação, respeitando as preferências individuais. Não ligar canais nem incluir novos destinatários automaticamente.
+- Conferir as configurações e o agendamento reais na coordenação antes de validar o envio; o código dos canais não confirma que estejam habilitados para Jéssica.
+- A leitura de enviar-alertas-tarefas confirmou que os alertas de tarefas usam data_vencimento. Adaptar a seleção somente dos prazos com referência calculada à audiência para usar sua Data fatal, preservando o comportamento dos demais itens.
+- Usar a antecedência e os dias de envio configurados nos alertas; avisar na conferência quando os alertas estiverem desligados ou a configuração não contemplar o dia pretendido. Não prometer entrega no dia exato sem validar essas configurações.
+- Incluir no aviso o prazo, o processo quando houver, a Data fatal calculada, a audiência e a regra de antecedência. Garantir cobertura também dos prazos sem processo que sejam validamente vinculados.
+- Ao confirmar uma remarcação, os próximos lembretes passam a considerar a nova Data fatal dos prazos selecionados. Os não selecionados mantêm seus avisos na data preservada.
+- Não avisar prazos concluídos ou cancelados. Evitar envio duplicado pelo mesmo prazo também aparecer como Data limite e como Data fatal; preservar a consolidação existente por destinatário.
+- Não criar um novo canal ou rotina periódica paralela; estender a rotina existente e registrar o resultado do envio para conferência.
 
 ## Detalhes técnicos
 - A leitura do código confirmou que PrazosVinculadosAudiencia usa a relação audiencias_prazos e salva os IDs por sincronizar_audiencia_prazos; o formulário de prazo já guarda data_fatal separadamente de data_vencimento.
@@ -47,7 +58,7 @@ Permitir que o advogado crie ou configure um prazo vinculado com antecedência �
 - Criar uma operação autenticada para validar e gravar a configuração e outra para confirmar a remarcação com os prazos escolhidos; recalcular no servidor e comparar versões/datas, sem confiar apenas na prévia do navegador.
 - Compartilhar o cálculo regressivo entre a prévia e a validação, com testes de equivalência e calendário da coordenação. O helper atual somarDiasUteis conta para frente; não utilizá-lo com valor negativo como se contasse para trás.
 - Integrar AudienciaFormSimplificado, EditarAudienciaDialog, ReagendarAudienciaDialog e PrazoDialog. Converter a conferência e o fluxo de remarcação envolvido para painel lateral direito.
-- Não criar agendamento periódico: o cálculo acontece ao configurar o prazo ou confirmar a mudança da audiência.
+- Não criar novo agendamento periódico: o cálculo acontece ao configurar o prazo ou confirmar a mudança da audiência, e os lembretes reaproveitam a rotina de alertas existente.
 
 ## Conferência
 1. Dez dias corridos antes da audiência, sem incluir o dia da audiência.
@@ -60,6 +71,8 @@ Permitir que o advogado crie ou configure um prazo vinculado com antecedência �
 8. Falta de permissão, conflito entre editores e tentativa de duas referências calculadas para o mesmo prazo.
 9. Criação e edição em painéis sobrepostos sem envio indevido do formulário da audiência.
 10. Atualização das fichas e agenda, histórico e avisos sem duplicação.
+11. Lembretes pela Data fatal calculada, com Data limite diferente, canais desligados, preferências individuais e prazo sem processo.
+12. Remarcação alterando apenas os próximos avisos dos prazos selecionados e sem repetir envios já registrados para a mesma referência.
 
 ## Entrega
 Executar os testes das regras, conferir os painéis no aplicativo e validar o salvamento autenticado quando houver uma conta de teste disponível. Atualizar versão do menu e manual com o novo fluxo, informando qualquer verificação que dependa de acesso indisponível.
