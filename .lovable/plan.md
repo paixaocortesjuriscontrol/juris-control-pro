@@ -1,73 +1,41 @@
-# Defesa originada de audiência
+# Marcar prazo como Defesa
 
 ## Objetivo
-Criar a opção **Defesa** para os prazos de apresentar defesa originados de uma audiência, com uma seção própria no Painel de Controle, ao lado de **Atas**. A classificação será escolhida pela pessoa, sem depender do título ou do modelo.
+Adicionar apenas a opção **É uma defesa? Sim/Não** ao prazo e a seção **Defesa** no Painel de Controle, ao lado de Atas. Não criar um novo tipo de atividade nem ampliar os vínculos com audiências.
 
-Este plano substitui a proposta de vincular genericamente tarefas e eventos. Não inclui vínculos de eventos nem mudanças em workflows.
+## 1. Marcação no prazo
+- Mostrar **É uma defesa? Sim/Não** no cadastro e na edição do prazo, inclusive quando aberto pela audiência ou em painel lateral direito.
+- Começar em **Não** nos novos prazos; ao editar, mostrar a escolha salva.
+- A pessoa pode marcar ou desmarcar um prazo existente e salvar normalmente.
+- Não identificar pelo título ou pelo modelo, nem marcar registros antigos automaticamente.
+- O registro continua sendo um prazo: título, datas, pessoas, situação, modelo, cor e lembrete permanecem iguais.
 
-## 1. Criar e vincular pela audiência
-- Na seção de vínculos da audiência, permitir criar **Prazo**, **Ata** ou **Defesa** em painel lateral direito.
-- **Defesa** abre o formulário completo de prazo, identificado como Defesa, com processo e coordenação da audiência preenchidos.
-- **Ata** usa o cadastro de ata já existente e fica na seção Atas do sistema.
-- Permitir selecionar registros existentes dessas categorias, da mesma coordenação e processo, mantendo a opção de registros sem processo.
-- Mostrar tipo, título, situação, datas, responsáveis e envolvidos na seção da audiência, sem duplicar registros.
-- Preservar os prazos e demais vínculos já cadastrados.
+## 2. Seção Defesa
+- Acrescentar **Defesa** ao lado de Atas no Painel, com contador e seleção no mesmo padrão.
+- Mostrar somente os prazos marcados como Defesa, respeitando todos os demais filtros e permissões.
+- Desmarcar a opção retira o prazo da seção Defesa após salvar, sem excluir o registro.
+- Defesa é um recorte dos prazos: continua na visão geral e em Prazos, sem duplicar registros ou somar uma atividade extra aos totais.
+- Não criar seleção de títulos, formulário separado ou mudança na seção Atas.
 
-## 2. Escolha explícita de Defesa
-- No cadastro e na edição do prazo, apresentar **Tipo: Prazo ou Defesa**. Ao criar pela opção Defesa da audiência, virá pré-selecionado.
-- Defesa conserva todos os campos e comportamentos de prazo: data-base, limite, fatal, responsáveis, envolvidos, situação e lembrete personalizado.
-- Para um prazo existente da audiência, a pessoa pode escolher Defesa na ficha e salvar; não haverá classificação automática pelo título.
-- Um prazo cujo título contenha “defesa” não entra nessa seção se não estiver marcado como Defesa.
-- Não converter ou reclassificar registros antigos em lote.
+## 3. O que não muda
+- Vínculos atuais com audiências, criação de prazos pela audiência e acesso à audiência vinculada ficam como estão.
+- Não acrescentar vínculo de atas ou eventos, nem alterar workflows.
+- Não recalcular datas ao remarcar a audiência.
+- Não modificar situações, responsáveis, envolvidos, lembretes ou modelos por causa da marcação.
 
-## 3. Seção Defesa no Painel
-- Acrescentar **Defesa** ao lado de **Atas**, seguindo o mesmo padrão de seleção e contagem do Painel.
-- Ao selecionar Defesa, mostrar apenas registros explicitamente classificados como Defesa, respeitando período, coordenação, pessoas, situação e demais filtros.
-- Mostrar o rótulo Defesa na lista e na ficha; permitir abrir a audiência de origem pelo vínculo.
-- Defesa continua sendo prazo nas regras de vencimento e nas contagens gerais de prazos. O contador Defesa é um recorte desse conjunto, não uma atividade extra.
-- As visões gerais mostram cada registro uma única vez; exportações não duplicam atividades quando Prazos e Defesa são escolhidos juntos.
-- Não criar lista de seleção de títulos, nem mudar a seção Atas existente.
+## 4. Detalhes técnicos
+1. Conferir os campos e retornos atuais de `tarefas` e das consultas de agenda; acrescentar somente o indicador booleano `eh_defesa`, com padrão falso, para persistir a escolha. Preservar as regras de acesso existentes e validar que a marcação se aplica a prazos.
+2. Integrar o controle Sim/Não em `PrazoDialog`, sem alterar `tipo_tarefa` ou `tipo_registro`. Salvar apenas a mudança solicitada e registrar a alteração no histórico existente.
+3. Fazer o indicador chegar ao Painel pelo caminho mais curto compatível com as consultas e o cache atuais. Manter paginação e isolamento por coordenação; não carregar listas extensas de IDs em endereços.
+4. Adicionar o filtro e contador Defesa, como subconjunto dos prazos, aguardando a atualização dos dados após salvar. Não mudar as cores dos modelos nem os totais gerais.
+5. Atualizar versão, novidades e instrução breve nos manuais pertinentes.
 
-## 4. Vínculo nos dois sentidos
-- Na ficha da audiência, apresentar **Prazos e atas vinculados**, incluindo as defesas com seu rótulo próprio, logo após o título.
-- Nas fichas de Defesa, Prazo e Ata, apresentar **Audiências vinculadas**, abrindo a audiência em painel lateral direito.
-- Salvar a seleção de vínculos com a audiência e aguardar a atualização dos dados antes de informar sucesso. Cancelar a seleção restaura a escolha anterior.
-- Atividade nova é cadastrada ao confirmar seu próprio formulário. Se a audiência for cancelada depois, o registro permanece sem vínculo; informar isso antes da criação.
-- Uma falha no vínculo mantém a seleção para nova tentativa, sem criar outra atividade ou informar sucesso indevido.
-
-## 5. Regras preservadas
-- Não alterar automaticamente datas de prazos, atas ou defesas ao remarcar a audiência.
-- Remover vínculo não exclui nem cancela o registro, nem remove sua classificação escolhida.
-- Não alterar responsáveis, envolvidos, lembretes ou situações por causa do vínculo.
-- Não iniciar nem retomar workflows.
-- Exigir acesso aos dois registros, mesma coordenação e permissão de alteração dos vínculos da audiência; rejeitar outro processo quando o registro já tiver processo.
-- Registrar inclusão e remoção de vínculos e alterações de classificação no histórico.
-
-## 6. Detalhes técnicos
-### Estado conferido
-- Atas são identificadas por `tarefas.tipo_tarefa = ATA`; os filtros, cartões e rótulos do Painel fazem essa distinção.
-- `PrazoDialog` já usa os campos comuns de `tarefas`, a conversão de tipo e o lembrete personalizado.
-- O vínculo atual `audiencias_prazos` referencia `tarefas`, mas o trigger `validar_audiencia_prazo` aceita somente prazos. A seção de seleção também filtra somente prazos.
-- A ficha de prazo já tem o leitor inverso `AudienciasVinculadasPrazo`.
-
-### Implementação em ordem
-1. Adicionar uma classificação explícita de Defesa em `tarefas`, com padrão não classificado para os registros existentes. Manter `tipo_registro = prazo` e os tipos técnicos de prazo, evitando perder cálculos, permissões e alertas que dependem deles. Validar que a classificação Defesa só seja gravada em prazos; ela não será derivada do título.
-2. Adaptar o formulário de prazo para escolher Prazo/Defesa e preservar a classificação ao editar. Reaproveitar o formulário de ata para criação pela audiência.
-3. Ampliar a validação, busca e apresentação de `audiencias_prazos` apenas para prazos (incluindo Defesa) e atas. Preservar IDs, registros, permissões e auditoria; não criar uma tabela de vínculos de eventos.
-4. Adaptar o leitor inverso para aparecer também em atas. Atualizar os dados nas duas pontas após gravações.
-5. Transportar a classificação até a agenda e seus caminhos de listagem, ficha, cache e exportação. Conferir os retornos das consultas e funções antes de alterar somente os que precisarem incluir o campo; preservar paginação e filtros de acesso.
-6. Centralizar a identificação de Defesa em uma regra compartilhada, mantendo o tipo base prazo. Acrescentar o recorte e contador no Painel sem contagem duplicada ou mudanças na cor definida pelo modelo.
-7. Atualizar versão, novidades e manuais.
-
-## 7. Conferência
-- Criar Defesa pela audiência e conferir tipo, datas, pessoas, vínculo e presença na seção Defesa.
-- Criar Ata pela audiência e conferir presença em Atas, sem aparecer em Defesa.
-- Criar prazo comum e conferir que não entra em Defesa.
-- Título “Apresentar defesa” sem classificação não entra em Defesa; Defesa com outro título entra.
-- Editar prazo existente para Defesa e verificar a atualização no Painel sem recarregar manualmente.
-- Abrir a audiência pela ficha de Defesa e Ata, sempre em painel lateral direito.
-- Selecionar registros existentes, cancelar seleção e tentar novamente após falha sem duplicação.
-- Preservar os vínculos antigos, impedir outra coordenação/processo e gravação sem permissão.
-- Remarcar audiência mantém datas, situações e lembretes dos vinculados.
-- Conferir filtros, contagens e exportação: Defesa como subconjunto de Prazos, cada registro uma vez.
-- Executar testes pequenos para classificação, vínculo e deduplicação, além de conferência no navegador. Identificar separadamente os testes simulados e o que depender de conta real da equipe.
+## 5. Conferência
+- Prazo novo começa em Não; marcar Sim, salvar e reabrir conserva a escolha.
+- Prazo marcado aparece em Defesa; desmarcar o retira após salvar sem apagar nada.
+- Título com a palavra defesa sem marcação não entra; prazo marcado com outro título entra.
+- Conferir criação e edição pelo Painel e pela audiência, nos painéis à direita.
+- Conferir período, coordenação, pessoas e situação no filtro Defesa.
+- Conferir que o registro permanece em Prazos e aparece uma única vez na visão geral, sem aumento artificial dos totais.
+- Verificar que datas, lembretes, modelos e vínculos permanecem inalterados.
+- Executar testes pequenos das regras e conferência no navegador, distinguindo testes simulados da validação com conta real.
