@@ -1,4 +1,4 @@
-import { camposMarcacaoDefesa } from "@/lib/prazoDefesa";
+import { camposMarcacaoDefesa, tituloContemDefesa } from "@/lib/prazoDefesa";
 import { useLembretePersonalizado } from "@/hooks/useLembretePersonalizado";
 import { LembretePersonalizadoCard } from "@/components/shared/LembretePersonalizadoCard";
 import { AudienciasVinculadasPrazo } from "./AudienciasVinculadasPrazo";
@@ -1118,7 +1118,11 @@ export function PrazoDialog({
           <Input
             name="titulo"
             value={titulo}
-            onChange={(e) => setTitulo(e.target.value)}
+            onChange={(e) => {
+              const novoTitulo = e.target.value;
+              setTitulo(novoTitulo);
+              if (tituloContemDefesa(novoTitulo)) setEhDefesa(true);
+            }}
             placeholder="Digite o título do prazo"
             className="h-10"
             autoFocus={!isMobile}

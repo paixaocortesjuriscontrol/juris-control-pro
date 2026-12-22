@@ -1,3 +1,8 @@
+/** Reconhece a palavra inteira, inclusive ao lado de pontuação. */
+export function tituloContemDefesa(titulo: string): boolean {
+  return /(?:^|[^\p{L}\p{N}_])defesa(?=$|[^\p{L}\p{N}_])/iu.test(titulo);
+}
+
 /** Defesa é somente uma marcação: o tipo base continua sendo prazo. */
 export function isPrazoDefesa(item: { eh_defesa?: boolean; tipo?: string; tipo_registro?: string; tipo_tarefa?: string | null }): boolean {
   const prazo = item.tipo === "prazo" || item.tipo === "prazo_parcela" ||

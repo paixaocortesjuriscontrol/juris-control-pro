@@ -1,6 +1,18 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isPrazoDefesa, contarDefesas, camposMarcacaoDefesa } from "./prazoDefesa";
+import { isPrazoDefesa, contarDefesas, camposMarcacaoDefesa, tituloContemDefesa } from "./prazoDefesa";
+
+test("digitar a palavra defesa reconhece início, meio, fim e pontuação sem distinguir maiúsculas", () => {
+  for (const titulo of ["DEFESA prévia", "Prazo de DeFeSa para audiência", "APRESENTAR DEFESA", "(defesa)", "defesa: documentos", "Apresentar-defesa"]) {
+    assert.equal(tituloContemDefesa(titulo), true, titulo);
+  }
+});
+
+test("títulos sem a palavra inteira defesa não ativam a marcação", () => {
+  for (const titulo of ["", "Apresentar documentos", "defesas", "defesante", "autodefesa", "prédefesa", "defesa2", "defesa_" ]) {
+    assert.equal(tituloContemDefesa(titulo), false, titulo);
+  }
+});
 
 test("Defesas inclui somente prazo marcado, sem depender do título ou do processo", () => {
   const defesa = { id: "defesa", tipo: "prazo", eh_defesa: true, titulo: "Solicitar documentos", processo_id: "caso" };

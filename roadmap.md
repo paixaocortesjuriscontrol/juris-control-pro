@@ -1,5 +1,9 @@
 # Roadmap
 
+## Marcação de defesa ao digitar o título
+- [x] Palavra inteira defesa marca Sim durante a digitação, preservando a escolha manual e sem reclassificar registros ao abrir
+- [x] Seis testes e nove verificações no navegador com dados simulados passaram; compilação sem erros
+
 ## Marcar prazo como Defesa (22/12/2026)
 - [x] Marcação Sim/Não persistente no prazo, sem mudar tipo, datas ou vínculos
 - [x] Aba e contador Defesas ao lado de Atas, respeitando filtros e sem duplicação
