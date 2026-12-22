@@ -340,10 +340,10 @@ export function EquipeItensAgenda({
         if (error) throw error;
         result.__nomes = { responsaveis: (profiles || []).map((p: any) => ({ id: p.id, nome: p.nome || "" })), envolvidos: [] };
 
-        const names = new Map((profiles || []).map((p: any) => [p.id, p.nome || "Sem nome"]));
+        const names = new Map((profiles || []).map((p: any) => [p.id, p.nome || ""]));
         Object.values(result).forEach((grupo) => {
-          grupo.responsaveis = grupo.responsaveis.map((p) => ({ ...p, nome: names.get(p.id) || "Sem nome" }));
-          grupo.envolvidos = grupo.envolvidos.map((p) => ({ ...p, nome: names.get(p.id) || "Sem nome" }));
+          grupo.responsaveis = grupo.responsaveis.map((p) => ({ ...p, nome: names.get(p.id) || "" }));
+          grupo.envolvidos = grupo.envolvidos.map((p) => ({ ...p, nome: names.get(p.id) || "" }));
         });
       }
 
@@ -351,10 +351,25 @@ export function EquipeItensAgenda({
     },
   });
 
-  const nomesPessoas = useMemo(
-    () => new Map((pessoasExtras.__nomes?.responsaveis || []).filter((p) => p.nome).map((p) => [p.id, p.nome])),
-    [pessoasExtras]
-  );
+  // Nomes de todas as pessoas em uma leitura curta e própria: os cartões não
+  // dependem da leitura longa de responsáveis/envolvidos (lenta ou com falha em
+  // períodos com milhares de atividades) para mostrar o nome.
+  const { data: nomesCadastro } = useQuery<[string, string][]>({
+    queryKey: ["equipe-nomes-pessoas"],
+    staleTime: 10 * 60 * 1000,
+    retry: 3,
+    queryFn: async () => {
+      const { data, error } = await (supabase as any).from("profiles_basic").select("id, nome").limit(5000);
+      if (error) throw error;
+      return (data || []).filter((p: any) => p.id && p.nome).map((p: any) => [p.id, p.nome] as [string, string]);
+    },
+  });
+
+  const nomesPessoas = useMemo(() => {
+    const mapa = new Map<string, string>(nomesCadastro || []);
+    (pessoasExtras.__nomes?.responsaveis || []).forEach((p) => { if (p.nome) mapa.set(p.id, p.nome); });
+    return mapa;
+  }, [pessoasExtras, nomesCadastro]);
 
   const membros = useMemo<MembroStats[]>(() => {
     const map = new Map<string, MembroStats>();
