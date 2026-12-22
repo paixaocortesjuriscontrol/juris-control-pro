@@ -13569,6 +13569,7 @@ export type Database = {
           data_vencimento: string | null
           descricao: string | null
           descricao_ultimo_andamento: string | null
+          eh_defesa: boolean
           envolvimento_clientes: string | null
           envolvimento_contrarios: string | null
           grupos_trabalho: string | null
@@ -13632,6 +13633,7 @@ export type Database = {
           data_vencimento?: string | null
           descricao?: string | null
           descricao_ultimo_andamento?: string | null
+          eh_defesa?: boolean
           envolvimento_clientes?: string | null
           envolvimento_contrarios?: string | null
           grupos_trabalho?: string | null
@@ -13694,6 +13696,7 @@ export type Database = {
           data_vencimento?: string | null
           descricao?: string | null
           descricao_ultimo_andamento?: string | null
+          eh_defesa?: boolean
           envolvimento_clientes?: string | null
           envolvimento_contrarios?: string | null
           grupos_trabalho?: string | null
@@ -14751,6 +14754,7 @@ export type Database = {
           data_vencimento: string | null
           descricao: string | null
           descricao_ultimo_andamento: string | null
+          eh_defesa: boolean
           envolvimento_clientes: string | null
           envolvimento_contrarios: string | null
           grupos_trabalho: string | null
