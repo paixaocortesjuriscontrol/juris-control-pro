@@ -54,6 +54,7 @@ export const PrazosVinculadosAudiencia = forwardRef<PrazosAudienciaHandle, Props
   return <section className="space-y-3 rounded-lg border p-3" aria-label="Prazos vinculados">
     <h4 className="font-semibold text-sm">Prazos vinculados</h4>
     <p className="text-xs text-muted-foreground">Opcional. Vincule vários prazos sem alterar suas datas ou situações.</p>
+    {!standalone && <p className="text-xs text-muted-foreground">Confirme as alterações dos vínculos no botão Salvar da audiência.</p>}
     {links.isFetching && audienciaId && <p className="text-xs">Carregando prazos vinculados…</p>}
     {links.isError && <div role="alert">Não foi possível carregar os vínculos. <Button type="button" variant="outline" onClick={()=>void links.refetch()}>Tentar novamente</Button></div>}
     {!selecionados.length && !links.isFetching && <p className="text-xs text-muted-foreground">Nenhum prazo selecionado.</p>}

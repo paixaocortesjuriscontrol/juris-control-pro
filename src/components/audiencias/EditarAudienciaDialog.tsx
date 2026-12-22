@@ -412,6 +412,8 @@ export function EditarAudienciaDialog({ audiencia, open, onOpenChange, inline = 
             />
           </div>
 
+          <PrazosVinculadosAudiencia ref={prazosRef} key={audiencia?.id} audienciaId={audiencia?.id} processoId={audiencia?.processo_id} coordenacaoId={coordenacaoDaAudiencia} />
+
           {/* Dados Principais */}
           <div className="grid gap-4 md:grid-cols-3">
             <div className="space-y-2 md:col-span-1">
@@ -677,8 +679,6 @@ export function EditarAudienciaDialog({ audiencia, open, onOpenChange, inline = 
             itemId={audiencia?.id}
             processoId={(audiencia as any)?.processo_id ?? null}
           />
-
-          <PrazosVinculadosAudiencia ref={prazosRef} key={audiencia?.id} audienciaId={audiencia?.id} processoId={audiencia?.processo_id} coordenacaoId={coordenacaoDaAudiencia} />
 
           <HistoricoReagendamentosAudiencia audienciaId={audiencia?.id} />
 

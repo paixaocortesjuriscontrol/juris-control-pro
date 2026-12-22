@@ -1,5 +1,10 @@
 # Roadmap
 
+## Prazos na ficha lateral da audiência
+- [x] Seção logo após o título, com seleção, criação e abertura dos prazos à direita; aviso de salvamento na audiência
+- [x] Dois prazos antes da data, seleção/cancelamento e criação à direita conferidos com dados simulados; oito testes existentes passaram
+- [ ] Conferir salvamento com conta real após publicar; sessão do Supabase externo não disponível daqui
+
 ## Vários prazos por audiência
 - [x] Relação persistente com validação, permissões e auditoria
 - [x] Seleção/criação no painel direito e fichas nos dois sentidos
