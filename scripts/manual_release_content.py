@@ -1,9 +1,13 @@
 """User-facing additions to the official manuals, verified against release features."""
 
-VERSION = "10.5.75"
+VERSION = "10.5.76"
 RELEASE_DATE = "21 de dezembro de 2026"
 
 CHAPTERS = [
+    ("Novidades da versão 10.5.76", "Audiências podem ter vários prazos vinculados, novos ou existentes.", [
+        ("Prazos vinculados à audiência", ["No cadastro ou na ficha da audiência, use Prazos vinculados. A vinculação é opcional: selecione prazos existentes ou crie novos no painel lateral direito.", "A seleção considera a mesma coordenação e processo; para um prazo sem processo, escolha Mostrar prazos sem processo. Confirme a seleção e salve a audiência.", "Ao criar um prazo na hora, ele é salvo ao confirmar seu formulário. Se cancelar a audiência depois, o prazo permanece cadastrado, sem vínculo."]),
+        ("Consultar e remover", ["Clique no título do prazo para abrir sua ficha completa. Na ficha do prazo, Audiências vinculadas abre o detalhe da audiência à direita.", "Remover vínculo não exclui o prazo. Datas e situações são independentes: concluir ou reagendar um registro não altera o outro.", "Se a audiência foi salva mas um vínculo falhou, tente Salvar novamente no mesmo painel; a audiência não será duplicada."]),
+    ]),
     ("Novidades da versão 10.5.75", "Concluir em lote volta a valer para atividades protocoladas e baixadas.", [
         ("Concluir protocolados e baixados em lote", ["Em Protocolados/Baixados, ao marcar as linhas e usar Concluir em lote, as atividades protocoladas ou baixadas passam para concluídas e saem dessa tela.", "O painel de conferência continua mostrando a situação atual de cada atividade antes de confirmar. Atividades já concluídas ou canceladas não são alteradas pelo lote."]),
         ("Desfazer", ["Desfazer último lote devolve cada atividade à situação que tinha antes, por exemplo Protocolado, e não a Pendente."]),

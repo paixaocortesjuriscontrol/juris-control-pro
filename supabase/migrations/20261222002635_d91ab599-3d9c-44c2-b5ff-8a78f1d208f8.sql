@@ -1,0 +1,2 @@
+REVOKE EXECUTE ON FUNCTION public.auditar_audiencia_prazo() FROM authenticated;
+ALTER POLICY vinculos_incluir ON public.audiencias_prazos WITH CHECK (criado_por=(SELECT auth.uid()) AND EXISTS(SELECT 1 FROM public.audiencias_detectadas a WHERE a.id=audiencia_id) AND EXISTS(SELECT 1 FROM public.tarefas t WHERE t.id=prazo_id));

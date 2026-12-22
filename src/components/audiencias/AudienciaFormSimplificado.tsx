@@ -1,3 +1,4 @@
+import { PrazosVinculadosAudiencia, type PrazosAudienciaHandle } from "./PrazosVinculadosAudiencia";
 import { preservarDataAudiencia } from "@/lib/preservarDataAudiencia";
 import { sincronizarParticipantesTarefa } from "@/lib/sincronizarParticipantesTarefa";
 import { somenteCamposAlterados } from "@/lib/somenteCamposAlterados";
@@ -135,11 +136,13 @@ export function AudienciaFormSimplificado({
 }: Props) {
   const isMobile = useIsMobile();
   const queryClient = useQueryClient();
-  const { criarAudiencia } = useAudienciasDetectadas();
+  const { criarAudiencia } = useAudienciasDetectadas({}, { avisarCriacao: false });
   const isEditing = !!audienciaParaEditar?.id;
   const secondaryClickedRef = useRef(false);
   const etiquetasNovasRef = useRef<string[]>([]);
   const anexosRef = useRef<ItemAnexosHandle>(null);
+  const prazosRef = useRef<PrazosAudienciaHandle>(null);
+  const audienciaSalvaRef = useRef<{ id: string; titulo: string } | null>(null);
   const tertiaryClickedRef = useRef(false);
   const {
     precisaSelecionar,
@@ -346,6 +349,23 @@ export function AudienciaFormSimplificado({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
+    if (audienciaSalvaRef.current) {
+      const salva = audienciaSalvaRef.current;
+      await prazosRef.current?.salvar(salva.id);
+      await invalidarItensAgenda(queryClient);
+      audienciaSalvaRef.current = null;
+      prazosRef.current?.limpar();
+      onAfterCreate?.(salva);
+      setForm({ ...empty });
+      setResponsaveisIds([]);
+      setEnvolvidosIds([]);
+      if (secondaryClickedRef.current) { await secondarySave?.onAfterSuccess(); secondaryClickedRef.current = false; }
+      const fechar = tertiaryClickedRef.current;
+      if (fechar) { await tertiarySave?.onAfterSuccess(); tertiaryClickedRef.current = false; }
+      toast.success("Audiência e vínculos salvos.");
+      if (!onAfterCreate || fechar) onSuccess?.();
+      return;
+    }
     if (!form.titulo.trim()) {
       toast.error("Informe o título da audiência");
       return;
@@ -556,11 +576,13 @@ export function AudienciaFormSimplificado({
         if (errComentario) console.error("Falha ao gravar comentário da situação:", errComentario);
         setComentarioSituacao("");
       }
+      await prazosRef.current?.salvar(audienciaParaEditar.id);
       await invalidarItensAgenda(queryClient, invalidateKey ? [invalidateKey] : []);
       toast.success("Audiência atualizada com sucesso!");
 
     } else {
       const criada: any = await criarAudiencia.mutateAsync(payload);
+      if (criada?.id) audienciaSalvaRef.current = { id: criada.id, titulo: payload.titulo || "Audiência" };
       await aplicarEtiquetasNovoItem("audiencia", criada?.id, etiquetasNovasRef.current);
       // Vincular à publicação via tabela de junção correta conforme origem
       if (criada?.id && publicacaoId && publicacaoTipoOrigem) {
@@ -582,6 +604,9 @@ export function AudienciaFormSimplificado({
           console.warn("Falha ao vincular audiência à publicação:", err);
         }
       }
+      if (criada?.id) await prazosRef.current?.salvar(criada.id);
+      audienciaSalvaRef.current = null;
+      prazosRef.current?.limpar();
       if (criada?.id && onAfterCreate) {
         try { onAfterCreate({ id: criada.id, titulo: payload.titulo || "Audiência" }); }
         catch (err) { console.warn("onAfterCreate falhou:", err); }
@@ -590,6 +615,7 @@ export function AudienciaFormSimplificado({
         await anexosRef.current?.uploadPendentes(criada.id, payload.processo_id || null);
       }
     }
+    if (!isEditing) toast.success("Audiência e vínculos salvos.");
     setForm({ ...empty });
     setResponsaveisIds([]);
     setEnvolvidosIds([]);
@@ -615,7 +641,7 @@ export function AudienciaFormSimplificado({
     }
     } catch (err: any) {
       console.error("[AudienciaFormSimplificado] falha ao salvar:", err);
-      toast.error("Não foi possível salvar a audiência", {
+      toast.error(audienciaSalvaRef.current ? "Audiência salva, mas os vínculos não foram concluídos. Clique em Salvar para tentar novamente, sem duplicar a audiência." : "Não foi possível salvar a audiência", {
         description: err?.message || String(err),
       });
     }
@@ -626,6 +652,7 @@ export function AudienciaFormSimplificado({
   const envioEmAndamentoRef = useRef(false);
   const handleSubmitSeguro = async (e: React.FormEvent) => {
     e.preventDefault();
+    e.stopPropagation();
     if (envioEmAndamentoRef.current) return;
     envioEmAndamentoRef.current = true;
     try { await handleSubmit(e); } finally { envioEmAndamentoRef.current = false; }
@@ -1025,6 +1052,8 @@ export function AudienciaFormSimplificado({
           )}
         </div>
       )}
+
+      <PrazosVinculadosAudiencia ref={prazosRef} audienciaId={audienciaParaEditar?.id} processoId={processoId} coordenacaoId={coordenacaoId} />
 
       <VincularAudienciaAnterior
         processoId={processoId}

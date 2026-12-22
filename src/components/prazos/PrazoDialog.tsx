@@ -1,3 +1,4 @@
+import { AudienciasVinculadasPrazo } from "./AudienciasVinculadasPrazo";
 import { toast as toastSonner } from "sonner";
 import { lerAjusteDiaUtil, montarRrule, salvarAjusteDiaUtilItem, type AjusteDiaUtil } from "@/lib/recorrenciaDiaUtil";
 import { limparCamposAutomaticosPrazo } from "@/lib/camposEdicaoPrazo";
@@ -110,6 +111,7 @@ type PrazoDialogProps = {
   onOpenChange: (open: boolean) => void;
   prazo?: Prazo | null;
   defaultProcessoId?: string;
+  defaultCoordenacaoId?: string;
   defaultTarefaRelacionadaId?: string;
   publicacao?: PublicacaoUnificada | null;
   inline?: boolean;
@@ -159,6 +161,7 @@ export function PrazoDialog({
   onOpenChange,
   prazo,
   defaultProcessoId,
+  defaultCoordenacaoId,
   defaultTarefaRelacionadaId,
   publicacao,
   inline = false,
@@ -300,9 +303,9 @@ export function PrazoDialog({
     if (open === false || !!prazo || coordenacaoId) return;
     // Prazo gerado de publicação: usa a coordenação da publicação.
     const coordPub = (publicacao as any)?.coordenacao_id as string | undefined;
-    const escolhida = coordPub || unicaCoordenacaoId || coordPadraoNovo;
+    const escolhida = defaultCoordenacaoId || coordPub || unicaCoordenacaoId || coordPadraoNovo;
     if (escolhida) setCoordenacaoId(escolhida);
-  }, [open, !!prazo, coordenacaoId, coordPadraoNovo, unicaCoordenacaoId, (publicacao as any)?.coordenacao_id]);
+  }, [open, !!prazo, coordenacaoId, defaultCoordenacaoId, coordPadraoNovo, unicaCoordenacaoId, (publicacao as any)?.coordenacao_id]);
   const { datasBloqueadas, motivoBloqueio } = usePodeAlterarDatas(((prazo as any)?.coordenacao_id as string) || coordenacaoId || null, "PRAZO");
   const travarDatas = datasBloqueadas && !!prazo;
   const [situacao, setSituacao] = useState<string>("pendente");
@@ -899,6 +902,7 @@ export function PrazoDialog({
   const envioEmAndamentoRef = useRef(false);
   const handleSubmitSeguro = async (e: React.FormEvent) => {
     e.preventDefault();
+    e.stopPropagation();
     if (envioEmAndamentoRef.current) return;
     envioEmAndamentoRef.current = true;
     try { await handleSubmit(e); } finally { envioEmAndamentoRef.current = false; }
@@ -921,6 +925,7 @@ export function PrazoDialog({
   const FormContent = (
     <form id="prazo-form-content" onSubmit={handleSubmitSeguro} className={embedded ? "flex flex-col" : "flex flex-col h-full"}>
       <div className={embedded ? "p-5 space-y-4" : "flex-1 overflow-y-auto p-5 space-y-4"}>
+        <AudienciasVinculadasPrazo prazoId={prazo?.id} />
         <div className={embedded ? "flex flex-wrap items-center justify-between gap-3" : "sticky -top-5 z-20 -mx-5 -mt-5 flex flex-wrap items-center justify-between gap-3 border-b bg-background px-5 py-3"}>
           <h3 className="shrink-0 text-sm font-bold uppercase tracking-wide text-foreground">
             Prazo

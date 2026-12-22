@@ -1,3 +1,4 @@
+import { invalidarItensAgenda } from "@/lib/invalidarItensAgenda";
 import { sufixoHoraAudiencia } from "@/utils/date";
 import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
@@ -186,6 +187,8 @@ export function CriarTarefaAudienciaDialog({
         .from("tarefas")
         .insert({
           processo_id: audiencia.processo_id,
+          coordenacao_id: audiencia.coordenacao_id || processoData?.coordenacao_id || null,
+          tipo_registro: values.tipo_tarefa === "PRAZO" ? "prazo" : "tarefa",
           responsavel_id: values.responsavel_id,
           titulo: values.titulo,
           descricao: values.descricao || null,
@@ -201,33 +204,19 @@ export function CriarTarefaAudienciaDialog({
 
       if (error) throw error;
 
-      // Disparar notificação para o responsável (fire and forget)
-      if (tarefa?.id && values.responsavel_id) {
-        supabase.functions.invoke("notificar-tarefa-criada", {
-          body: {
-            tarefa_id: tarefa.id,
-            titulo: values.titulo,
-            descricao: values.descricao,
-            data_vencimento: values.data_vencimento,
-            prioridade: values.prioridade,
-            processo_id: audiencia.processo_id,
-            responsavel_id: values.responsavel_id,
-          },
-        }).catch((err) => console.log("Erro ao notificar tarefa (ignorado):", err));
-      }
-
       // Vincular tarefa à audiência
       if (tarefa?.id) {
-        await supabase
-          .from("audiencias_detectadas")
-          .update({ tarefa_id: tarefa.id })
-          .eq("id", audiencia.id);
+        if (values.tipo_tarefa === "PRAZO") {
+          const { error: vinculoErro } = await supabase.from("audiencias_prazos").insert({ audiencia_id: audiencia.id, prazo_id: tarefa.id });
+          if (vinculoErro) throw new Error("Prazo criado, mas não vinculado: " + vinculoErro.message);
+        } else {
+          const { error: vinculoErro } = await supabase.from("audiencias_detectadas").update({ tarefa_id: tarefa.id }).eq("id", audiencia.id).select("id").single();
+          if (vinculoErro) throw vinculoErro;
+        }
       }
 
+      await invalidarItensAgenda(queryClient, [["audiencias-prazos"], ["prazo-audiencias"]]);
       toast.success("Tarefa criada com sucesso!");
-      queryClient.invalidateQueries({ queryKey: ["audiencias-detectadas"] });
-      queryClient.invalidateQueries({ queryKey: ["tarefas"] });
-      queryClient.invalidateQueries({ queryKey: ["tarefas-processo"] });
       
       onOpenChange(false);
     } catch (error) {

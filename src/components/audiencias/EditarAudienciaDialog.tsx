@@ -1,3 +1,4 @@
+import { PrazosVinculadosAudiencia, type PrazosAudienciaHandle } from "./PrazosVinculadosAudiencia";
 import { preservarDataAudiencia } from "@/lib/preservarDataAudiencia";
 import { somenteCamposAlterados } from "@/lib/somenteCamposAlterados";
 import { situacoesDisponiveis } from "@/constants/situacoesItem";
@@ -45,6 +46,7 @@ interface Props {
 
 export function EditarAudienciaDialog({ audiencia, open, onOpenChange, inline = false, embedded = false, invalidateKey }: Props) {
   const queryClient = useQueryClient();
+  const prazosRef = useRef<PrazosAudienciaHandle>(null);
   const [isLoading, setIsLoading] = useState(false);
   const { podeCancelar } = usePodeCancelarItens();
   const { podeUsarSituacao, situacaoAtiva, comentarioObrigatorio } = usePermissoesSituacao(((audiencia as any)?.coordenacao_id as string) || null, "AUDIÊNCIA");
@@ -324,6 +326,7 @@ export function EditarAudienciaDialog({ audiencia, open, onOpenChange, inline = 
         if (envError) console.error('Erro ao vincular envolvidos:', envError);
       }
 
+      await prazosRef.current?.salvar(audiencia.id);
       await invalidarItensAgenda(queryClient, [
         invalidateKey as unknown[],
         ['audiencia-advogados', audiencia.id],
@@ -674,6 +677,8 @@ export function EditarAudienciaDialog({ audiencia, open, onOpenChange, inline = 
             itemId={audiencia?.id}
             processoId={(audiencia as any)?.processo_id ?? null}
           />
+
+          <PrazosVinculadosAudiencia ref={prazosRef} key={audiencia?.id} audienciaId={audiencia?.id} processoId={audiencia?.processo_id} coordenacaoId={coordenacaoDaAudiencia} />
 
           <HistoricoReagendamentosAudiencia audienciaId={audiencia?.id} />
 

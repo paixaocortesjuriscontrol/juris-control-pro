@@ -109,7 +109,7 @@ interface AudienciasFiltros {
   coordenacaoId?: string;
 }
 
-export function useAudienciasDetectadas(filtros: AudienciasFiltros = {}) {
+export function useAudienciasDetectadas(filtros: AudienciasFiltros = {}, opcoes: { avisarCriacao?: boolean } = {}) {
   const queryClient = useQueryClient();
 
   // Stats via COUNT no banco (sem limite) - single query with filters pushed to DB
@@ -412,7 +412,7 @@ export function useAudienciasDetectadas(filtros: AudienciasFiltros = {}) {
         queryClient.invalidateQueries({ queryKey: ['audiencias-processo'], refetchType: 'all' }),
         queryClient.invalidateQueries({ queryKey: ['audiencias-stats'], refetchType: 'all' }),
       ]);
-      toast.success('Audiência cadastrada com sucesso!');
+      if (opcoes.avisarCriacao !== false) toast.success('Audiência cadastrada com sucesso!');
     },
     onError: (error) => {
       toast.error(`Erro ao cadastrar: ${error.message}`);
