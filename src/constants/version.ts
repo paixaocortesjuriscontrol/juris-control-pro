@@ -1,8 +1,9 @@
 // Versão do sistema - atualizar a cada release
-export const APP_VERSION = "10.5.74";
+export const APP_VERSION = "10.5.75";
 
 // Changelog resumido (opcional, para referência interna)
 export const VERSION_HISTORY = [
+  { version: "10.5.75", date: "2026-12-21", notes: "Concluir em lote volta a concluir atividades protocoladas e baixadas (uso da tela Protocolados/Baixados); só as já concluídas ou canceladas ficam de fora. Desfazer último lote devolve à situação anterior, inclusive Protocolado." },
   { version: "10.5.74", date: "2026-12-21", notes: "Desempenho: na Lista do Painel, Mostrar por (Todas, Data fatal, Data-base, Data do cadastro) busca só a coordenação escolhida, aplica Sem processo antes de ler, aproveita o mês já carregado e lê os demais dias em paralelo." },
   { version: "10.5.73", date: "2026-12-21", notes: "Desempenho: sem o filtro Com/Sem comentários, o Calendário consulta inicialmente só os cinco itens visíveis de cada dia; ao abrir o dia, o painel lateral consulta todos. O filtro continua usando o resumo completo." },
   { version: "10.5.72", date: "2026-12-21", notes: "Desempenho: o Painel não repete mais a consulta geral de comentários na Lista, no Kanban e na Equipe, que já consultam os itens exibidos; o resumo geral continua no Calendário e no filtro Com/Sem comentários." },

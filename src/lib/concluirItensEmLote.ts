@@ -6,18 +6,18 @@ import { gravarComRecuo, separarItensParaConclusao, type ItemConclusaoLote } fro
 
 export type { ItemConclusaoLote } from "@/lib/planoConclusaoLote";
 
-const ENCERRADAS_SQL = "(cumprido,cancelado,cancelado_oculto,protocolado,baixado,tratado,verificado,concluido_sem_sucesso)";
+const ENCERRADAS_SQL = "(cumprido,cancelado,cancelado_oculto,tratado,verificado,concluido_sem_sucesso)";
 
 export type ResultadoConclusaoLote = {
   concluidos: number;
-  /** Já estavam concluídos, protocolados, baixados ou cancelados: não foram alterados. */
+  /** Já estavam concluídos ou cancelados: não foram alterados. */
   ignorados: ItemConclusaoLote[];
   /** O banco recusou por falta de permissão: ficaram como estavam. */
   semPermissao: ItemConclusaoLote[];
 };
 
 /**
- * Conclui tarefas, eventos e audiências em aberto, respeitando a baixa individual
+ * Conclui tarefas, eventos e audiências em aberto, protocolados ou baixados, respeitando a baixa individual
  * das recorrências. Item sem permissão não derruba o lote: os demais são concluídos.
  */
 export async function concluirItensEmLote(itens: ItemConclusaoLote[]): Promise<ResultadoConclusaoLote> {

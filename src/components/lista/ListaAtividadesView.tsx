@@ -1492,13 +1492,13 @@ export default function ListaAtividadesView({
         onOpenChange={setConfirmarLoteOpen}
         titulo={planoLote.abertos.length > 0
           ? `Concluir ${planoLote.abertos.length} atividade(s)?`
-          : "Nenhuma atividade em aberto marcada"}
+          : "Nenhuma atividade a concluir marcada"}
         descricao={
           (planoLote.abertos.length > 0
             ? "Confira a lista abaixo. Ao confirmar, estas atividades passam para concluídas."
-            : "As atividades marcadas já estão concluídas, protocoladas, baixadas ou canceladas.") +
+            : "As atividades marcadas já estão concluídas ou canceladas.") +
           (planoLote.ignorados.length > 0 && planoLote.abertos.length > 0
-            ? ` ${planoLote.ignorados.length} marcada(s) já está(ão) encerrada(s) e não será(ão) alterada(s).`
+            ? ` ${planoLote.ignorados.length} marcada(s) já está(ão) concluída(s) ou cancelada(s) e não será(ão) alterada(s).`
             : "")
         }
         linhas={planoLote.abertos.map((item: any) => {

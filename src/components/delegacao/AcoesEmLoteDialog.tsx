@@ -189,8 +189,8 @@ export function AcoesEmLoteDialog({
                 <div>
                   <p className="font-medium">Concluir itens</p>
                   <p className="text-sm text-muted-foreground">
-                    {planoLote.abertos.length} em aberto será(ão) concluída(s)
-                    {planoLote.ignorados.length > 0 && `; ${planoLote.ignorados.length} já encerrada(s) fica(m) como está(ão)`}
+                    {planoLote.abertos.length} será(ão) concluída(s)
+                    {planoLote.ignorados.length > 0 && `; ${planoLote.ignorados.length} já concluída(s) ou cancelada(s) fica(m) como está(ão)`}
                   </p>
                 </div>
               </div>

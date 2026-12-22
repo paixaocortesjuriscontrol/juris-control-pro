@@ -1,9 +1,13 @@
 """User-facing additions to the official manuals, verified against release features."""
 
-VERSION = "10.5.74"
+VERSION = "10.5.75"
 RELEASE_DATE = "21 de dezembro de 2026"
 
 CHAPTERS = [
+    ("Novidades da versão 10.5.75", "Concluir em lote volta a valer para atividades protocoladas e baixadas.", [
+        ("Concluir protocolados e baixados em lote", ["Em Protocolados/Baixados, ao marcar as linhas e usar Concluir em lote, as atividades protocoladas ou baixadas passam para concluídas e saem dessa tela.", "O painel de conferência continua mostrando a situação atual de cada atividade antes de confirmar. Atividades já concluídas ou canceladas não são alteradas pelo lote."]),
+        ("Desfazer", ["Desfazer último lote devolve cada atividade à situação que tinha antes, por exemplo Protocolado, e não a Pendente."]),
+    ]),
     ("Novidades da versão 10.5.74", "A Lista do Painel ficou mais rápida ao usar Mostrar por e o botão Sem processo.", [
         ("Lista mais rápida em Mostrar por", ["Ao escolher Todas, Data fatal, Data-base ou Data do cadastro, a Lista busca somente as atividades da coordenação escolhida e lê apenas os dias em que elas estão na agenda, em vez de percorrer vários meses.", "As atividades que vencem no mês aberto na tela aparecem a partir do que já está carregado, sem nova busca; os dias de outros meses são lidos em paralelo.", "Com o botão Sem processo ligado, a busca já procura só atividades sem processo vinculado. As atividades mostradas e a contagem continuam as mesmas."]),
         ("Aviso durante a busca", ["Enquanto a Lista procura as atividades do dia, aparece Buscando, e não mais a frase de que não há tarefa ou prazo no período."]),

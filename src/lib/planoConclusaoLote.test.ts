@@ -4,14 +4,15 @@ import { gravarComRecuo, itemJaEncerrado, resumoConclusaoLote, separarItensParaC
 
 const bloqueio = { code: "42501", message: "Somente o responsável pode alterar a situação deste item." };
 
-test("lote só mexe no que está em aberto: baixado, protocolado, cumprido e cancelado ficam de fora", () => {
+test("protocolado e baixado entram no lote; cumprido e cancelado ficam de fora", () => {
   const { abertos, ignorados } = separarItensParaConclusao([
     { id: "1", status: "pendente" }, { id: "2", status: "baixado" }, { id: "3", status: "protocolado" },
     { id: "4", status: "cumprido" }, { id: "5", status: "em_execucao" }, { id: "6", status: "cancelado" },
     { id: "7", status: null },
   ]);
-  assert.deepEqual(abertos.map((i) => i.id), ["1", "5", "7"]);
-  assert.deepEqual(ignorados.map((i) => i.id), ["2", "3", "4", "6"]);
+  assert.deepEqual(abertos.map((i) => i.id), ["1", "2", "3", "5", "7"]);
+  assert.deepEqual(ignorados.map((i) => i.id), ["4", "6"]);
+  assert.equal(itemJaEncerrado({ status: "Protocolado" }), false);
   assert.equal(itemJaEncerrado({ status: "Concluído" }), true);
 });
 

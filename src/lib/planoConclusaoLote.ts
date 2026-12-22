@@ -11,18 +11,21 @@ export type ItemConclusaoLote = {
 
 const SITUACOES_ENCERRADAS = new Set([
   "cumprido", "cumprida", "concluido", "concluida", "cancelado", "cancelada", "cancelado_oculto",
-  "protocolado", "protocolada", "baixado", "baixada", "tratado", "verificado", "concluido_sem_sucesso",
+  "tratado", "verificado", "concluido_sem_sucesso",
 ]);
 
 const normalizar = (v?: string | null) =>
   (v ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
 
-/** Já concluído, protocolado, baixado ou cancelado: o lote não pode trocar essa situação. */
+/**
+ * Já concluído ou cancelado: o lote não pode trocar essa situação.
+ * Protocolado e baixado NÃO entram aqui: concluir os protocolados/baixados da equipe é o uso do atalho Protocolados/Baixados.
+ */
 export function itemJaEncerrado(item: { status?: string | null }): boolean {
   return SITUACOES_ENCERRADAS.has(normalizar(item?.status));
 }
 
-/** Separa o que ainda está em aberto do que já foi encerrado (e fica como está). */
+/** Separa o que pode ser concluído (em aberto, protocolado ou baixado) do que já foi concluído ou cancelado. */
 export function separarItensParaConclusao<T extends { status?: string | null }>(
   itens: T[],
 ): { abertos: T[]; ignorados: T[] } {
@@ -70,7 +73,7 @@ export async function gravarComRecuo(
 /** Texto do aviso final do lote. */
 export function resumoConclusaoLote(r: { concluidos: number; ignorados: number; semPermissao: number }): string {
   const partes = [`${r.concluidos} atividade(s) concluída(s).`];
-  if (r.ignorados > 0) partes.push(`${r.ignorados} já estava(m) encerrada(s) e ficou(aram) como estava(m).`);
+  if (r.ignorados > 0) partes.push(`${r.ignorados} já estava(m) concluída(s) ou cancelada(s) e ficou(aram) como estava(m).`);
   if (r.semPermissao > 0) partes.push(`${r.semPermissao} não foi(ram) concluída(s) porque você não tem permissão nela(s).`);
   return partes.join(" ");
 }
