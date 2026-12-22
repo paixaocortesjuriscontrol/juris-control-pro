@@ -4,7 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { vincularItemPublicacao } from "@/lib/vincularItemPublicacao";
 import { format, addDays, addBusinessDays, addWeeks, addMonths, addYears } from "date-fns";
 import { toZonedTime } from "date-fns-tz";
-import { lerCamposEtapa, resolverDataEtapa } from "@/lib/camposEtapaWorkflow";
+import { lerCamposEtapa, resolverDataEtapa, unidadeAlertaWorkflow } from "@/lib/camposEtapaWorkflow";
 import { exigirResponsavelOuEnvolvido } from "@/lib/pessoasAtividadeObrigatoria";
 
 
@@ -105,6 +105,7 @@ export interface SobrescritaEtapa {
   dias_previsto?: number | null;
   dias_fatal?: number | null;
   tipo_prazo?: "dias_corridos" | "dias_uteis";
+  eh_defesa?: boolean;
   envolvidos?: string[];
 }
 
@@ -219,6 +220,7 @@ export function mesclarEtapa(
         ? etapa.dias_fatal
         : sobrescrita.dias_fatal ?? null,
     tipo_prazo: sobrescrita.tipo_prazo || etapa.tipo_prazo,
+    ...(sobrescrita.eh_defesa === undefined ? {} : { campos_item: { ...(etapa.campos_item || {}), eh_defesa: sobrescrita.eh_defesa } }),
   };
 }
 
@@ -444,6 +446,7 @@ export async function criarItemWorkflow(
             titulo: etapa.titulo,
             descricao: etapa.descricao || null,
             tipo_tarefa: "PRAZO",
+            eh_defesa: etapa.campos_item?.eh_defesa === true,
             origem: "workflow",
             data_vencimento: dataLimite,
             data_base: dataCriacaoStr,
@@ -453,7 +456,7 @@ export async function criarItemWorkflow(
             responsavel_id: responsavelPrincipal,
             observacoes: observacoesItem,
             alerta_dias: Number(cfg.alerta_dias) || null,
-            alerta_unidade: txt("alerta_unidade"),
+            alerta_unidade: unidadeAlertaWorkflow(cfg.alerta_unidade),
             prazo_dias: etapa.dias_previsto > 0 ? etapa.dias_previsto : null,
             prazo_unidade:
               etapa.dias_previsto > 0
@@ -495,7 +498,7 @@ export async function criarItemWorkflow(
             responsavel_id: responsavelPrincipal,
             observacoes: observacoesItem,
             alerta_dias: Number(cfg.alerta_dias) || null,
-            alerta_unidade: txt("alerta_unidade"),
+            alerta_unidade: unidadeAlertaWorkflow(cfg.alerta_unidade),
             prazo_dias: etapa.dias_previsto || 0,
             prazo_unidade: etapa.tipo_prazo === "dias_uteis" ? "uteis" : "corridos",
             ...recorrencia(),

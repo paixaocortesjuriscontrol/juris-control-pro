@@ -21,7 +21,11 @@ const TIPO_MODELO: Record<WorkflowItemType, keyof typeof CAMPOS_MODELO> = {
 
 export function camposDaEtapa(tipo: WorkflowItemType): CampoModelo[] {
   const lista = CAMPOS_MODELO[TIPO_MODELO[tipo] ?? "tarefa"] ?? [];
-  return lista.filter((c) => !EXCLUIR.has(c.key));
+  return lista.filter((c) => !EXCLUIR.has(c.key)).map((c) =>
+    c.key === "alerta_unidade" && (tipo === "PRAZO" || tipo === "TAREFA")
+      ? { ...c, options: c.options?.filter((o) => o.value !== "inverso") }
+      : c
+  );
 }
 
 /** Modos de data relativos disponíveis para as etapas. */
@@ -87,4 +91,10 @@ export function lerCamposEtapa(etapa: any, tipo: WorkflowItemType): CamposItemEt
     out[campo.key] = v;
   }
   return out;
+}
+
+/** Prazo inverso legado representa dias úteis antes; tarefas só aceitam uteis/corridos. */
+export function unidadeAlertaWorkflow(valor: unknown): "uteis" | "corridos" | null {
+  if (valor === "inverso" || valor === "uteis") return "uteis";
+  return valor === "corridos" ? "corridos" : null;
 }

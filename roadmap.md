@@ -1,5 +1,11 @@
 # Roadmap
 
+## Defesa e erro ao iniciar workflow
+- [x] Normalizar unidade inversa legada para úteis sem alterar modelos gravados; remover opção incompatível das etapas de prazo/tarefa
+- [x] Marcação de defesa abaixo do título nas etapas e na conferência, preservada na materialização futura
+- [x] 21 testes e quatro verificações no navegador com respostas simuladas passaram; compilação sem erros
+- [ ] Conferir início com conta real da equipe (acesso autenticado indisponível daqui)
+
 ## Marcação de defesa ao digitar o título
 - [x] Palavra inteira defesa marca Sim durante a digitação, preservando a escolha manual e sem reclassificar registros ao abrir
 - [x] Seis testes e nove verificações no navegador com dados simulados passaram; compilação sem erros

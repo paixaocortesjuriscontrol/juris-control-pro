@@ -78,3 +78,28 @@ test("envolvidos só existem quando houve escolha explícita", () => {
   assert.deepEqual(envolvidosDaEtapa({ envolvidos: ["u1", "", "u2"] }), ["u1", "u2"]);
   assert.deepEqual(envolvidosDaEtapa({ envolvidos: [] }), []);
 });
+
+test("defesa escolhida ao iniciar é preservada em etapa futura sem mudar o modelo", () => {
+  const modelo = { ...etapaBase, tipo_item: "PRAZO" as const, campos_item: { eh_defesa: false, observacoes: "Original" } };
+  const marcada = mesclarEtapa(modelo, { eh_defesa: true });
+  assert.equal(marcada.campos_item?.eh_defesa, true);
+  assert.equal(marcada.campos_item?.observacoes, "Original");
+  assert.equal(modelo.campos_item.eh_defesa, false);
+  assert.equal(mesclarEtapa(marcada, { eh_defesa: false }).campos_item?.eh_defesa, false);
+});
+
+import { unidadeAlertaWorkflow, camposDaEtapa } from "./camposEtapaWorkflow";
+test("alerta inverso legado usa dias úteis, aceitos pelo prazo", () => {
+  assert.equal(unidadeAlertaWorkflow("inverso"), "uteis");
+  assert.equal(unidadeAlertaWorkflow("uteis"), "uteis");
+  assert.equal(unidadeAlertaWorkflow("corridos"), "corridos");
+});
+test("alerta vazio não impõe unidade", () => {
+  assert.equal(unidadeAlertaWorkflow(null), null);
+  assert.equal(unidadeAlertaWorkflow(""), null);
+});
+test("etapas de prazo e tarefa só oferecem unidades aceitas", () => {
+  for (const tipo of ["PRAZO", "TAREFA"] as const) {
+    assert.deepEqual(camposDaEtapa(tipo).find(c => c.key === "alerta_unidade")?.options?.map(o => o.value), ["uteis", "corridos"]);
+  }
+});

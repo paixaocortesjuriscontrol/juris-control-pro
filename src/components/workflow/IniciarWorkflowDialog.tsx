@@ -1,3 +1,4 @@
+import { tituloContemDefesa } from "@/lib/prazoDefesa";
 import { useState, useMemo, useEffect } from "react";
 import { vincularItemPublicacao } from "@/lib/vincularItemPublicacao";
 import {
@@ -50,6 +51,7 @@ import {
 } from "@/lib/workflowExecutor";
 
 type EtapaModelo = {
+  campos_item?: Record<string, any> | null;
   id: string;
   titulo: string;
   ordem: number;
@@ -139,7 +141,7 @@ export function IniciarWorkflowDialog({
     (async () => {
       const { data } = await supabase
         .from("workflow_etapas")
-        .select("id, titulo, ordem, tipo_item, prioridade, descricao, dias_previsto, dias_fatal, tipo_prazo")
+        .select("id, titulo, ordem, tipo_item, prioridade, descricao, dias_previsto, dias_fatal, tipo_prazo, campos_item")
         .eq("workflow_id", selectedWorkflowId)
         .order("ordem");
       if (!ativo) return;
@@ -209,6 +211,7 @@ export function IniciarWorkflowDialog({
       if (titulo && titulo !== et.titulo) s.titulo = titulo;
       const tipo = ed.tipo_item || et.tipo_item;
       if (tipo && tipo !== et.tipo_item) s.tipo_item = tipo;
+      if (tipo === "PRAZO" && ed.eh_defesa !== undefined && ed.eh_defesa !== (et.campos_item?.eh_defesa === true)) s.eh_defesa = ed.eh_defesa;
       const prio = ed.prioridade || et.prioridade;
       if (prio && prio !== et.prioridade) s.prioridade = prio;
       const prev = num(ed.dias_previsto ?? et.dias_previsto ?? 0) ?? 0;
@@ -525,10 +528,24 @@ export function IniciarWorkflowDialog({
 
                     <Input
                       value={ed.titulo ?? et.titulo}
-                      onChange={(e) => editarEtapa(et.id, "titulo", e.target.value)}
+                      onChange={(e) => {
+                        editarEtapa(et.id, "titulo", e.target.value);
+                        if ((ed.tipo_item || et.tipo_item) === "PRAZO" && tituloContemDefesa(e.target.value)) editarEtapa(et.id, "eh_defesa", true);
+                      }}
                       aria-label={`Título da etapa ${i + 1}`}
                       className="h-8 text-sm"
                     />
+
+                    {(ed.tipo_item || et.tipo_item) === "PRAZO" && (
+                      <div className="space-y-1">
+                        <Label htmlFor={`defesa-${et.id}`}>É uma defesa?</Label>
+                        <Select value={(ed.eh_defesa ?? (et.campos_item?.eh_defesa === true)) ? "sim" : "nao"}
+                          onValueChange={(v) => editarEtapa(et.id, "eh_defesa", v === "sim")}>
+                          <SelectTrigger id={`defesa-${et.id}`} aria-label={`É uma defesa? Etapa ${i + 1}`}><SelectValue /></SelectTrigger>
+                          <SelectContent><SelectItem value="sim">Sim</SelectItem><SelectItem value="nao">Não</SelectItem></SelectContent>
+                        </Select>
+                      </div>
+                    )}
 
                     <div className="flex flex-wrap items-center gap-2">
                       <label className="flex items-center gap-1 text-xs text-muted-foreground">

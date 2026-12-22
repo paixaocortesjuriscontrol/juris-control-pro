@@ -1,3 +1,4 @@
+import { tituloContemDefesa } from "@/lib/prazoDefesa";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
@@ -455,10 +456,20 @@ export function WorkflowEditor({ workflowId, onBack }: WorkflowEditorProps) {
                 <Input
                   id="titulo"
                   value={form.titulo || ""}
-                  onChange={(e) => setForm({ ...form, titulo: e.target.value })}
+                  onChange={(e) => setForm({ ...form, titulo: e.target.value, campos_item: { ...(form.campos_item || {}), ...(form.tipo_item === "PRAZO" && tituloContemDefesa(e.target.value) ? { eh_defesa: true } : {}) } })}
                   placeholder="Ex: Iniciar atendimento e juntar documentos"
                 />
               </div>
+              {form.tipo_item === "PRAZO" && (
+                <div className="space-y-2">
+                  <Label htmlFor="defesa-etapa">É uma defesa?</Label>
+                  <Select value={form.campos_item?.eh_defesa === true ? "sim" : "nao"}
+                    onValueChange={(v) => setForm({ ...form, campos_item: { ...(form.campos_item || {}), eh_defesa: v === "sim" } })}>
+                    <SelectTrigger id="defesa-etapa"><SelectValue /></SelectTrigger>
+                    <SelectContent><SelectItem value="sim">Sim</SelectItem><SelectItem value="nao">Não</SelectItem></SelectContent>
+                  </Select>
+                </div>
+              )}
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="tipo">Tipo de Item</Label>
