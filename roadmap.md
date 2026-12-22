@@ -264,3 +264,7 @@
 - [ ] Conferir as duas primeiras buscas do Servidor (17h15 de 17/12 e 04h30 de 18/12): tempo total e publicações das outras coordenações. Aguarda as buscas rodarem.
 - [ ] Planilha de conferência por equipe depois de 5 dias úteis de busca (a partir de 28/12/2026). Aguarda os dados.
 - [ ] Ligar ou não os outros 25 termos: decisão do usuário depois da planilha.
+
+## Quadro Atividades do Processo (22/12/2026)
+- [x] Quadro lateral da ficha com abas Todas (padrão) e Pendências, sem limite de itens nem corte de altura
+- [x] 2 testes da regra das abas aprovados; tela com login não conferida (Supabase externo)

@@ -1,9 +1,12 @@
 """User-facing additions to the official manuals, verified against release features."""
 
-VERSION = "10.5.76"
+VERSION = "10.5.77"
 RELEASE_DATE = "21 de dezembro de 2026"
 
 CHAPTERS = [
+    ("Novidades da versão 10.5.77", "O quadro lateral da ficha do processo mostra todas as atividades.", [
+        ("Atividades do Processo", ["Na Visão Geral da ficha, o quadro lateral agora se chama Atividades do Processo e tem duas abas: Todas e Pendências.", "Todas já abre selecionada e lista audiências, prazos, tarefas, eventos e parcelamentos em qualquer situação, com as que estão em aberto primeiro.", "Pendências mostra somente o que ainda está em aberto. O número vermelho no cabeçalho continua contando só as pendências.", "O quadro cresce conforme a quantidade de atividades, sem barra de rolagem própria e sem limite de itens por tipo.", "Os botões de concluir e cancelar aparecem apenas nas atividades em aberto; as demais mostram a situação atual."]),
+    ]),
     ("Novidades da versão 10.5.76", "Audiências podem ter vários prazos vinculados, novos ou existentes.", [
         ("Prazos vinculados à audiência", ["No cadastro ou na ficha da audiência, use Prazos vinculados. A vinculação é opcional: selecione prazos existentes ou crie novos no painel lateral direito.", "A seleção considera a mesma coordenação e processo; para um prazo sem processo, escolha Mostrar prazos sem processo. Confirme a seleção e salve a audiência.", "Ao criar um prazo na hora, ele é salvo ao confirmar seu formulário. Se cancelar a audiência depois, o prazo permanece cadastrado, sem vínculo."]),
         ("Consultar e remover", ["Clique no título do prazo para abrir sua ficha completa. Na ficha do prazo, Audiências vinculadas abre o detalhe da audiência à direita.", "Remover vínculo não exclui o prazo. Datas e situações são independentes: concluir ou reagendar um registro não altera o outro.", "Se a audiência foi salva mas um vínculo falhou, tente Salvar novamente no mesmo painel; a audiência não será duplicada."]),

@@ -1,8 +1,9 @@
 // Versão do sistema - atualizar a cada release
-export const APP_VERSION = "10.5.76";
+export const APP_VERSION = "10.5.77";
 
 // Changelog resumido (opcional, para referência interna)
 export const VERSION_HISTORY = [
+  { version: "10.5.77", date: "2026-12-22", notes: "Ficha do processo: o quadro lateral passa a se chamar Atividades do Processo, com as abas Todas (aberta por padrão) e Pendências, listando todas as atividades sem limite nem corte de altura." },
   { version: "10.5.76", date: "2026-12-21", notes: "Audiências: vínculo opcional com vários prazos, novos ou existentes, em painéis laterais direitos. Fichas mostram os vínculos nos dois sentidos, sem alterar automaticamente datas ou situações." },
   { version: "10.5.75", date: "2026-12-21", notes: "Concluir em lote volta a concluir atividades protocoladas e baixadas (uso da tela Protocolados/Baixados); só as já concluídas ou canceladas ficam de fora. Desfazer último lote devolve à situação anterior, inclusive Protocolado." },
   { version: "10.5.74", date: "2026-12-21", notes: "Desempenho: na Lista do Painel, Mostrar por (Todas, Data fatal, Data-base, Data do cadastro) busca só a coordenação escolhida, aplica Sem processo antes de ler, aproveita o mês já carregado e lê os demais dias em paralelo." },

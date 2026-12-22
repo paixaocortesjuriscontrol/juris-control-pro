@@ -12,6 +12,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import { parseDateSafe as parseDateSafeUtil } from "@/utils/date";
+import { SituacaoBadge } from "@/components/situacao/SituacaoBadge";
+import { itensDaAba, type AbaAtividadesProcesso } from "@/lib/atividadesProcesso";
 import { BaixaRapidaDialog } from "@/components/agenda/BaixaRapidaDialog";
 
 // Parse "YYYY-MM-DD" como data local para evitar deslocamento por timezone.
@@ -45,6 +47,8 @@ export function PendenciasProcessoCard({
 }: PendenciasProcessoCardProps) {
   const queryClient = useQueryClient();
   const [busyId, setBusyId] = useState<string | null>(null);
+  // "Todas" abre selecionada e lista tudo; "Pendências" mostra só o que está em aberto.
+  const [aba, setAba] = useState<AbaAtividadesProcesso>("todas");
   // Baixa pelo mesmo pop-up do Painel de controle: respeita permissões por
   // situação e comentário obrigatório da coordenação.
   const [itemBaixa, setItemBaixa] = useState<any | null>(null);
@@ -71,14 +75,26 @@ export function PendenciasProcessoCard({
   const eventoEmAberto = (e: any) =>
     situacaoEmAberto(e.status) && !e.concluido_em && !e.tratado_em && !e.data_cumprimento;
 
-  const audienciasPendentes = audiencias.filter(a => situacaoEmAberto(a.status) && !a.concluido_em);
-  const intimacoesPendentes = intimacoes.filter(i => i.status === 'pendente');
-  const prazosPendentes = tarefas.filter(t => tarefaEmAberto(t) && isPrazoTarefa(t.tipo_tarefa));
-  const tarefasPendentes = tarefas.filter(t => tarefaEmAberto(t) && !isPrazoTarefa(t.tipo_tarefa));
-  const eventosPendentes = eventosAgenda.filter(eventoEmAberto);
+  const audienciaEmAberto = (a: any) => situacaoEmAberto(a.status) && !a.concluido_em;
+  const intimacaoEmAberto = (i: any) => i.status === "pendente";
   const isParcelamento = (ev: any) => (ev?.tipo || "").toString().toLowerCase() === "parcelamento";
-  const eventosSemParcelamento = eventosPendentes.filter((e: any) => !isParcelamento(e));
-  const parcelamentosPendentes = eventosPendentes.filter((e: any) => isParcelamento(e));
+  const prazosTodos = tarefas.filter(t => isPrazoTarefa(t.tipo_tarefa));
+  const tarefasTodas = tarefas.filter(t => !isPrazoTarefa(t.tipo_tarefa));
+  const totalPendencias =
+    audiencias.filter(audienciaEmAberto).length +
+    intimacoes.filter(intimacaoEmAberto).length +
+    tarefas.filter(tarefaEmAberto).length +
+    eventosAgenda.filter(eventoEmAberto).length;
+  const totalAtividades = audiencias.length + intimacoes.length + tarefas.length + eventosAgenda.length;
+
+  // Listas exibidas conforme a aba escolhida (sem limite de quantidade).
+  const audienciasPendentes = itensDaAba(audiencias, aba, audienciaEmAberto);
+  const intimacoesPendentes = itensDaAba(intimacoes, aba, intimacaoEmAberto);
+  const prazosPendentes = itensDaAba(prazosTodos, aba, tarefaEmAberto);
+  const tarefasPendentes = itensDaAba(tarefasTodas, aba, tarefaEmAberto);
+  const eventosSemParcelamento = itensDaAba(eventosAgenda.filter((e: any) => !isParcelamento(e)), aba, eventoEmAberto);
+  const parcelamentosPendentes = itensDaAba(eventosAgenda.filter((e: any) => isParcelamento(e)), aba, eventoEmAberto);
+  const totalExibido = aba === "todas" ? totalAtividades : totalPendencias;
   const movimentacoesRecentes = movimentacoes.slice(0, 5);
 
   const invalidateAll = async () => {
@@ -174,9 +190,6 @@ export function PendenciasProcessoCard({
     }
   };
 
-  const totalPendencias =
-    audienciasPendentes.length + intimacoesPendentes.length + prazosPendentes.length + tarefasPendentes.length + eventosPendentes.length;
-
   const navigateCard = (section: string) => {
     onNavigate?.(section);
   };
@@ -205,15 +218,37 @@ export function PendenciasProcessoCard({
       <CardHeader className="py-2.5 px-4 bg-sidebar border-b border-border/50">
         <CardTitle className="text-[10px] font-bold uppercase tracking-[0.14em] text-sidebar-foreground flex items-center gap-2">
           <AlertTriangle className="w-3.5 h-3.5 text-gold" />
-          Pendências do Processo
+          Atividades do Processo
           {totalPendencias > 0 && (
-            <Badge variant="destructive" className="ml-auto text-xs font-bold px-2 shadow-sm">
+            <Badge variant="destructive" title="Pendências em aberto" className="ml-auto text-xs font-bold px-2 shadow-sm">
               {totalPendencias}
             </Badge>
           )}
         </CardTitle>
       </CardHeader>
-      <CardContent className="p-3 space-y-3 max-h-[400px] overflow-y-auto">
+      <div role="tablist" aria-label="Atividades do processo" className="grid grid-cols-2 border-b border-border/60 bg-muted/30">
+        {([
+          ["todas", "Todas", totalAtividades],
+          ["pendencias", "Pendências", totalPendencias],
+        ] as const).map(([valor, rotulo, qtd]) => (
+          <button
+            key={valor}
+            type="button"
+            role="tab"
+            aria-selected={aba === valor}
+            onClick={() => setAba(valor)}
+            className={cn(
+              "py-2 text-xs font-semibold border-b-2 transition-colors",
+              aba === valor
+                ? "border-primary text-foreground bg-background"
+                : "border-transparent text-muted-foreground hover:text-foreground",
+            )}
+          >
+            {rotulo} ({qtd})
+          </button>
+        ))}
+      </div>
+      <CardContent className="p-3 space-y-3">
         {/* Audiências Pendentes */}
         {audienciasPendentes.length > 0 && (
           <div className="space-y-2">
@@ -221,8 +256,9 @@ export function PendenciasProcessoCard({
               <Gavel className="w-3.5 h-3.5" />
               Audiências ({audienciasPendentes.length})
             </div>
-            {audienciasPendentes.slice(0, 5).map((aud) => {
-              const days = getDaysLabel(aud.data_audiencia);
+            {audienciasPendentes.map((aud) => {
+              const aberto = audienciaEmAberto(aud);
+              const days = aberto ? getDaysLabel(aud.data_audiencia) : null;
               return (
                 <div
                   key={aud.id}
@@ -231,6 +267,7 @@ export function PendenciasProcessoCard({
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-semibold text-foreground">{aud.titulo || aud.tipo_audiencia || "Audiência"}</span>
+                    {aud.status && aud.status !== "pendente" && aud.status !== "agendada" && <SituacaoBadge status={aud.status} coordenacaoId={aud.coordenacao_id} className="shrink-0" />}
                     <div className="flex items-center gap-1.5 shrink-0">
                       {days && (
                         <Badge className={cn(
@@ -242,11 +279,11 @@ export function PendenciasProcessoCard({
                           {days.label}
                         </Badge>
                       )}
-                      <StatusActions
+                      {aberto && <StatusActions
                         id={aud.id}
                         onConcluir={() => abrirBaixa("audiencias_detectadas", aud)}
                         onCancelar={() => abrirBaixa("audiencias_detectadas", aud)}
-                      />
+                      />}
                     </div>
                   </div>
                   <div className="flex items-center gap-3 text-muted-foreground">
@@ -280,8 +317,9 @@ export function PendenciasProcessoCard({
               <AlertCircle className="w-3.5 h-3.5" />
               Intimações ({intimacoesPendentes.length})
             </div>
-            {intimacoesPendentes.slice(0, 5).map((int) => {
-              const days = getDaysLabel(int.data_limite);
+            {intimacoesPendentes.map((int) => {
+              const aberto = intimacaoEmAberto(int);
+              const days = aberto ? getDaysLabel(int.data_limite) : null;
               return (
                 <div
                   key={int.id}
@@ -289,7 +327,7 @@ export function PendenciasProcessoCard({
                   onClick={() => navigateCard("intimacoes")}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-semibold text-foreground truncate">
+                    <span className="font-semibold text-foreground break-words min-w-0">
                       {int.tipo_intimacao || int.resumo_objeto || "Intimação"}
                     </span>
                     {days && (
@@ -329,8 +367,9 @@ export function PendenciasProcessoCard({
               <Clock className="w-3.5 h-3.5" />
               Prazos ({prazosPendentes.length})
             </div>
-            {prazosPendentes.slice(0, 5).map((t) => {
-              const days = getDaysLabel(t.data_vencimento || t.data_fatal);
+            {prazosPendentes.map((t) => {
+              const aberto = tarefaEmAberto(t);
+              const days = aberto ? getDaysLabel(t.data_vencimento || t.data_fatal) : null;
               return (
                 <div
                   key={t.id}
@@ -338,19 +377,19 @@ export function PendenciasProcessoCard({
                   onClick={() => navigateCard("prazo")}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-semibold text-foreground truncate">{t.titulo}</span>
-                    {t.status && t.status !== "pendente" && <span className="text-[10px] rounded border px-1 text-muted-foreground shrink-0">{String(t.status).replace(/_/g, " ")}</span>}
+                    <span className="font-semibold text-foreground break-words min-w-0">{t.titulo}</span>
+                    {t.status && t.status !== "pendente" && <SituacaoBadge status={t.status} coordenacaoId={t.coordenacao_id} className="shrink-0" />}
                     <div className="flex items-center gap-1.5 shrink-0">
                       {days && (
                         <Badge className="text-[10px] h-5 px-1.5 font-semibold bg-destructive/15 text-destructive border border-destructive/30">
                           {days.label}
                         </Badge>
                       )}
-                      <StatusActions
+                      {aberto && <StatusActions
                         id={t.id}
                         onConcluir={() => abrirBaixa("tarefas", t)}
                         onCancelar={() => abrirBaixa("tarefas", t)}
-                      />
+                      />}
                     </div>
                   </div>
                   <div className="flex items-center gap-3 text-muted-foreground flex-wrap">
@@ -368,7 +407,7 @@ export function PendenciasProcessoCard({
                     )}
                   </div>
                   {t.descricao && (
-                    <p className="text-muted-foreground line-clamp-1 mt-0.5">{t.descricao}</p>
+                    <p className="text-muted-foreground whitespace-pre-wrap break-words mt-0.5">{t.descricao}</p>
                   )}
                   {t.responsaveis_nomes && (
                     <div className="flex items-start gap-1 text-muted-foreground">
@@ -390,8 +429,9 @@ export function PendenciasProcessoCard({
               <ListTodo className="w-3.5 h-3.5" />
               Tarefas ({tarefasPendentes.length})
             </div>
-            {tarefasPendentes.slice(0, 5).map((t) => {
-              const days = getDaysLabel(t.data_vencimento);
+            {tarefasPendentes.map((t) => {
+              const aberto = tarefaEmAberto(t);
+              const days = aberto ? getDaysLabel(t.data_vencimento) : null;
               return (
                 <div
                   key={t.id}
@@ -402,8 +442,8 @@ export function PendenciasProcessoCard({
                   onClick={() => navigateCard("tarefas")}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-semibold text-foreground truncate">{t.titulo}</span>
-                    {t.status && t.status !== "pendente" && <span className="text-[10px] rounded border px-1 text-muted-foreground shrink-0">{String(t.status).replace(/_/g, " ")}</span>}
+                    <span className="font-semibold text-foreground break-words min-w-0">{t.titulo}</span>
+                    {t.status && t.status !== "pendente" && <SituacaoBadge status={t.status} coordenacaoId={t.coordenacao_id} className="shrink-0" />}
                     <div className="flex items-center gap-1.5 shrink-0">
                       {days && (
                         <Badge className={cn(
@@ -415,11 +455,11 @@ export function PendenciasProcessoCard({
                           {days.label}
                         </Badge>
                       )}
-                      <StatusActions
+                      {aberto && <StatusActions
                         id={t.id}
                         onConcluir={() => abrirBaixa("tarefas", t)}
                         onCancelar={() => abrirBaixa("tarefas", t)}
-                      />
+                      />}
                     </div>
                   </div>
                   <div className="flex items-center gap-3 text-muted-foreground flex-wrap">
@@ -442,7 +482,7 @@ export function PendenciasProcessoCard({
                     </div>
                   )}
                   {t.descricao && (
-                    <p className="text-muted-foreground line-clamp-1 mt-0.5">{t.descricao}</p>
+                    <p className="text-muted-foreground whitespace-pre-wrap break-words mt-0.5">{t.descricao}</p>
                   )}
                   <ProcTag />
                 </div>
@@ -458,8 +498,9 @@ export function PendenciasProcessoCard({
               <CalendarClock className="w-3.5 h-3.5" />
               Eventos ({eventosSemParcelamento.length})
             </div>
-            {eventosSemParcelamento.slice(0, 5).map((ev: any) => {
-              const days = getDaysLabel(ev.data_inicio);
+            {eventosSemParcelamento.map((ev: any) => {
+              const aberto = eventoEmAberto(ev);
+              const days = aberto ? getDaysLabel(ev.data_inicio) : null;
               return (
                 <div
                   key={ev.id}
@@ -467,8 +508,8 @@ export function PendenciasProcessoCard({
                   onClick={() => navigateCard("agenda")}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-semibold text-foreground truncate">{ev.titulo}</span>
-                    {ev.status && ev.status !== "pendente" && <span className="text-[10px] rounded border px-1 text-muted-foreground shrink-0">{String(ev.status).replace(/_/g, " ")}</span>}
+                    <span className="font-semibold text-foreground break-words min-w-0">{ev.titulo}</span>
+                    {ev.status && ev.status !== "pendente" && <SituacaoBadge status={ev.status} coordenacaoId={ev.coordenacao_id} className="shrink-0" />}
                     <div className="flex items-center gap-1.5 shrink-0">
                       {days && (
                         <Badge className={cn(
@@ -480,11 +521,11 @@ export function PendenciasProcessoCard({
                           {days.label}
                         </Badge>
                       )}
-                      <StatusActions
+                      {aberto && <StatusActions
                         id={ev.id}
                         onConcluir={() => abrirBaixa("eventos_agenda", ev)}
                         onCancelar={() => abrirBaixa("eventos_agenda", ev)}
-                      />
+                      />}
                     </div>
                   </div>
                   {ev.data_inicio && (
@@ -512,8 +553,9 @@ export function PendenciasProcessoCard({
               <CalendarClock className="w-3.5 h-3.5" />
               Parcelamentos ({parcelamentosPendentes.length})
             </div>
-            {parcelamentosPendentes.slice(0, 5).map((ev: any) => {
-              const days = getDaysLabel(ev.data_inicio);
+            {parcelamentosPendentes.map((ev: any) => {
+              const aberto = eventoEmAberto(ev);
+              const days = aberto ? getDaysLabel(ev.data_inicio) : null;
               return (
                 <div
                   key={ev.id}
@@ -521,8 +563,8 @@ export function PendenciasProcessoCard({
                   onClick={() => navigateCard("parcelamento")}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-semibold text-foreground truncate">{ev.titulo}</span>
-                    {ev.status && ev.status !== "pendente" && <span className="text-[10px] rounded border px-1 text-muted-foreground shrink-0">{String(ev.status).replace(/_/g, " ")}</span>}
+                    <span className="font-semibold text-foreground break-words min-w-0">{ev.titulo}</span>
+                    {ev.status && ev.status !== "pendente" && <SituacaoBadge status={ev.status} coordenacaoId={ev.coordenacao_id} className="shrink-0" />}
                     <div className="flex items-center gap-1.5 shrink-0">
                       {days && (
                         <Badge className={cn(
@@ -534,11 +576,11 @@ export function PendenciasProcessoCard({
                           {days.label}
                         </Badge>
                       )}
-                      <StatusActions
+                      {aberto && <StatusActions
                         id={ev.id}
                         onConcluir={() => abrirBaixa("eventos_agenda", ev)}
                         onCancelar={() => abrirBaixa("eventos_agenda", ev)}
-                      />
+                      />}
                     </div>
                   </div>
                   {ev.data_inicio && (
@@ -554,10 +596,10 @@ export function PendenciasProcessoCard({
         )}
 
         {/* Sem pendências */}
-        {totalPendencias === 0 && (
+        {totalExibido === 0 && (
           <div className="text-center py-6 text-muted-foreground">
             <AlertTriangle className="w-8 h-8 mx-auto mb-2 opacity-20" />
-            <p className="text-xs">Nenhuma pendência registrada</p>
+            <p className="text-xs">{aba === "todas" ? "Nenhuma atividade registrada" : "Nenhuma pendência em aberto"}</p>
           </div>
         )}
       </CardContent>
