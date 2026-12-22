@@ -268,3 +268,9 @@
 ## Quadro Atividades do Processo (22/12/2026)
 - [x] Quadro lateral da ficha com abas Todas (padrão) e Pendências, sem limite de itens nem corte de altura
 - [x] 2 testes da regra das abas aprovados; tela com login não conferida (Supabase externo)
+
+## Lembrete personalizado nas atividades (22/12/2026)
+- [x] Campos persistentes e cálculo da data com calendário da coordenação, sem ativar registros antigos
+- [ ] Opção Sim/Não, dias úteis e feriados e prévia em criação/edição de todos os tipos
+- [ ] Envio pela rotina existente, preferências e proteção contra duplicação
+- [ ] Testes, conferência da tela, revisão, versão e manuais

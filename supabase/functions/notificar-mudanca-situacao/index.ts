@@ -1,3 +1,4 @@
+import { processarLembretesPersonalizados } from "../_shared/lembrete-personalizado.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
@@ -304,6 +305,10 @@ serve(async (req) => {
     const body = await req.json().catch(() => ({}));
     const limit = Number(body.limit ?? 25);
     if (!Number.isInteger(limit) || limit < 1 || limit > 100) return new Response(JSON.stringify({ error: "Limite inválido" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+
+    const lembretes = await processarLembretesPersonalizados(supabase,
+      (destino, titulo, texto) => enviarEmail(destino, titulo, texto),
+      (destino, _titulo, texto) => enviarWhatsApp(supabase, destino, texto)).catch((e) => ({ erro: String(e?.message ?? e) }));
 
     const { data: pendentes, error } = await supabase
       .from("notificacoes_fila")
@@ -647,7 +652,7 @@ serve(async (req) => {
       }
     }
 
-    return new Response(JSON.stringify({ ok: true, processados: enviados, erros }), {
+    return new Response(JSON.stringify({ ok: true, processados: enviados, lembretes, erros }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (e: any) {

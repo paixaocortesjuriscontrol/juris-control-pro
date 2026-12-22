@@ -70,3 +70,4 @@
 - No automatic 20/12–20/01 recess skip; only coordination holidays (user rejected).
 - Activity lists show responsible/involved people via `usePessoasItens` + `PessoasDoItem` (one source).
 - Renamed activity → model of its current title: `modeloAtualDoRegistro` (read) + `modeloParaTituloEditado` (save); no match keeps the link.
+

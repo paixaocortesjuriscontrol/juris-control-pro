@@ -118,7 +118,7 @@ serve(async (req) => {
       .from("alertas_evento")
       .select(
         `id, evento_id, minutos_antes, enviado, enviado_em,
-         eventos_agenda!inner(id, titulo, descricao, data_inicio, dia_inteiro, local, status, enviar_whatsapp)`
+         eventos_agenda!inner(id, titulo, descricao, data_inicio, dia_inteiro, local, status, enviar_whatsapp, lembrete_dias)`
       )
       .or("enviado.is.null,enviado.eq.false")
       .order("created_at", { ascending: true })
@@ -143,6 +143,7 @@ serve(async (req) => {
       const eventoRaw = alerta?.eventos_agenda;
       const evento = Array.isArray(eventoRaw) ? eventoRaw[0] : eventoRaw;
       const alertaId: string = alerta?.id;
+      if (evento?.lembrete_dias != null) continue;
 
       if (!alertaId) {
         results.push({ alerta_id: "(sem-id)", evento_id: alerta?.evento_id ?? "(sem-evento)", status: "erro", erro: "Alerta sem id" });

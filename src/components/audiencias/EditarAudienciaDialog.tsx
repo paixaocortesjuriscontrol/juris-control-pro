@@ -1,3 +1,5 @@
+import { useLembretePersonalizado } from "@/hooks/useLembretePersonalizado";
+import { LembretePersonalizadoCard } from "@/components/shared/LembretePersonalizadoCard";
 import { PrazosVinculadosAudiencia, type PrazosAudienciaHandle } from "./PrazosVinculadosAudiencia";
 import { preservarDataAudiencia } from "@/lib/preservarDataAudiencia";
 import { somenteCamposAlterados } from "@/lib/somenteCamposAlterados";
@@ -91,6 +93,8 @@ export function EditarAudienciaDialog({ audiencia, open, onOpenChange, inline = 
     nucleo_origem: "",
     dossie: "",
   });
+
+  const lembrete = useLembretePersonalizado("audiencias_detectadas", audiencia?.id, open, formData.data_audiencia, coordenacaoDaAudiencia);
 
   // Buscar advogados vinculados à audiência
   const { data: advogadosVinculados = [] } = useQuery({
@@ -226,6 +230,7 @@ export function EditarAudienciaDialog({ audiencia, open, onOpenChange, inline = 
       }
 
       const updateData: Record<string, any> = {
+        ...await lembrete.campos(),
         titulo: formData.titulo?.trim() || null,
         data_audiencia: dataAudienciaISO,
         hora: formData.hora || null,
@@ -348,6 +353,7 @@ export function EditarAudienciaDialog({ audiencia, open, onOpenChange, inline = 
   const formId = `editar-audiencia-form-${audiencia?.id ?? 'new'}`;
   const formBody = (
     <form id={formId} onSubmit={handleSubmit} className="space-y-4">
+      <LembretePersonalizadoCard controle={lembrete} />
           <AudienciaVinculoBadges
             audienciaId={audiencia?.id}
             originadaDe={(audiencia as any)?.originada_de ?? null}

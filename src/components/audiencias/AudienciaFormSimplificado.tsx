@@ -1,3 +1,5 @@
+import { useLembretePersonalizado } from "@/hooks/useLembretePersonalizado";
+import { LembretePersonalizadoCard } from "@/components/shared/LembretePersonalizadoCard";
 import { PrazosVinculadosAudiencia, type PrazosAudienciaHandle } from "./PrazosVinculadosAudiencia";
 import { preservarDataAudiencia } from "@/lib/preservarDataAudiencia";
 import { sincronizarParticipantesTarefa } from "@/lib/sincronizarParticipantesTarefa";
@@ -222,6 +224,7 @@ export function AudienciaFormSimplificado({
     if (faltando.length === 0) return;
     setResponsaveisIds((prev) => Array.from(new Set([...prev, ...coordenadoresIds])));
   }, [JSON.stringify(coordenadoresIds), JSON.stringify(responsaveisIds)]);
+  const lembrete = useLembretePersonalizado("audiencias_detectadas", audienciaParaEditar?.id, true, novaDataReagendamento || form.data_audiencia, coordenacaoId);
   const [buscando, setBuscando] = useState(false);
   const autoBuscaRef = useRef(false);
 
@@ -495,6 +498,7 @@ export function AudienciaFormSimplificado({
     }
 
     const payload: NovaAudiencia = {
+      ...await lembrete.campos(),
       processo_id: processoIdParaSalvar,
       processo_numero: processoNumeroParaSalvar || "",
       titulo: form.titulo.trim(),
@@ -875,6 +879,7 @@ export function AudienciaFormSimplificado({
         </div>
       </div>
 
+      <LembretePersonalizadoCard controle={lembrete} />
       <AlertasConfigCard />
 
       <div className="grid grid-cols-2 gap-3">

@@ -816,6 +816,9 @@ export type Database = {
           hora_fim: string | null
           hora_local: string | null
           id: string
+          lembrete_data: string | null
+          lembrete_dias: number | null
+          lembrete_uteis: boolean
           local_audiencia: string | null
           modalidade: string | null
           monitoramento_id: string | null
@@ -866,6 +869,9 @@ export type Database = {
           hora_fim?: string | null
           hora_local?: string | null
           id?: string
+          lembrete_data?: string | null
+          lembrete_dias?: number | null
+          lembrete_uteis?: boolean
           local_audiencia?: string | null
           modalidade?: string | null
           monitoramento_id?: string | null
@@ -915,6 +921,9 @@ export type Database = {
           hora_fim?: string | null
           hora_local?: string | null
           id?: string
+          lembrete_data?: string | null
+          lembrete_dias?: number | null
+          lembrete_uteis?: boolean
           local_audiencia?: string | null
           modalidade?: string | null
           monitoramento_id?: string | null
@@ -7320,6 +7329,9 @@ export type Database = {
           grupo_parcelas: string | null
           id: string
           identificador_externo: string | null
+          lembrete_data: string | null
+          lembrete_dias: number | null
+          lembrete_uteis: boolean
           local: string | null
           modalidade: string | null
           numero_parcela: number | null
@@ -7353,6 +7365,9 @@ export type Database = {
           grupo_parcelas?: string | null
           id?: string
           identificador_externo?: string | null
+          lembrete_data?: string | null
+          lembrete_dias?: number | null
+          lembrete_uteis?: boolean
           local?: string | null
           modalidade?: string | null
           numero_parcela?: number | null
@@ -7385,6 +7400,9 @@ export type Database = {
           grupo_parcelas?: string | null
           id?: string
           identificador_externo?: string | null
+          lembrete_data?: string | null
+          lembrete_dias?: number | null
+          lembrete_uteis?: boolean
           local?: string | null
           modalidade?: string | null
           numero_parcela?: number | null
@@ -7787,6 +7805,7 @@ export type Database = {
       historico_alertas_enviados: {
         Row: {
           canal: string
+          chave_lembrete: string | null
           conteudo: string
           coordenacao_id: string | null
           destinatario: string
@@ -7801,6 +7820,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           canal: string
+          chave_lembrete?: string | null
           conteudo: string
           coordenacao_id?: string | null
           destinatario: string
@@ -7814,6 +7834,7 @@ export type Database = {
         }
         Update: {
           canal?: string
+          chave_lembrete?: string | null
           conteudo?: string
           coordenacao_id?: string | null
           destinatario?: string
@@ -13520,6 +13541,9 @@ export type Database = {
           identificador_projuris: string | null
           identificador_timesheet: string | null
           instancia: string | null
+          lembrete_data: string | null
+          lembrete_dias: number | null
+          lembrete_uteis: boolean
           link_local: string | null
           marcadores: string | null
           marcadores_vinculo: string | null
@@ -13580,6 +13604,9 @@ export type Database = {
           identificador_projuris?: string | null
           identificador_timesheet?: string | null
           instancia?: string | null
+          lembrete_data?: string | null
+          lembrete_dias?: number | null
+          lembrete_uteis?: boolean
           link_local?: string | null
           marcadores?: string | null
           marcadores_vinculo?: string | null
@@ -13639,6 +13666,9 @@ export type Database = {
           identificador_projuris?: string | null
           identificador_timesheet?: string | null
           instancia?: string | null
+          lembrete_data?: string | null
+          lembrete_dias?: number | null
+          lembrete_uteis?: boolean
           link_local?: string | null
           marcadores?: string | null
           marcadores_vinculo?: string | null
@@ -14693,6 +14723,9 @@ export type Database = {
           identificador_projuris: string | null
           identificador_timesheet: string | null
           instancia: string | null
+          lembrete_data: string | null
+          lembrete_dias: number | null
+          lembrete_uteis: boolean
           link_local: string | null
           marcadores: string | null
           marcadores_vinculo: string | null
@@ -14731,6 +14764,7 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      _lembrete_feriados_nacionais: { Args: { ano: number }; Returns: string[] }
       _pode_gerir_coordenacao: { Args: { _coord: string }; Returns: boolean }
       acquire_kurier_execution_lease: {
         Args: {
@@ -14827,6 +14861,15 @@ export type Database = {
       buscar_teses_aplicaveis: {
         Args: { p_limite?: number; p_processo_id: string; p_tipo_peca?: string }
         Returns: Json
+      }
+      calcular_data_lembrete: {
+        Args: {
+          p_coordenacao: string
+          p_data: string
+          p_dias: number
+          p_uteis: boolean
+        }
+        Returns: string
       }
       calcular_primeiro_dia_util: {
         Args: { data_base: string; dias_uteis_adicionar?: number }

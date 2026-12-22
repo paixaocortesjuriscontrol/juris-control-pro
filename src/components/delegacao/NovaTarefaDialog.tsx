@@ -1,3 +1,5 @@
+import { useLembretePersonalizado } from "@/hooks/useLembretePersonalizado";
+import { LembretePersonalizadoCard } from "@/components/shared/LembretePersonalizadoCard";
 import { lerAjusteDiaUtil, montarRrule, salvarAjusteDiaUtilItem, type AjusteDiaUtil } from "@/lib/recorrenciaDiaUtil";
 import { limparCamposAutomaticosPrazo } from "@/lib/camposEdicaoPrazo";
 import { sincronizarParticipantesTarefa } from "@/lib/sincronizarParticipantesTarefa";
@@ -325,6 +327,7 @@ export function NovaTarefaDialog({
 
   const tipoVinculo = form.watch("tipo_vinculo");
   const coordenacaoId = form.watch("coordenacao_id");
+  const lembrete = useLembretePersonalizado("tarefas", tarefaParaEditar?.id, open, form.watch("data_vencimento"), coordenacaoId, tipoTarefa || "TAREFA");
   // Coordenação gravada fora da lista de quem abriu: busca o nome só para exibir.
   const { data: coordExtra } = useQuery({
     queryKey: ["coordenacao-select-extra", coordenacaoId],
@@ -870,6 +873,7 @@ export function NovaTarefaDialog({
       // Edição
       if (tarefaParaEditar?.id) {
         const updatePayload: Record<string, any> = {
+          ...await lembrete.campos(),
           responsavel_id: responsavelPrincipal,
           titulo: values.titulo,
           ...camposTipoSeAlterado(tipoTarefa, (tarefaParaEditar as any)?.tipo_tarefa),
@@ -973,6 +977,7 @@ export function NovaTarefaDialog({
       }
       // Criar a tarefa primeiro
       const { data: novaTarefa, error } = await supabase.from("tarefas").insert({
+        ...await lembrete.campos(),
         processo_id: processoId,
         coordenacao_id: values.coordenacao_id || null,
         responsavel_id: responsavelPrincipal,
@@ -1914,6 +1919,7 @@ export function NovaTarefaDialog({
                 processoId={(tarefaParaEditar as any)?.processo_id ?? null}
               />
 
+              <LembretePersonalizadoCard controle={lembrete} />
               <AlertasConfigCard />
 
               {/* Recorrência */}

@@ -1,9 +1,13 @@
 """User-facing additions to the official manuals, verified against release features."""
 
-VERSION = "10.5.77"
-RELEASE_DATE = "21 de dezembro de 2026"
+VERSION = "10.5.78"
+RELEASE_DATE = "22 de dezembro de 2026"
 
 CHAPTERS = [
+    ("Novidades da versão 10.5.78", "Lembrete personalizado em todas as atividades, sem alterar vencimentos.", [
+        ("Configurar o lembrete", ["Na criação ou edição de tarefa, ata, prazo, audiência ou evento, selecione Lembrete personalizado: Sim e informe Quantos dias antes. Zero significa no próprio dia.", "Marque Considerar dias úteis e feriados para pular sábados, domingos e feriados aplicáveis à coordenação. Desmarcado conta dias corridos, sem antecipação automática do aviso.", "A ficha mostra Envio previsto em DD/MM/AAAA. A referência é a Data limite de tarefas e atas, a Data fatal dos prazos (ou limite quando não há fatal), a data da audiência e o início do evento.", "O lembrete não altera datas da atividade nem de prazos vinculados à audiência. Nenhum registro antigo recebe lembrete automaticamente."]),
+        ("Envio e conferência", ["O aviso usa os canais habilitados para o tipo de atividade na coordenação e as preferências individuais. Se nenhum canal estiver habilitado, a ficha informa isso. O horário respeita a janela de notificações do destinatário.", "Quando personalizado, o lembrete substitui os avisos gerais de antecedência desse item para evitar duplicação, sem desligar avisos de alteração ou pós-vencimento.", "Atividades concluídas ou canceladas não recebem lembrete; em séries, o aviso considera a ocorrência. Alterar a data ou a antecedência atualiza os próximos avisos, sem envio retroativo automático.", "Envios são registrados no histórico. Um aviso com falha ou pendente de confirmação não é repetido automaticamente, para evitar entrega duplicada."]),
+    ]),
     ("Novidades da versão 10.5.77", "O quadro lateral da ficha do processo mostra todas as atividades.", [
         ("Atividades do Processo", ["Na Visão Geral da ficha, o quadro lateral agora se chama Atividades do Processo e tem duas abas: Todas e Pendências.", "Todas já abre selecionada e lista audiências, prazos, tarefas, eventos e parcelamentos em qualquer situação, com as que estão em aberto primeiro.", "Pendências mostra somente o que ainda está em aberto. O número vermelho no cabeçalho continua contando só as pendências.", "O quadro cresce conforme a quantidade de atividades, sem barra de rolagem própria e sem limite de itens por tipo.", "Os botões de concluir e cancelar aparecem apenas nas atividades em aberto; as demais mostram a situação atual."]),
     ]),

@@ -212,6 +212,7 @@ serve(async (req) => {
           .eq("tipo_tarefa", cfg.tipo_tarefa)
           .eq("processo.coordenacao_id", cfg.coordenacao_id)
           .eq("data_vencimento", alvo)
+          .is("lembrete_dias", null)
           .neq("status", "concluida");
         for (const t of (tarefas ?? []) as any[]) {
           const respIds = new Set<string>();
@@ -240,6 +241,7 @@ serve(async (req) => {
             .from("audiencias_detectadas")
             .select("id, processo_numero, data_audiencia, hora, cliente, polo_ativo, observacoes, status, criado_por, audiencias_advogados(advogado_id), audiencia_envolvidos(usuario_id)")
             .eq("coordenacao_id", cfg.coordenacao_id)
+            .is("lembrete_dias", null)
             .gte("data_audiencia", alvoIni)
             .lte("data_audiencia", alvoFim)
             .not("status", "in", "(tratado,ignorado,cancelado)");
@@ -269,6 +271,7 @@ serve(async (req) => {
             .from("eventos_agenda")
             .select("id, titulo, data_inicio, descricao, status, criado_por, evento_responsaveis(usuario_id), evento_envolvidos(usuario_id), participantes_evento(usuario_id), processo:processos!inner(numero, coordenacao_id, polo_ativo, polo_passivo, reclamante, reclamados, cliente:clientes!processos_cliente_id_fkey(nome))")
             .eq("processo.coordenacao_id", cfg.coordenacao_id)
+            .is("lembrete_dias", null)
             .gte("data_inicio", alvoIni)
             .lte("data_inicio", alvoFim)
             .not("status", "in", "(concluido,cancelado,tratado)");

@@ -1,3 +1,5 @@
+import { useLembretePersonalizado } from "@/hooks/useLembretePersonalizado";
+import { LembretePersonalizadoCard } from "@/components/shared/LembretePersonalizadoCard";
 import { sincronizarParticipantesTarefa } from "@/lib/sincronizarParticipantesTarefa";
 import { useCoordenacaoPadrao } from "@/hooks/useCoordenacaoPadrao";
 import { invalidarItensAgenda } from "@/lib/invalidarItensAgenda";
@@ -161,6 +163,7 @@ export function EventoDialog({ open, onOpenChange, evento, defaultProcessoId, pu
 
   const [titulo, setTitulo] = useState("");
   const [dataInicio, setDataInicio] = useState("");
+  const lembrete = useLembretePersonalizado("eventos_agenda", evento?.id, open, dataInicio, coordenacaoId);
   const [horaInicio, setHoraInicio] = useState("");
   const [dataFim, setDataFim] = useState("");
   const [horaFim, setHoraFim] = useState("");
@@ -502,6 +505,7 @@ export function EventoDialog({ open, onOpenChange, evento, defaultProcessoId, pu
     } as any;
 
     try {
+      Object.assign(payload, await lembrete.campos());
       if (isEditing && evento) {
         await updateEvento.mutateAsync({ id: evento.id, ...payload });
         await persistirRelacionamentos(evento.id);
@@ -872,6 +876,7 @@ export function EventoDialog({ open, onOpenChange, evento, defaultProcessoId, pu
             </div>
 
             {/* Alertas — configurados no botão Notificações do Painel de Controle */}
+            <LembretePersonalizadoCard controle={lembrete} />
             <AlertasConfigCard />
 
             {/* Responsáveis */}

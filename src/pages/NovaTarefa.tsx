@@ -1,3 +1,5 @@
+import { useLembretePersonalizado } from "@/hooks/useLembretePersonalizado";
+import { LembretePersonalizadoCard } from "@/components/shared/LembretePersonalizadoCard";
 import { coordenacaoDoUsuarioNoProcesso } from "@/lib/coordenacaoDoUsuarioNoProcesso";
 import { WorkflowEtapasDoItem } from "@/components/workflows/WorkflowEtapasDoItem";
 import React, { useState, useEffect, useMemo } from "react";
@@ -252,6 +254,8 @@ export default function NovaTarefa() {
     },
   });
 
+  const lembrete = useLembretePersonalizado("tarefas", editarId || undefined, true, form.watch("data_vencimento"), form.watch("coordenacao_id"));
+
   // Pré-selecionar coordenação do usuário logado
   useEffect(() => {
     if (userCoordenacao && !coordenacaoIdParam && !isEditMode) {
@@ -488,6 +492,7 @@ export default function NovaTarefa() {
       if (isEditMode && editarId) {
         // Modo edição - atualizar tarefa existente
         const { error } = await supabase.from("tarefas").update({
+          ...await lembrete.campos(),
           processo_id: values.tipo_vinculo === "processo" && values.processo_id ? values.processo_id : null,
           responsavel_id: values.responsavel_id,
           titulo: values.titulo,
@@ -515,6 +520,7 @@ export default function NovaTarefa() {
       } else {
         // Modo criação - inserir nova tarefa
         const { data: novaTarefa, error } = await supabase.from("tarefas").insert({
+          ...await lembrete.campos(),
           processo_id: values.tipo_vinculo === "processo" && values.processo_id ? values.processo_id : null,
           responsavel_id: values.responsavel_id,
           titulo: values.titulo,
@@ -1078,6 +1084,7 @@ export default function NovaTarefa() {
                   )}
                 />
 
+                <LembretePersonalizadoCard controle={lembrete} />
                 {/* Tarefas Relacionadas Existentes (modo edição) */}
                 {isEditMode && tarefasRelacionadasExistentes && tarefasRelacionadasExistentes.length > 0 && (
                   <div className="space-y-3">

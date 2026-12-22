@@ -1,3 +1,5 @@
+import { useLembretePersonalizado } from "@/hooks/useLembretePersonalizado";
+import { LembretePersonalizadoCard } from "@/components/shared/LembretePersonalizadoCard";
 import { AudienciasVinculadasPrazo } from "./AudienciasVinculadasPrazo";
 import { toast as toastSonner } from "sonner";
 import { lerAjusteDiaUtil, montarRrule, salvarAjusteDiaUtilItem, type AjusteDiaUtil } from "@/lib/recorrenciaDiaUtil";
@@ -297,6 +299,7 @@ export function PrazoDialog({
   // Último modelo escolhido, para recalcular as datas quando a base muda.
   const modeloSelecionadoRef = useRef<any>(null);
   const [coordenacaoId, setCoordenacaoId] = useState<string>("");
+  const lembrete = useLembretePersonalizado("tarefas", prazo?.id, open, (dataFatal || dataLimite) ? format((dataFatal || dataLimite)!, "yyyy-MM-dd") : "", coordenacaoId, tipoTarefa || prazo?.tipo_tarefa || "PRAZO");
   // Item novo: já vem com a coordenação padrão do usuário, sem esperar a lista.
   const { data: coordPadraoNovo } = useCoordenacaoPadrao();
   useEffect(() => {
@@ -735,6 +738,7 @@ export function PrazoDialog({
     };
 
     try {
+      Object.assign(payload, await lembrete.campos());
       let tarefaId: string | null = null;
       if (prazo) {
         // Envia só o que mudou: campos fixos do formulário (prioridade, alertas,
@@ -1423,6 +1427,7 @@ export function PrazoDialog({
           itemId={prazo?.id}
           processoId={processoIdEfetivo}
         />
+        <LembretePersonalizadoCard controle={lembrete} />
         <AlertasConfigCard />
 
         {/* Recorrência */}

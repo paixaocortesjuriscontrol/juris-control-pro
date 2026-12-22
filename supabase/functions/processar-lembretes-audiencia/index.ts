@@ -70,7 +70,7 @@ serve(async (req) => {
         id, audiencia_id, minutos_antes, enviado,
         audiencia:audiencias_detectadas!inner(
           id, processo_numero, data_audiencia, hora_brasilia, hora,
-          tipo_audiencia, cliente, advogado, comarca, status, criado_por, coordenacao_id
+          tipo_audiencia, cliente, advogado, comarca, status, criado_por, coordenacao_id, lembrete_dias
         )
       `)
       .eq("enviado", false)
@@ -93,6 +93,7 @@ serve(async (req) => {
       const audienciaRaw = lembrete?.audiencia;
       const audiencia = Array.isArray(audienciaRaw) ? audienciaRaw[0] : audienciaRaw;
       const lembreteId: string = lembrete?.id;
+      if (audiencia?.lembrete_dias != null) continue;
 
       if (!lembreteId || !audiencia) {
         results.push({ lembrete_id: lembreteId || "(sem-id)", audiencia_id: lembrete?.audiencia_id, status: "erro", erro: "Dados inválidos" });
