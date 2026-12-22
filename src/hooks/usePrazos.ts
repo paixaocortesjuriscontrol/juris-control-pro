@@ -21,6 +21,7 @@ export type Tarefa = {
   // Projuris fields
   identificador_projuris?: string | null;
   tipo_tarefa?: string | null;
+  eh_defesa?: boolean;
   data_base?: string | null;
   data_fatal?: string | null;
   criado_por_nome?: string | null;
@@ -318,6 +319,7 @@ export function useCreateTarefa() {
       observacoes?: string;
       criado_por?: string;
       tipo_tarefa?: string | null;
+      eh_defesa?: boolean;
       tipo_registro?: string | null;
       data_base?: string | null;
       data_fatal?: string | null;
@@ -424,6 +426,7 @@ export function useUpdateTarefa() {
       observacoes?: string;
       data_cumprimento?: string | null;
       tipo_tarefa?: string | null;
+      eh_defesa?: boolean;
       tipo_registro?: string | null;
       data_base?: string | null;
       data_fatal?: string | null;

@@ -43,6 +43,7 @@ export const LABELS: Record<string, string> = {
   data_fim: "Data de término",
   tipo: "Tipo",
   tipo_tarefa: "Tipo",
+  eh_defesa: "É uma defesa?",
   local: "Local",
   valor: "Valor",
   orgao_julgador: "Órgão julgador",

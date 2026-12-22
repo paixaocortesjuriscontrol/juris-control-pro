@@ -65,6 +65,7 @@ export interface ItemAgendaUnificado {
   delegado_por_id?: string;
   criador?: { id: string; nome: string } | null;
   tipo_tarefa?: string | null;
+  eh_defesa?: boolean;
   data_vencimento?: string | null;
   data_fatal?: string | null;
   /** Data usada para contar o prazo (só tarefas e prazos). */
@@ -250,9 +251,9 @@ export async function fetchAgendaPage(
       const EVENTOS_SELECT_WITH_JOINS = "*,processo:processos!eventos_agenda_processo_id_fkey(id,numero,assunto,coordenacao_id),documentos(count)" as const;
       const EVENTOS_SELECT_BASE = "*" as const;
       const TAREFAS_SELECT_WITH_JOINS =
-        "id,titulo,descricao,data_vencimento,data_fatal,data_prevista,data_cumprimento,tipo_tarefa,status,prioridade,observacoes,origem,created_at,updated_at,processo_id,coordenacao_id,responsavel_id,criado_por,identificador_projuris,hora_fatal,hora_prevista,data_base,prazo_dias,prazo_unidade,link_local,orgao,partes_ativas,partes_passivas,recorrente,recorrencia_tipo,recorrencia_intervalo,recorrencia_fim,recorrencia_rrule,processo:processos!tarefas_processo_id_fkey(id,numero,assunto,cliente_id,coordenacao_id),responsavel:profiles!tarefas_responsavel_id_fkey(id,nome),documentos(count)" as const;
+        "id,titulo,descricao,data_vencimento,data_fatal,data_prevista,data_cumprimento,tipo_tarefa,eh_defesa,status,prioridade,observacoes,origem,created_at,updated_at,processo_id,coordenacao_id,responsavel_id,criado_por,identificador_projuris,hora_fatal,hora_prevista,data_base,prazo_dias,prazo_unidade,link_local,orgao,partes_ativas,partes_passivas,recorrente,recorrencia_tipo,recorrencia_intervalo,recorrencia_fim,recorrencia_rrule,processo:processos!tarefas_processo_id_fkey(id,numero,assunto,cliente_id,coordenacao_id),responsavel:profiles!tarefas_responsavel_id_fkey(id,nome),documentos(count)" as const;
       const TAREFAS_SELECT_BASE =
-        "id,titulo,descricao,data_vencimento,data_fatal,data_prevista,data_cumprimento,tipo_tarefa,status,prioridade,observacoes,origem,created_at,updated_at,processo_id,coordenacao_id,responsavel_id,criado_por,identificador_projuris,hora_fatal,hora_prevista,data_base,prazo_dias,prazo_unidade,link_local,orgao,partes_ativas,partes_passivas,recorrente,recorrencia_tipo,recorrencia_intervalo,recorrencia_fim,recorrencia_rrule" as const;
+        "id,titulo,descricao,data_vencimento,data_fatal,data_prevista,data_cumprimento,tipo_tarefa,eh_defesa,status,prioridade,observacoes,origem,created_at,updated_at,processo_id,coordenacao_id,responsavel_id,criado_por,identificador_projuris,hora_fatal,hora_prevista,data_base,prazo_dias,prazo_unidade,link_local,orgao,partes_ativas,partes_passivas,recorrente,recorrencia_tipo,recorrencia_intervalo,recorrencia_fim,recorrencia_rrule" as const;
 
       const buildEventosQuery = (withJoins: boolean) => {
         if (withJoins) {
@@ -1070,6 +1071,7 @@ export async function fetchAgendaPage(
                   dias_restantes: diasRestantes,
                   is_atrasado: isAtrasado,
                   tipo_tarefa: tarefa.tipo_tarefa,
+                  eh_defesa: tarefa.eh_defesa === true,
                   data_vencimento: tarefa.data_vencimento,
                   data_fatal: tarefa.data_fatal,
                   data_base: (tarefa as any).data_base ?? null,

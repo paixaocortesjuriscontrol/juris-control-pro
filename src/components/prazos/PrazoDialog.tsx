@@ -1,3 +1,4 @@
+import { camposMarcacaoDefesa } from "@/lib/prazoDefesa";
 import { useLembretePersonalizado } from "@/hooks/useLembretePersonalizado";
 import { LembretePersonalizadoCard } from "@/components/shared/LembretePersonalizadoCard";
 import { AudienciasVinculadasPrazo } from "./AudienciasVinculadasPrazo";
@@ -285,6 +286,23 @@ export function PrazoDialog({
   const publicacaoEfetiva = publicacao || publicacaoVinculada || null;
 
   const [titulo, setTitulo] = useState("");
+  const [ehDefesa, setEhDefesa] = useState(false);
+  // Fichas antigas podem trazer apenas parte do registro. Nunca presumir Não
+  // nem sobrescrever a marcação antes de conferir seu valor salvo.
+  const precisaLerDefesa = !!prazo?.id && prazo.eh_defesa === undefined;
+  const defesaSalva = useQuery({
+    queryKey: ["prazo-defesa", user?.id, prazo?.id],
+    enabled: !!open && !!user && precisaLerDefesa,
+    staleTime: 0,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("tarefas").select("eh_defesa").eq("id", prazo!.id).single();
+      if (error) throw error;
+      return data.eh_defesa;
+    },
+  });
+  useEffect(() => {
+    if (precisaLerDefesa && defesaSalva.data !== undefined) setEhDefesa(defesaSalva.data);
+  }, [precisaLerDefesa, defesaSalva.data, prazo?.id]);
   const [prazoDias, setPrazoDias] = useState<number>(0);
   const [prazoUnidade, setPrazoUnidade] = useState<Unidade>("uteis");
   const [dataLimite, setDataLimite] = useState<Date | undefined>(undefined);
@@ -466,6 +484,7 @@ export function PrazoDialog({
   // e pelo pós-Save quando o wrapper deve permanecer aberto para cadastrar outro item.
   const resetFormForNew = () => {
     setTitulo("");
+    setEhDefesa(false);
     setPrazoDias(0);
     setPrazoUnidade("uteis");
     setDataBaseManual("");
@@ -493,6 +512,7 @@ export function PrazoDialog({
     if (!open) return;
     if (prazo) {
       setTitulo(prazo.titulo || "");
+      setEhDefesa((prazo.eh_defesa ?? defesaSalva.data) === true);
       setPrazoDias((prazo as any).prazo_dias ?? 0);
       setPrazoUnidade(((prazo as any).prazo_unidade as Unidade) || "uteis");
       setDataLimite(prazo.data_vencimento ? parseISO(prazo.data_vencimento) : undefined);
@@ -704,7 +724,12 @@ export function PrazoDialog({
       }
     }
 
+    if (precisaLerDefesa && (defesaSalva.isFetching || defesaSalva.isError || defesaSalva.data === undefined)) {
+      toast.error("Aguarde conferir a marcação de defesa antes de salvar.");
+      return;
+    }
     const payload = {
+      ...camposMarcacaoDefesa(ehDefesa, prazo?.id ? (prazo.eh_defesa ?? defesaSalva.data) : undefined),
       titulo: tituloFinal,
       data_vencimento: format(dataLimiteFinal, "yyyy-MM-dd"),
       prioridade: "media" as const,
@@ -832,6 +857,7 @@ export function PrazoDialog({
       queryClient.invalidateQueries({ queryKey: ["processos-paginados"], refetchType: "none" });
       queryClient.invalidateQueries({ queryKey: ["pastas"], refetchType: "none" });
       await invalidarItensAgenda(queryClient);
+      await queryClient.invalidateQueries({ queryKey: ["prazo-defesa"] });
 
 
       const outroPrazoAntecipado = outroPrazoClickedRef.current && !prazo;
@@ -868,6 +894,7 @@ export function PrazoDialog({
       if (passo === "continuar-aberto") {
         // Mantém processo, coordenação, pessoas e início; limpa o restante.
         setTitulo("");
+        setEhDefesa(false);
         setPrazoDias(0);
         // A data do próximo prazo volta a ser o dia de referência da tela
         // (dataPadrao, no Painel de Controle) ou a data base (hoje ou a data
@@ -1028,6 +1055,16 @@ export function PrazoDialog({
           </div>
         )}
 
+        <div className="flex items-center gap-3">
+          <Label htmlFor="prazo-eh-defesa">É uma defesa?</Label>
+          <Select value={ehDefesa ? "sim" : "nao"} onValueChange={v => setEhDefesa(v === "sim")}
+            disabled={travarDatas || (precisaLerDefesa && (defesaSalva.isFetching || defesaSalva.isError || defesaSalva.data === undefined))}>
+            <SelectTrigger id="prazo-eh-defesa" className="w-24"><SelectValue /></SelectTrigger>
+            <SelectContent><SelectItem value="nao">Não</SelectItem><SelectItem value="sim">Sim</SelectItem></SelectContent>
+          </Select>
+          {precisaLerDefesa && defesaSalva.isFetching && <span className="text-xs text-muted-foreground">Conferindo…</span>}
+          {precisaLerDefesa && defesaSalva.isError && <Button type="button" variant="outline" onClick={() => void defesaSalva.refetch()}>Tentar conferir defesa</Button>}
+        </div>
         <div className="space-y-1.5">
           <div className="flex items-center justify-between gap-2">
             <Label className="text-sm">

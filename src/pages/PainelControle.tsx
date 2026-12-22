@@ -1,3 +1,4 @@
+import { isPrazoDefesa, contarDefesas } from "@/lib/prazoDefesa";
 import { itemCasaNumeroBusca } from "@/lib/numerosBuscaItem";
 import { buscarItensSemProcessoPorNumero } from "@/lib/buscarItensPorNumeroNoTexto";
 import { normalizarCargo as normalizarCargoCanonico } from "@/lib/permissoesMenuCoordenacao";
@@ -69,7 +70,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Loader2 } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-type PainelTotais = Record<"tarefa"|"ata"|"evento"|"prazo"|"audiencia"|"parcelamento", number>;
+type PainelTotais = Record<"tarefa"|"ata"|"defesa"|"evento"|"prazo"|"audiencia"|"parcelamento", number>;
 import { SeletorTipoItem } from "@/components/shared/SeletorTipoItem";
 import { escopoEscritorio } from "@/lib/escopoEscritorio";
 import { podeRemanejarNoPainel } from "@/lib/permissoesPainel";
@@ -1094,6 +1095,7 @@ export default function PainelControle() {
         const isTarefa = !isAudiencia && !isPrazo && !isEvento && !isParcelamento && !isAta;
 
         const match =
+          (painelFiltros.classificacoes.includes("defesa") && isPrazoDefesa(item)) ||
           (painelFiltros.classificacoes.includes("ata") && isAta) ||
           (painelFiltros.classificacoes.includes("audiencia") && isAudiencia) ||
           (painelFiltros.classificacoes.includes("prazo") && isPrazo) ||
@@ -2376,7 +2378,7 @@ export default function PainelControle() {
   // Na visão Lista os cards seguem exatamente os itens da lista (o dia escolhido).
   const itensBaseCards: any[] = viewMode === "lista" ? itensListaVisiveis : itensPainelFiltrados;
   const contagensFiltradas = useMemo(() => {
-    const c = { tarefa: 0, ata: 0, evento: 0, prazo: 0, audiencia: 0, parcelamento: 0 };
+    const c = { tarefa: 0, ata: 0, defesa: contarDefesas(itensBaseCards), evento: 0, prazo: 0, audiencia: 0, parcelamento: 0 };
     itensBaseCards.forEach((it) => { c[classificarItem(it)]++; });
     return c;
   }, [itensBaseCards]);
@@ -3165,12 +3167,12 @@ export default function PainelControle() {
           )}
           {!mostrarTotalizadores ? null : isLoading ? (
             <div className="flex gap-2">
-              {[...Array(7)].map((_, i) => (
+              {[...Array(8)].map((_, i) => (
                 <Skeleton key={i} className="h-9 md:h-10 flex-1 rounded-lg" />
               ))}
             </div>
           ) : (
-            <div className="grid grid-cols-4 md:grid-cols-7 gap-1.5 md:gap-2">
+            <div className="grid grid-cols-4 md:grid-cols-8 gap-1.5 md:gap-2">
               {/* Data Atual */}
               <button
                 type="button"
@@ -3237,6 +3239,21 @@ export default function PainelControle() {
                       <p className="text-[11px] md:text-xs font-medium leading-none text-violet-600 dark:text-violet-400 truncate">Atas</p>
                     </div>
                     <FileText className="w-4 h-4 md:w-5 md:h-5 text-violet-500/50 flex-shrink-0" />
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card
+                onClick={() => setPainelFiltros(f => ({ ...f, classificacoes: f.classificacoes.includes("defesa") ? [] : ["defesa"] }))}
+                className={cn("cursor-pointer transition-shadow hover:shadow-md bg-muted/40", painelFiltros.classificacoes.includes("defesa") && "ring-2 ring-primary")}
+              >
+                <CardContent className="px-2 py-1 md:px-3 md:py-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-baseline gap-1.5 min-w-0">
+                      <p className="text-lg md:text-xl font-bold leading-none">{totalCard(contagensFiltradas.defesa, "defesa")}</p>
+                      <p className="text-[11px] md:text-xs font-medium leading-none truncate">Defesas</p>
+                    </div>
+                    <FileText className="w-4 h-4 md:w-5 md:h-5 text-muted-foreground flex-shrink-0" />
                   </div>
                 </CardContent>
               </Card>
@@ -3406,6 +3423,7 @@ export default function PainelControle() {
                   { key: "audiencia",     label: "Audiências" },
                   { key: "tarefa",        label: "Tarefas" },
                   { key: "ata",           label: "Atas" },
+                  { key: "defesa",        label: "Defesas" },
                   { key: "evento",        label: "Eventos" },
                   { key: "parcelamento",  label: "Parcelamentos" },
                 ] as const).map((f) => {

@@ -1,9 +1,13 @@
 """User-facing additions to the official manuals, verified against release features."""
 
-VERSION = "10.5.79"
+VERSION = "10.5.85"
 RELEASE_DATE = "22 de dezembro de 2026"
 
 CHAPTERS = [
+    ("Novidades da versão 10.5.85", "Marcação simples de prazo como defesa e aba Defesas no Painel.", [
+        ("Marcar o prazo", ["No cadastro ou edição do prazo, escolha É uma defesa?: Sim e salve. A opção começa em Não e não depende do título nem do modelo.", "A mesma opção aparece no prazo aberto pela audiência ou no painel lateral direito. Prazos antigos não são marcados automaticamente.", "O registro continua sendo prazo: datas, responsáveis, envolvidos, modelo, cor, situação, lembrete e vínculos ficam como estão."]),
+        ("Consultar Defesas", ["No Painel de Controle, clique em Defesas ao lado de Atas. A lista mostra somente os prazos marcados, com seus processos correspondentes, respeitando período, coordenação, pessoas e situação.", "Defesas é um recorte de Prazos: os registros continuam em Prazos e na visão geral, sem duplicação. O contador segue os mesmos filtros dos demais cartões.", "Para retirar um prazo de Defesas, escolha Não e salve; isso não exclui o registro. Os vínculos com audiências e as datas não são alterados."]),
+    ]),
     ("Novidades da versão 10.5.79", "Audiências podem ter workflows vinculados, novos ou já em andamento.", [
         ("Workflows vinculados à audiência", ["No cadastro ou na ficha da audiência, logo abaixo de Prazos vinculados, use Workflows vinculados. O vínculo é opcional e uma audiência pode ter vários workflows.", "Iniciar novo workflow abre o formulário de início no painel lateral direito, já com o processo e a coordenação da audiência. Confira as etapas antes de confirmar.", "Em audiência ainda não salva, o workflow só começa quando a audiência for salva; se o cadastro for cancelado, nada é criado. Em audiência já cadastrada, ele começa ao confirmar e já fica vinculado.", "Vincular workflow existente mostra os workflows em andamento do mesmo processo; marque a opção para procurar em outros processos da coordenação, pelo nome do workflow ou número do processo. Confirme a seleção e salve a audiência."]),
         ("Consultar e remover", ["Cada workflow vinculado mostra situação, data de início e as etapas. A aba Workflow da ficha reúne o fluxo ao qual a atividade pertence e os workflows vinculados à audiência.", "Na tela de Workflows, ao abrir as etapas de uma execução, aparecem as audiências vinculadas, com atalho para a ficha.", "Remover vínculo não cancela o workflow nem apaga atividades. O vínculo não muda datas, inclusive quando a audiência é remarcada, e não retoma workflows parados.", "Inclusões e remoções ficam no histórico da audiência. Só é possível vincular workflows de coordenações a que a pessoa tem acesso."]),

@@ -1,8 +1,9 @@
 // Versão do sistema - atualizar a cada release
-export const APP_VERSION = "10.5.84";
+export const APP_VERSION = "10.5.85";
 
 // Changelog resumido (opcional, para referência interna)
 export const VERSION_HISTORY = [
+  { version: "10.5.85", date: "2026-12-22", notes: "Prazos: opção É uma defesa? Sim/Não no cadastro e na edição. Painel: aba Defesas ao lado de Atas, com os prazos marcados e seus respectivos processos, respeitando os filtros. Sem mudar o tipo, datas, pessoas, lembretes ou vínculos com audiências." },
   { version: "10.5.84", date: "2026-12-22", notes: "Painel, aba Equipe: os nomes dos cartões passam a vir de uma leitura curta do cadastro de pessoas, sem depender da leitura longa de responsáveis e envolvidos; em períodos com milhares de atividades os cartões não ficam mais como Sem nome." },
   { version: "10.5.83", date: "2026-12-22", notes: "Painel de Controle: retirada a lista de seleção de títulos que aparecia ao ligar o atalho Atas." },
   { version: "10.5.82", date: "2026-12-22", notes: "Modelos de tarefas: novo tipo Ata, com aba própria e os mesmos preenchimentos padrão da tarefa. Ao criar ou editar uma ata, o seletor de modelos mostra os modelos de ata." },

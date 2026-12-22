@@ -77,6 +77,7 @@ const CLASSIFICACOES = [
   { value: "tarefa", label: "Tarefas" },
   { value: "evento", label: "Eventos" },
   { value: "prazo", label: "Prazos" },
+  { value: "defesa", label: "Defesas" },
   { value: "audiencia", label: "Audiências" },
   { value: "parcelamento", label: "Parcelamento recorrente" },
 ];

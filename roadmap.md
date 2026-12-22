@@ -1,5 +1,11 @@
 # Roadmap
 
+## Marcar prazo como Defesa (22/12/2026)
+- [x] Marcação Sim/Não persistente no prazo, sem mudar tipo, datas ou vínculos
+- [x] Aba e contador Defesas ao lado de Atas, respeitando filtros e sem duplicação
+- [x] 17 testes e sete verificações no navegador com dados simulados; revisão independente sem achados graves; versão 10.5.85 e manuais
+- [ ] Conferir criação e edição com conta real após publicar; Supabase externo não permite sessão autenticada daqui
+
 ## Workflows vinculados à audiência (22/12/2026)
 - [x] Vínculo com validação por coordenação, permissões e histórico; iniciar novo ou vincular existente em painel lateral direito
 - [x] Etapas na ficha, na aba Workflow e audiência vinculada na tela de Workflows; versão 10.5.79 e manuais

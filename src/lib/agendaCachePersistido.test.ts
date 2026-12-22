@@ -5,10 +5,10 @@ import { serializarAgenda, desserializarAgenda, VALIDADE_CACHE_AGENDA_MS } from 
 describe("cache da agenda do Painel", () => {
   it("preserva itens e o indicador de próxima página", () => {
     const p1 = Object.assign([{ id: "a" }], { __temMais: true });
-    const p2 = Object.assign([{ id: "b" }], { __temMais: false });
+    const p2 = Object.assign([{ id: "b", eh_defesa: true }], { __temMais: false });
     const r = desserializarAgenda(JSON.parse(JSON.stringify(serializarAgenda([p1, p2], [0, 1], 1000))), 2000)!;
     assert.deepEqual(r.pages.map((p) => p.__temMais), [true, false]);
-    assert.deepEqual(r.pages[1][0], { id: "b" });
+    assert.deepEqual(r.pages[1][0], { id: "b", eh_defesa: true });
   });
   it("descarta após 24 horas", () => {
     const reg = serializarAgenda([], [], 0);
