@@ -1171,6 +1171,46 @@ export type Database = {
           },
         ]
       }
+      audiencias_workflows: {
+        Row: {
+          audiencia_id: string
+          created_at: string
+          criado_por: string | null
+          execucao_id: string
+          id: string
+        }
+        ComputedFields: never
+        Insert: {
+          audiencia_id: string
+          created_at?: string
+          criado_por?: string | null
+          execucao_id: string
+          id?: string
+        }
+        Update: {
+          audiencia_id?: string
+          created_at?: string
+          criado_por?: string | null
+          execucao_id?: string
+          id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "audiencias_workflows_audiencia_id_fkey"
+            columns: ["audiencia_id"]
+            isOneToOne: false
+            referencedRelation: "audiencias_detectadas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "audiencias_workflows_execucao_id_fkey"
+            columns: ["execucao_id"]
+            isOneToOne: false
+            referencedRelation: "workflow_execucoes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       auditoria_distribuicao_tst: {
         Row: {
           acao: string
@@ -16268,6 +16308,10 @@ export type Database = {
       show_trgm: { Args: { "": string }; Returns: string[] }
       sincronizar_audiencia_prazos: {
         Args: { p_audiencia_id: string; p_prazo_ids: string[] }
+        Returns: undefined
+      }
+      sincronizar_audiencia_workflows: {
+        Args: { p_audiencia_id: string; p_execucao_ids: string[] }
         Returns: undefined
       }
       sou_participante_audiencia: {

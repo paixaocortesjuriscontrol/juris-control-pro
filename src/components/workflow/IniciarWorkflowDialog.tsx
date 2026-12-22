@@ -45,6 +45,7 @@ import { supabase } from "@/integrations/supabase/client";
 import {
   WORKFLOW_ITEM_LABELS,
   type SobrescritaEtapa,
+  type IniciarWorkflowInput,
   type WorkflowItemType,
 } from "@/lib/workflowExecutor";
 
@@ -79,6 +80,13 @@ interface IniciarWorkflowDialogProps {
   onDone?: () => void;
   publicacaoOrigem?: PublicacaoUnificada | null;
   onStarted?: (item: { id: string; titulo: string; tipo: ItemCriado["tipo"] }) => void | Promise<void>;
+  /** Coordenação sugerida quando não há processo pré-selecionado. */
+  coordenacaoInicial?: string;
+  /** Em vez de iniciar agora, devolve os dados conferidos para quem chamou iniciar depois. */
+  onPreparar?: (entrada: IniciarWorkflowInput, resumo: { nome: string; etapas: number }) => void;
+  /** Recebe a execução criada, depois que o workflow foi iniciado. */
+  onExecucaoIniciada?: (execucaoId: string) => void | Promise<void>;
+  rotuloConfirmar?: string;
 }
 
 export function IniciarWorkflowDialog({
@@ -91,17 +99,21 @@ export function IniciarWorkflowDialog({
   onDone,
   publicacaoOrigem,
   onStarted,
+  coordenacaoInicial,
+  onPreparar,
+  onExecucaoIniciada,
+  rotuloConfirmar,
 }: IniciarWorkflowDialogProps) {
   const dataBaseInicial =
     String(publicacaoOrigem?.data_publicacao || publicacaoOrigem?.data_disponibilizacao || "").slice(0, 10) ||
     new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
   const [open, setOpen] = useState(!!inline);
   const { coordenacoes, unicaCoordenacaoId, precisaSelecionar, isAdmin: isAdminCoord } = useCoordenacoesDoUsuario();
-  const [coordenacaoId, setCoordenacaoId] = useState(preSelectedProcesso?.coordenacao_id || unicaCoordenacaoId || "");
+  const [coordenacaoId, setCoordenacaoId] = useState(preSelectedProcesso?.coordenacao_id || coordenacaoInicial || unicaCoordenacaoId || "");
 
   // Coordenação única chega de forma assíncrona: vincula automaticamente quando carregar
   useEffect(() => {
-    if (!preSelectedProcesso?.coordenacao_id && unicaCoordenacaoId) {
+    if (!preSelectedProcesso?.coordenacao_id && !coordenacaoInicial && unicaCoordenacaoId) {
       setCoordenacaoId((atual) => atual || unicaCoordenacaoId);
     }
   }, [unicaCoordenacaoId, preSelectedProcesso?.coordenacao_id]);
@@ -250,7 +262,7 @@ export function IniciarWorkflowDialog({
     if (!selectedProcesso?.id) {
       toast.warning("O workflow será iniciado sem processo vinculado.");
     }
-    const resultado = await iniciar.mutateAsync({
+    const entrada: IniciarWorkflowInput = {
       workflow_id: selectedWorkflowId,
 
       processo_id: selectedProcesso?.id,
@@ -265,7 +277,22 @@ export function IniciarWorkflowDialog({
       data_inicio: dataInicio || undefined,
       publicacao_origem_tipo: publicacaoOrigem?.tipo_origem,
       publicacao_origem_id: publicacaoOrigem?.id,
-    });
+    };
+    if (onPreparar) {
+      onPreparar(entrada, {
+        nome: (selectedWorkflow as any)?.nome || initialWorkflowName || "Workflow",
+        etapas: etapasWf.length,
+      });
+      reset();
+      onDone?.();
+      return;
+    }
+    const resultado = await iniciar.mutateAsync(entrada);
+    try {
+      await onExecucaoIniciada?.(resultado.execucaoId);
+    } catch (e) {
+      console.error("Falha ao registrar a execução iniciada", e);
+    }
     // Todas as etapas iniciais recebem a publicação de origem (não só a primeira)
     const itensIniciais = ((resultado as any).itens?.length ? (resultado as any).itens : resultado.item ? [resultado.item] : []) as { id: string; tipo: string; titulo: string }[];
     for (const it of itensIniciais) {
@@ -284,7 +311,7 @@ export function IniciarWorkflowDialog({
   };
 
   const reset = () => {
-    setCoordenacaoId(preSelectedProcesso?.coordenacao_id || unicaCoordenacaoId || "");
+    setCoordenacaoId(preSelectedProcesso?.coordenacao_id || coordenacaoInicial || unicaCoordenacaoId || "");
     setSelectedWorkflowId(initialWorkflowId || "");
     setSearch("");
     setSelectedProcesso(preSelectedProcesso || null);
@@ -632,7 +659,7 @@ export function IniciarWorkflowDialog({
           disabled={iniciar.isPending || !selectedWorkflowId || (!!publicacaoOrigem && !selectedProcesso?.id)}
           className={inline ? "" : "w-full"}
         >
-          {iniciar.isPending ? "Iniciando..." : "Iniciar execução"}
+          {iniciar.isPending ? "Iniciando..." : rotuloConfirmar || "Iniciar execução"}
         </Button>
         {inline && onDone && (
           <Button variant="outline" onClick={onDone}>

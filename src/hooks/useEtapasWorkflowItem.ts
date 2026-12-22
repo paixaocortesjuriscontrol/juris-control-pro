@@ -89,3 +89,14 @@ export function useEtapasWorkflowItem(itemId: string) {
   });
   return { data: etapas.data, isLoading: vinculo.isLoading || (!!vinculo.data && etapas.isLoading), error: vinculo.error || etapas.error };
 }
+
+/** Etapas de uma execução conhecida (somente leitura, não avança o fluxo). */
+export function useEtapasWorkflowExecucao(execucaoId?: string | null) {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ["workflow-execucao-etapas", "resumo-item", user?.id, execucaoId],
+    enabled: !!execucaoId,
+    staleTime: 30_000,
+    queryFn: () => buscarResumo(execucaoId!),
+  });
+}

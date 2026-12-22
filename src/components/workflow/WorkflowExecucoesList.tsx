@@ -31,6 +31,7 @@ import { useCoordenacaoPadrao } from "@/hooks/useCoordenacaoPadrao";
 import { resolverFiltroCoordenacaoWorkflow } from "@/lib/filtroCoordenacaoWorkflow";
 import { exportarWorkflowsExcel } from "@/lib/exportWorkflowsExcel";
 import { toast } from "sonner";
+import { AudienciasDaExecucao } from "./AudienciasDaExecucao";
 import { FileSpreadsheet, Eye, CheckCircle, ChevronRight, XCircle, Users, CalendarClock, Flag } from "lucide-react";
 import { format, parseISO } from "date-fns";
 
@@ -265,6 +266,7 @@ export function WorkflowExecucoesList({ onView }: WorkflowExecucoesListProps) {
               {selected === exec.id && (
                 <CardContent className="pt-0">
                   <div className="border-t pt-3 mt-1 space-y-2">
+                    <AudienciasDaExecucao execucaoId={exec.id} />
                     <h4 className="text-sm font-medium">Etapas</h4>
                     {etapas.length === 0 ? (
                       <p className="text-sm text-muted-foreground">Sem etapas</p>

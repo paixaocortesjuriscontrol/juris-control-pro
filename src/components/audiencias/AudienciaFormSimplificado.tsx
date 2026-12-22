@@ -1,6 +1,7 @@
 import { useLembretePersonalizado } from "@/hooks/useLembretePersonalizado";
 import { LembretePersonalizadoCard } from "@/components/shared/LembretePersonalizadoCard";
 import { PrazosVinculadosAudiencia, type PrazosAudienciaHandle } from "./PrazosVinculadosAudiencia";
+import { WorkflowsVinculadosAudiencia, type WorkflowsAudienciaHandle } from "./WorkflowsVinculadosAudiencia";
 import { preservarDataAudiencia } from "@/lib/preservarDataAudiencia";
 import { sincronizarParticipantesTarefa } from "@/lib/sincronizarParticipantesTarefa";
 import { somenteCamposAlterados } from "@/lib/somenteCamposAlterados";
@@ -144,6 +145,7 @@ export function AudienciaFormSimplificado({
   const etiquetasNovasRef = useRef<string[]>([]);
   const anexosRef = useRef<ItemAnexosHandle>(null);
   const prazosRef = useRef<PrazosAudienciaHandle>(null);
+  const workflowsRef = useRef<WorkflowsAudienciaHandle>(null);
   const audienciaSalvaRef = useRef<{ id: string; titulo: string } | null>(null);
   const tertiaryClickedRef = useRef(false);
   const {
@@ -355,9 +357,11 @@ export function AudienciaFormSimplificado({
     if (audienciaSalvaRef.current) {
       const salva = audienciaSalvaRef.current;
       await prazosRef.current?.salvar(salva.id);
+      await workflowsRef.current?.salvar(salva.id);
       await invalidarItensAgenda(queryClient);
       audienciaSalvaRef.current = null;
       prazosRef.current?.limpar();
+      workflowsRef.current?.limpar();
       onAfterCreate?.(salva);
       setForm({ ...empty });
       setResponsaveisIds([]);
@@ -581,6 +585,7 @@ export function AudienciaFormSimplificado({
         setComentarioSituacao("");
       }
       await prazosRef.current?.salvar(audienciaParaEditar.id);
+      await workflowsRef.current?.salvar(audienciaParaEditar.id);
       await invalidarItensAgenda(queryClient, invalidateKey ? [invalidateKey] : []);
       toast.success("Audiência atualizada com sucesso!");
 
@@ -609,8 +614,10 @@ export function AudienciaFormSimplificado({
         }
       }
       if (criada?.id) await prazosRef.current?.salvar(criada.id);
+      if (criada?.id) await workflowsRef.current?.salvar(criada.id);
       audienciaSalvaRef.current = null;
       prazosRef.current?.limpar();
+      workflowsRef.current?.limpar();
       if (criada?.id && onAfterCreate) {
         try { onAfterCreate({ id: criada.id, titulo: payload.titulo || "Audiência" }); }
         catch (err) { console.warn("onAfterCreate falhou:", err); }
@@ -1059,6 +1066,8 @@ export function AudienciaFormSimplificado({
       )}
 
       <PrazosVinculadosAudiencia ref={prazosRef} audienciaId={audienciaParaEditar?.id} processoId={processoId} coordenacaoId={coordenacaoId} />
+
+      <WorkflowsVinculadosAudiencia ref={workflowsRef} audienciaId={audienciaParaEditar?.id} processoId={processoId} processoNumero={processoNumero} coordenacaoId={coordenacaoId} />
 
       <VincularAudienciaAnterior
         processoId={processoId}

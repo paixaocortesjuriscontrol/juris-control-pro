@@ -104,11 +104,18 @@ export function useContagensFichaResponsabilidade({
         .limit(1)
         .maybeSingle();
       if (error) throw error;
-      if (!vinculo?.execucao_id) return 0;
+      // Soma as etapas do fluxo da atividade e dos workflows vinculados à audiência.
+      const { data: vinculados, error: erroVinculados } = await sb
+        .from("audiencias_workflows")
+        .select("execucao_id")
+        .eq("audiencia_id", itemId);
+      if (erroVinculados) throw erroVinculados;
+      const execucoes = [...new Set([vinculo?.execucao_id, ...(vinculados ?? []).map((v: any) => v.execucao_id)].filter(Boolean))];
+      if (!execucoes.length) return 0;
       const { count, error: erroContagem } = await sb
         .from("workflow_execucao_etapas")
         .select("id", { count: "exact", head: true })
-        .eq("execucao_id", vinculo.execucao_id);
+        .in("execucao_id", execucoes);
       if (erroContagem) throw erroContagem;
       return count ?? 0;
     },

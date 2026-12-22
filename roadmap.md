@@ -1,5 +1,10 @@
 # Roadmap
 
+## Workflows vinculados à audiência (22/12/2026)
+- [x] Vínculo com validação por coordenação, permissões e histórico; iniciar novo ou vincular existente em painel lateral direito
+- [x] Etapas na ficha, na aba Workflow e audiência vinculada na tela de Workflows; versão 10.5.79 e manuais
+- [ ] Conferir início e vínculo com conta real após publicar; sessão autenticada do Supabase externo indisponível daqui
+
 ## Prazos na ficha lateral da audiência
 - [x] Seção logo após o título, com seleção, criação e abertura dos prazos à direita; aviso de salvamento na audiência
 - [x] Dois prazos antes da data, seleção/cancelamento e criação à direita conferidos com dados simulados; oito testes existentes passaram

@@ -6,6 +6,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { formatarDataDetalhe } from "@/lib/detalheItemResponsabilidade";
 import { cn } from "@/lib/utils";
 import { comporEtapasWorkflow, situacaoEtapaWorkflow } from "@/lib/etapasWorkflowItem";
+import { situacaoExecucao } from "@/lib/audienciaWorkflows";
+import { EtapasWorkflowVinculado } from "@/components/audiencias/WorkflowsVinculadosAudiencia";
 
 const STATUS_ETAPA: Record<string, string> = {
   pendente: "Aguardando",
@@ -24,7 +26,50 @@ interface Props {
   active: boolean;
 }
 
+/** Workflows que a pessoa vinculou à audiência (diferente do fluxo ao qual a atividade pertence). */
+function WorkflowsVinculadosDaAudiencia({ vinculados }: { vinculados: any[] }) {
+  if (!vinculados.length) return null;
+  return (
+    <section className="space-y-3 p-4" aria-label="Workflows vinculados à audiência">
+      <div className="flex items-center justify-between">
+        <h3 className="text-sm font-semibold">Workflows vinculados à audiência</h3>
+        <Badge variant="secondary">{vinculados.length}</Badge>
+      </div>
+      {vinculados.map((e: any) => (
+        <div key={e.id} className="space-y-2 rounded-lg border bg-card p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
+              <GitBranch className="h-4 w-4 text-primary" />
+              <span className="min-w-0 break-words font-medium">{e.workflows?.nome ?? "Workflow"}</span>
+              <Badge variant="outline">{situacaoExecucao(e.status)}</Badge>
+              <span className="text-xs text-muted-foreground">Início: {formatarDataDetalhe(e.data_inicio)}</span>
+            </div>
+            <Button variant="outline" size="sm" onClick={() => window.open(`/workflow?id=${e.workflow_id}`, "_blank", "noopener,noreferrer")}>
+              <ExternalLink className="mr-2 h-4 w-4" /> Abrir workflow
+            </Button>
+          </div>
+          <EtapasWorkflowVinculado execucaoId={e.id} />
+        </div>
+      ))}
+    </section>
+  );
+}
+
 export function WorkflowItemResponsabilidade({ itemId, active }: Props) {
+  const vinculadosQuery = useQuery({
+    queryKey: ["audiencias-workflows", "ficha", itemId],
+    enabled: active && !!itemId,
+    staleTime: 30_000,
+    queryFn: async () => {
+      const { data, error } = await (supabase as any)
+        .from("audiencias_workflows")
+        .select("execucao:workflow_execucoes(id, status, data_inicio, workflow_id, workflows(nome))")
+        .eq("audiencia_id", itemId);
+      if (error) throw error;
+      return (data ?? []).map((x: any) => x.execucao).filter(Boolean);
+    },
+  });
+  const vinculados: any[] = vinculadosQuery.data ?? [];
   const { data, isLoading, error } = useQuery({
     queryKey: ["workflow-execucao-etapas", "workflow-item-completo", itemId],
     enabled: active && !!itemId,
@@ -104,6 +149,10 @@ export function WorkflowItemResponsabilidade({ itemId, active }: Props) {
   if (error) {
     return <div className="m-4 rounded-md border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">Não foi possível carregar o workflow: {(error as Error).message}</div>;
   }
+  if (!data && vinculadosQuery.isLoading) {
+    return <div className="flex items-center justify-center gap-2 p-12 text-sm text-muted-foreground"><Loader2 className="h-5 w-5 animate-spin" /> Carregando workflow...</div>;
+  }
+  if (!data && vinculados.length) return <WorkflowsVinculadosDaAudiencia vinculados={vinculados} />;
   if (!data) {
     return (
       <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
@@ -116,6 +165,7 @@ export function WorkflowItemResponsabilidade({ itemId, active }: Props) {
 
   const { execucao, etapas, iniciadoPor } = data;
   return (
+    <>
     <div className="space-y-4 p-4">
       <section className="rounded-lg border bg-card p-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -186,5 +236,7 @@ export function WorkflowItemResponsabilidade({ itemId, active }: Props) {
         </ol>
       </section>
     </div>
+    <WorkflowsVinculadosDaAudiencia vinculados={vinculados} />
+    </>
   );
 }

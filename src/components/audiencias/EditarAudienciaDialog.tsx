@@ -1,6 +1,7 @@
 import { useLembretePersonalizado } from "@/hooks/useLembretePersonalizado";
 import { LembretePersonalizadoCard } from "@/components/shared/LembretePersonalizadoCard";
 import { PrazosVinculadosAudiencia, type PrazosAudienciaHandle } from "./PrazosVinculadosAudiencia";
+import { WorkflowsVinculadosAudiencia, type WorkflowsAudienciaHandle } from "./WorkflowsVinculadosAudiencia";
 import { preservarDataAudiencia } from "@/lib/preservarDataAudiencia";
 import { somenteCamposAlterados } from "@/lib/somenteCamposAlterados";
 import { situacoesDisponiveis } from "@/constants/situacoesItem";
@@ -49,6 +50,7 @@ interface Props {
 export function EditarAudienciaDialog({ audiencia, open, onOpenChange, inline = false, embedded = false, invalidateKey }: Props) {
   const queryClient = useQueryClient();
   const prazosRef = useRef<PrazosAudienciaHandle>(null);
+  const workflowsRef = useRef<WorkflowsAudienciaHandle>(null);
   const [isLoading, setIsLoading] = useState(false);
   const { podeCancelar } = usePodeCancelarItens();
   const { podeUsarSituacao, situacaoAtiva, comentarioObrigatorio } = usePermissoesSituacao(((audiencia as any)?.coordenacao_id as string) || null, "AUDIÊNCIA");
@@ -332,6 +334,7 @@ export function EditarAudienciaDialog({ audiencia, open, onOpenChange, inline = 
       }
 
       await prazosRef.current?.salvar(audiencia.id);
+      await workflowsRef.current?.salvar(audiencia.id);
       await invalidarItensAgenda(queryClient, [
         invalidateKey as unknown[],
         ['audiencia-advogados', audiencia.id],
@@ -419,6 +422,8 @@ export function EditarAudienciaDialog({ audiencia, open, onOpenChange, inline = 
           </div>
 
           <PrazosVinculadosAudiencia ref={prazosRef} key={audiencia?.id} audienciaId={audiencia?.id} processoId={audiencia?.processo_id} coordenacaoId={coordenacaoDaAudiencia} />
+
+          <WorkflowsVinculadosAudiencia ref={workflowsRef} key={`wf-${audiencia?.id}`} audienciaId={audiencia?.id} processoId={audiencia?.processo_id} processoNumero={audiencia?.processo_numero} coordenacaoId={coordenacaoDaAudiencia} />
 
           {/* Dados Principais */}
           <div className="grid gap-4 md:grid-cols-3">
