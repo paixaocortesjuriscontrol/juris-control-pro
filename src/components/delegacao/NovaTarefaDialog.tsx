@@ -1361,7 +1361,7 @@ export function NovaTarefaDialog({
                           processoId={form.watch("tipo_vinculo") === "processo" ? normalizeUuid(form.watch("processo_id")) : null}
                         />
                         <ModeloTituloPicker
-                        tipo="tarefa"
+                        tipo={ehAta ? "ata" : "tarefa"}
                         coordenacaoId={coordenacaoId}
                         onSelect={(m) => {
                           const anterior = modeloPadroesRef.current || {};

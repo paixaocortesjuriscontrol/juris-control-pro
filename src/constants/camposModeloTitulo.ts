@@ -32,7 +32,7 @@ const RECORRENCIA = [
 ];
 
 /** Campos que podem receber preenchimento padrão em cada tipo de modelo. */
-export const CAMPOS_MODELO: Record<TipoModelo, CampoModelo[]> = {
+export const CAMPOS_MODELO = {
   prazo: [
     { key: "prazo_dias", label: "Prazo (dias)", kind: "number" },
     { key: "prazo_unidade", label: "Unidade do prazo", kind: "select", options: UNIDADE },
@@ -116,4 +116,6 @@ export const CAMPOS_MODELO: Record<TipoModelo, CampoModelo[]> = {
     { key: "hora_alerta", label: "Hora base do alerta", kind: "time" },
     { key: "descricao", label: "Descrição", kind: "textarea" },
   ],
-};
+} as Record<TipoModelo, CampoModelo[]>;
+// Ata é uma tarefa com tipo próprio: aceita os mesmos preenchimentos padrão.
+CAMPOS_MODELO.ata = CAMPOS_MODELO.tarefa;

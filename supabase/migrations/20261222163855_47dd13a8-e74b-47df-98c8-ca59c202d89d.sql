@@ -1,0 +1,2 @@
+ALTER TABLE public.modelos_titulo_coordenacao DROP CONSTRAINT modelos_titulo_coordenacao_tipo_check;
+ALTER TABLE public.modelos_titulo_coordenacao ADD CONSTRAINT modelos_titulo_coordenacao_tipo_check CHECK (tipo = ANY (ARRAY['tarefa'::text, 'prazo'::text, 'audiencia'::text, 'evento'::text, 'parcela'::text, 'ata'::text]));

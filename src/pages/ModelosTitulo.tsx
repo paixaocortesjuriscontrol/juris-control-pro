@@ -22,7 +22,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { PeoplePicker } from "@/components/shared/PeoplePicker";
 
 const TIPOS: { value: TipoModelo; label: string }[] = [
-  { value: "tarefa", label: "Tarefa" }, { value: "prazo", label: "Prazo" },
+  { value: "tarefa", label: "Tarefa" }, { value: "ata", label: "Ata" }, { value: "prazo", label: "Prazo" },
   { value: "audiencia", label: "Audiência" }, { value: "evento", label: "Evento" }, { value: "parcela", label: "Parcela" },
 ];
 
