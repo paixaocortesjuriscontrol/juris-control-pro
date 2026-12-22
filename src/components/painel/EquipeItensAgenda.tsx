@@ -129,12 +129,33 @@ function getPessoaLookupKey(item: ItemAgendaUnificado) {
   return null;
 }
 
-function addPessoa(map: Map<string, string>, pessoa?: PessoaItem | null) {
-  if (!pessoa?.id) return;
-  map.set(pessoa.id, pessoa.nome || "Sem nome");
+const LOTE_IDS = 100;
+const LOTES_SIMULTANEOS = 4;
+
+/** Lê por lista de IDs em lotes: uma lista longa estoura o limite do endereço e a leitura inteira falha. */
+async function buscarEmLotes(tabela: string, colunas: string, coluna: string, ids: string[]) {
+  const data: any[] = [];
+  const lotes: string[][] = [];
+  for (let i = 0; i < ids.length; i += LOTE_IDS) lotes.push(ids.slice(i, i + LOTE_IDS));
+  for (let i = 0; i < lotes.length; i += LOTES_SIMULTANEOS) {
+    const respostas = await Promise.all(
+      lotes.slice(i, i + LOTES_SIMULTANEOS).map((lote) => (supabase as any).from(tabela).select(colunas).in(coluna, lote).limit(10000))
+    );
+    for (const r of respostas) {
+      if (r.error) return { data: [] as any[], error: r.error };
+      data.push(...(r.data || []));
+    }
+  }
+  return { data, error: null as any };
 }
 
-function getPessoasPorPapel(item: ItemAgendaUnificado, extra?: PessoasPorPapel): PessoasPorPapel {
+function addPessoa(map: Map<string, string>, pessoa?: PessoaItem | null) {
+  if (!pessoa?.id) return;
+  const nome = pessoa.nome && pessoa.nome !== "Sem nome" ? pessoa.nome : "";
+  if (nome || !map.get(pessoa.id)) map.set(pessoa.id, nome);
+}
+
+function getPessoasPorPapel(item: ItemAgendaUnificado, extra?: PessoasPorPapel, nomes?: Map<string, string>): PessoasPorPapel {
   const responsaveis = new Map<string, string>();
   const envolvidos = new Map<string, string>();
 
@@ -143,14 +164,15 @@ function getPessoasPorPapel(item: ItemAgendaUnificado, extra?: PessoasPorPapel):
   (item.participantes || []).forEach((p) => addPessoa(envolvidos, { id: p.usuario_id, nome: p.usuario?.nome || "Sem nome" }));
   (extra?.envolvidos || []).forEach((p) => addPessoa(envolvidos, p));
 
+  const nomeDe = (id: string, nome: string) => nome || nomes?.get(id) || "Sem nome";
   return {
-    responsaveis: Array.from(responsaveis, ([id, nome]) => ({ id, nome })),
-    envolvidos: Array.from(envolvidos, ([id, nome]) => ({ id, nome })).filter((p) => !responsaveis.has(p.id)),
+    responsaveis: Array.from(responsaveis, ([id, nome]) => ({ id, nome: nomeDe(id, nome) })),
+    envolvidos: Array.from(envolvidos, ([id, nome]) => ({ id, nome: nomeDe(id, nome) })).filter((p) => !responsaveis.has(p.id)),
   };
 }
 
-function getPessoas(item: ItemAgendaUnificado, extra?: PessoasPorPapel): PessoaItem[] {
-  const pessoas = getPessoasPorPapel(item, extra);
+function getPessoas(item: ItemAgendaUnificado, extra?: PessoasPorPapel, nomes?: Map<string, string>): PessoaItem[] {
+  const pessoas = getPessoasPorPapel(item, extra, nomes);
   return [...pessoas.responsaveis, ...pessoas.envolvidos];
 }
 
@@ -237,16 +259,27 @@ export function EquipeItensAgenda({
       if (tipo === "audiencia") audiencias.add(id);
     });
 
+    const semNome = new Set<string>();
+    itens.forEach((item) => {
+      if (item.responsavel?.id && !item.responsavel.nome) semNome.add(item.responsavel.id);
+      (item.participantes || []).forEach((p) => {
+        if (p.usuario_id && !p.usuario?.nome) semNome.add(p.usuario_id);
+      });
+    });
+
     return {
-      tarefas: Array.from(tarefas),
-      eventos: Array.from(eventos),
-      audiencias: Array.from(audiencias),
+      tarefas: Array.from(tarefas).sort(),
+      eventos: Array.from(eventos).sort(),
+      audiencias: Array.from(audiencias).sort(),
+      pessoasSemNome: Array.from(semNome).sort(),
     };
   }, [itens]);
 
   const { data: pessoasExtras = {} as Record<string, PessoasPorPapel> } = useQuery<Record<string, PessoasPorPapel>>({
     queryKey: ["equipe-pessoas-extras", pessoaLookupIds],
-    enabled: pessoaLookupIds.tarefas.length + pessoaLookupIds.eventos.length + pessoaLookupIds.audiencias.length > 0,
+    enabled:
+      pessoaLookupIds.tarefas.length + pessoaLookupIds.eventos.length + pessoaLookupIds.audiencias.length +
+        pessoaLookupIds.pessoasSemNome.length > 0,
     staleTime: 60 * 1000,
     queryFn: async () => {
       const result: Record<string, PessoasPorPapel> = {};
@@ -257,24 +290,12 @@ export function EquipeItensAgenda({
       };
 
       const [tarefaResp, tarefaEnv, eventoResp, eventoEnv, audienciaResp, audienciaEnv] = await Promise.all([
-        pessoaLookupIds.tarefas.length
-          ? supabase.from("tarefa_responsaveis").select("tarefa_id, usuario_id").in("tarefa_id", pessoaLookupIds.tarefas)
-          : Promise.resolve({ data: [], error: null }),
-        pessoaLookupIds.tarefas.length
-          ? supabase.from("tarefa_envolvidos").select("tarefa_id, usuario_id").in("tarefa_id", pessoaLookupIds.tarefas)
-          : Promise.resolve({ data: [], error: null }),
-        pessoaLookupIds.eventos.length
-          ? supabase.from("evento_responsaveis").select("evento_id, usuario_id").in("evento_id", pessoaLookupIds.eventos)
-          : Promise.resolve({ data: [], error: null }),
-        pessoaLookupIds.eventos.length
-          ? supabase.from("evento_envolvidos").select("evento_id, usuario_id").in("evento_id", pessoaLookupIds.eventos)
-          : Promise.resolve({ data: [], error: null }),
-        pessoaLookupIds.audiencias.length
-          ? supabase.from("audiencias_advogados").select("audiencia_id, advogado_id").in("audiencia_id", pessoaLookupIds.audiencias)
-          : Promise.resolve({ data: [], error: null }),
-        pessoaLookupIds.audiencias.length
-          ? supabase.from("audiencia_envolvidos").select("audiencia_id, usuario_id").in("audiencia_id", pessoaLookupIds.audiencias)
-          : Promise.resolve({ data: [], error: null }),
+        buscarEmLotes("tarefa_responsaveis", "tarefa_id, usuario_id", "tarefa_id", pessoaLookupIds.tarefas),
+        buscarEmLotes("tarefa_envolvidos", "tarefa_id, usuario_id", "tarefa_id", pessoaLookupIds.tarefas),
+        buscarEmLotes("evento_responsaveis", "evento_id, usuario_id", "evento_id", pessoaLookupIds.eventos),
+        buscarEmLotes("evento_envolvidos", "evento_id, usuario_id", "evento_id", pessoaLookupIds.eventos),
+        buscarEmLotes("audiencias_advogados", "audiencia_id, advogado_id", "audiencia_id", pessoaLookupIds.audiencias),
+        buscarEmLotes("audiencia_envolvidos", "audiencia_id, usuario_id", "audiencia_id", pessoaLookupIds.audiencias),
       ]);
 
       const responses = [tarefaResp, tarefaEnv, eventoResp, eventoEnv, audienciaResp, audienciaEnv];
@@ -312,12 +333,12 @@ export function EquipeItensAgenda({
         userIds.add(row.usuario_id);
       });
 
+      pessoaLookupIds.pessoasSemNome.forEach((id) => userIds.add(id));
+
       if (userIds.size > 0) {
-        const { data: profiles, error } = await supabase
-          .from("profiles_basic")
-          .select("id, nome")
-          .in("id", Array.from(userIds));
+        const { data: profiles, error } = await buscarEmLotes("profiles_basic", "id, nome", "id", Array.from(userIds));
         if (error) throw error;
+        result.__nomes = { responsaveis: (profiles || []).map((p: any) => ({ id: p.id, nome: p.nome || "" })), envolvidos: [] };
 
         const names = new Map((profiles || []).map((p: any) => [p.id, p.nome || "Sem nome"]));
         Object.values(result).forEach((grupo) => {
@@ -330,11 +351,16 @@ export function EquipeItensAgenda({
     },
   });
 
+  const nomesPessoas = useMemo(
+    () => new Map((pessoasExtras.__nomes?.responsaveis || []).filter((p) => p.nome).map((p) => [p.id, p.nome])),
+    [pessoasExtras]
+  );
+
   const membros = useMemo<MembroStats[]>(() => {
     const map = new Map<string, MembroStats>();
     itens.forEach((item) => {
       const key = getPessoaLookupKey(item);
-      const pessoas = getPessoas(item, key ? pessoasExtras[key] : undefined);
+      const pessoas = getPessoas(item, key ? pessoasExtras[key] : undefined, nomesPessoas);
       const alvo = pessoas.length ? pessoas : [{ id: "__sem__", nome: "Não atribuído" }];
       alvo.forEach(({ id, nome }) => {
         if (!map.has(id)) {
@@ -352,7 +378,7 @@ export function EquipeItensAgenda({
       });
     });
     return Array.from(map.values()).sort((a, b) => b.total - a.total);
-  }, [itens, pessoasExtras]);
+  }, [itens, pessoasExtras, nomesPessoas]);
 
   const membroAtual = membros.find((m) => m.id === selectedMembro) || null;
 
@@ -608,7 +634,7 @@ export function EquipeItensAgenda({
             {itensPagina.map((item) => {
               const d = getRefDate(item);
               const key = getPessoaLookupKey(item);
-              const pessoasPorPapel = getPessoasPorPapel(item, key ? pessoasExtras[key] : undefined);
+              const pessoasPorPapel = getPessoasPorPapel(item, key ? pessoasExtras[key] : undefined, nomesPessoas);
               const pessoas = [...pessoasPorPapel.responsaveis, ...pessoasPorPapel.envolvidos];
               return (
                 <TableRow

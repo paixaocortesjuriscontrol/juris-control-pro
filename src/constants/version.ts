@@ -1,8 +1,9 @@
 // Versão do sistema - atualizar a cada release
-export const APP_VERSION = "10.5.79";
+export const APP_VERSION = "10.5.80";
 
 // Changelog resumido (opcional, para referência interna)
 export const VERSION_HISTORY = [
+  { version: "10.5.80", date: "2026-12-22", notes: "Painel, aba Equipe: os nomes das pessoas voltam a aparecer em períodos com muitas atividades. A leitura de responsáveis e envolvidos passou a ser feita em lotes; antes, a lista longa fazia a leitura falhar e os cartões apareciam como Sem nome." },
   { version: "10.5.79", date: "2026-12-22", notes: "Audiências: vínculo opcional com workflows. É possível iniciar um workflow novo ou vincular um já em andamento, em painel lateral direito, com as etapas visíveis na ficha. O vínculo não altera datas nem retoma workflows parados." },
   { version: "10.5.78", date: "2026-12-22", notes: "Lembrete personalizado em tarefa, ata, prazo, audiência e evento: Sim/Não, quantos dias antes, opção de dias úteis e feriados e data prevista de envio. Sem mudar vencimentos nem depender de vínculo com audiência." },
   { version: "10.5.77", date: "2026-12-22", notes: "Ficha do processo: o quadro lateral passa a se chamar Atividades do Processo, com as abas Todas (aberta por padrão) e Pendências, listando todas as atividades sem limite nem corte de altura." },
