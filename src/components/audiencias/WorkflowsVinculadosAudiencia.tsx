@@ -84,11 +84,11 @@ export const WorkflowsVinculadosAudiencia = forwardRef<WorkflowsAudienciaHandle,
     queryFn: async () => {
       const filtraNome = !!termo && !porNumero;
       const filtraNumero = !!termo && porNumero;
-      const campos = `id,status,data_inicio,coordenacao_id,processo_id,workflow_id,workflows${filtraNome ? '!inner' : ''}(nome),processos${filtraNumero ? '!inner' : ''}(numero_processo)`;
+      const campos = `id,status,data_inicio,coordenacao_id,processo_id,workflow_id,workflows${filtraNome ? '!inner' : ''}(nome),processos${filtraNumero ? '!inner' : ''}(numero)`;
       let q = sb.from('workflow_execucoes').select(campos, { count: 'exact' }).eq('status', 'em_andamento').eq('coordenacao_id', coordenacaoId);
       if (soDoProcesso) q = q.eq('processo_id', processoId);
       if (filtraNome) q = q.ilike('workflows.nome', `%${termo}%`);
-      if (filtraNumero) q = q.ilike('processos.numero_processo', `%${termo}%`);
+      if (filtraNumero) q = q.ilike('processos.numero', `%${termo}%`);
       const { data, error, count } = await q.order('data_inicio', { ascending: false }).order('id').range(pagina * 20, pagina * 20 + 19);
       if (error) throw error;
       return { itens: data || [], total: count || 0 };
@@ -220,7 +220,7 @@ export const WorkflowsVinculadosAudiencia = forwardRef<WorkflowsAudienciaHandle,
                         <Checkbox aria-label={`Selecionar ${e.workflows?.nome ?? 'workflow'} iniciado em ${dataBR(e.data_inicio)}`} checked={selecionados.some((x) => x.id === e.id)} onCheckedChange={(c) => (c ? adicionar(e) : remover(e.id))} />
                         <span className="min-w-0 break-words">{e.workflows?.nome ?? 'Workflow'}</span>
                       </label>
-                      <p className="text-xs text-muted-foreground">Início: {dataBR(e.data_inicio)} · {e.processos?.numero_processo ? `Processo ${e.processos.numero_processo}` : 'Sem processo'}</p>
+                      <p className="text-xs text-muted-foreground">Início: {dataBR(e.data_inicio)} · {e.processos?.numero ? `Processo ${e.processos.numero}` : 'Sem processo'}</p>
                     </div>
                   ))}
                 <div className="flex gap-2">
