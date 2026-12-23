@@ -13,7 +13,6 @@ import { sincronizarWorkflowPorItem } from "@/lib/workflowExecutor";
 import { situacoesDisponiveis } from "@/constants/situacoesItem";
 import { ehDataPassada, avisoSeDataPassada, resumoDatas, textoDatasGravadas } from "@/lib/dataPassada";
 import { useAvisoDatasNaoSalvas } from "@/hooks/useAvisoDatasNaoSalvas";
-import { ConfirmacaoDatasAlerta } from "@/components/shared/ConfirmacaoDatasAlerta";
 import { usePermissoesSituacao } from "@/hooks/usePermissoesSituacao";
 import { ModeloTituloPicker } from "@/components/modelos/ModeloTituloPicker";
 import { EtiquetaPicker } from "@/components/etiquetas/EtiquetaPicker";
@@ -793,14 +792,17 @@ export function NovaTarefaDialog({
     return categorias[value] || value;
   };
 
-  const datasConfirmadasRef = useRef<string | null>(null);
-  const [confirmacaoDatas, setConfirmacaoDatas] = useState<{ chave: string; texto: string; values: FormValues } | null>(null);
   const datasOriginaisRef = useRef<string | null>(null);
+  const chaveDatas = resumoDatas(valoresForm.data_base, valoresForm.data_vencimento, valoresForm.data_fatal).chave;
+  const chaveDatasOriginal = tarefaParaEditar?.id
+    ? (datasOriginaisRef.current ?? resumoDatas(tarefaParaEditar.data_base, tarefaParaEditar.data_vencimento, tarefaParaEditar.data_fatal).chave)
+    : null;
   const datasPendentes = useAvisoDatasNaoSalvas({
     open,
-    pendente: !!confirmacaoDatas,
-    titulo: confirmacaoDatas?.values?.titulo as string | undefined,
-    limpar: () => setConfirmacaoDatas(null),
+    chave: chaveDatas,
+    pendente: open && (tarefaParaEditar?.id ? chaveDatas !== chaveDatasOriginal : form.formState.isDirty),
+    titulo: valoresForm.titulo as string | undefined,
+    limpar: () => {},
     fechar: () => onOpenChange(false),
   });
   async function onSubmit(values: FormValues) {
@@ -813,29 +815,7 @@ export function NovaTarefaDialog({
       const aviso = avisoSeDataPassada([values.data_vencimento, values.data_fatal]);
       if (aviso) toastSonner.warning(aviso);
     }
-    setConfirmacaoDatas(null);
-    let datasAlteradas = false;
-    {
-      const r = resumoDatas(values.data_base, values.data_vencimento, values.data_fatal);
-      const original = tarefaParaEditar?.id ? (datasOriginaisRef.current ?? resumoDatas(tarefaParaEditar.data_base, tarefaParaEditar.data_vencimento, tarefaParaEditar.data_fatal).chave) : null;
-      datasAlteradas = r.chave !== original;
-      // Só pede confirmação quando as datas foram de fato alteradas (ou ao criar).
-      if (r.chave !== original && datasConfirmadasRef.current !== r.chave) {
-        const texto = recorrenciaTipo !== "nenhuma" && tarefaParaEditar?.id
-          ? `${r.texto}\nAs datas de todas as repetições serão alteradas.`
-          : r.texto;
-        setConfirmacaoDatas({ chave: r.chave, texto, values });
-        // O quadro do rodapé não é visto em janelas longas: o aviso no topo
-        // também confirma, senão a data nova se perde sem erro.
-        toastSonner.warning("Confirme as datas", {
-          id: "confirmacao-datas",
-          description: <span className="whitespace-pre-line">{texto}</span>,
-          duration: Infinity,
-          action: { label: "Confirmar e salvar", onClick: () => { datasConfirmadasRef.current = r.chave; setConfirmacaoDatas(null); void onSubmit(values); } },
-        });
-        return;
-      }
-    }
+    const datasAlteradas = resumoDatas(values.data_base, values.data_vencimento, values.data_fatal).chave !== chaveDatasOriginal;
     const situacaoAnterior = (tarefaParaEditar?.status as string) || null;
     const situacaoMudou = !!tarefaParaEditar && !ocultarSituacao && !!situacaoAnterior && situacao !== situacaoAnterior;
     const comentarioSituacaoTxt = comentarioSituacao.trim();
@@ -977,11 +957,12 @@ export function NovaTarefaDialog({
         }
         await queryClient.invalidateQueries({ queryKey: ["tarefas"] });
         await queryClient.invalidateQueries({ queryKey: ["lista-atividades"] });
-        await queryClient.invalidateQueries({ queryKey: ["agenda-unificada-infinite-v1"] });
         await queryClient.invalidateQueries({ queryKey: ["documentos-tarefa"] });
         await queryClient.invalidateQueries({ queryKey: ["workflow-execucoes"] });
         await queryClient.invalidateQueries({ queryKey: ["workflow-execucao-etapas"] });
         await invalidarItensAgenda(queryClient);
+        datasPendentes.marcarSalvo();
+        if (datasAlteradas) toastSonner.success(textoDatasGravadas("prevista", values.data_vencimento, values.data_fatal), { duration: 8000 });
         onOpenChange(false);
         onSuccess?.();
         return;
@@ -1142,7 +1123,6 @@ export function NovaTarefaDialog({
         queryClient.invalidateQueries({ queryKey: ["atividades-delegacao"] }),
         queryClient.invalidateQueries({ queryKey: ["documentos-tarefa"] }),
         queryClient.invalidateQueries({ queryKey: ["lista-atividades"] }),
-        queryClient.invalidateQueries({ queryKey: ["agenda-unificada-infinite-v1"] }),
       ]);
       // Listas grandes de publicações: marcar como obsoletas sem esperar o
       // recarregamento (evita lentidão ao salvar pela Análise DJEN).
@@ -1172,6 +1152,7 @@ export function NovaTarefaDialog({
         catch (err) { console.error("tertiarySave.onAfterSuccess falhou:", err); }
         finally { tertiaryClickedRef.current = false; }
       }
+      datasPendentes.marcarSalvo();
       if (!tarefaParaEditar?.id) { apagarRascunho(chaveRascunho); setRascunhoSalvoEm(null); }
       const manterAbertoParaNovo = !tarefaParaEditar?.id && !!onAfterCreate && !tertiaryWasClicked;
       if (manterAbertoParaNovo) {
@@ -2039,15 +2020,7 @@ export function NovaTarefaDialog({
             Em ocorrência recorrente, a situação é gerenciada pela barra
             "Somente esta / Toda a série" (BaixaOcorrenciaBar); o botão Salvar
             da tarefa-pai é omitido para não confundir. */}
-        {confirmacaoDatas && (
-          <ConfirmacaoDatasAlerta
-            texto={confirmacaoDatas.texto}
-            tentouFechar={datasPendentes.tentouFechar}
-            onVoltar={() => { setConfirmacaoDatas(null); toastSonner.dismiss("confirmacao-datas"); toastSonner.dismiss("datas-nao-salvas"); }}
-            onConfirmar={() => { const c = confirmacaoDatas!; datasConfirmadasRef.current = c.chave; setConfirmacaoDatas(null); toastSonner.dismiss("confirmacao-datas"); toastSonner.dismiss("datas-nao-salvas"); void onSubmit(c.values); }}
-            onFecharSemSalvar={datasPendentes.fecharSemSalvar}
-          />
-        )}
+
         {rascunhoAtivo && rascunhoSalvoEm && (
           <p className="px-6 pt-2 text-[11px] text-muted-foreground shrink-0">
             Rascunho salvo automaticamente às {formatInTimeZone(new Date(rascunhoSalvoEm), "America/Sao_Paulo", "HH:mm")}. Para pesquisar sem fechar, abra outra página numa nova aba (Ctrl + clique).

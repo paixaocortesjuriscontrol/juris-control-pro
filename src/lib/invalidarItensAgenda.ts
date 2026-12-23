@@ -1,3 +1,4 @@
+import { AGENDA_INFINITE_QUERY_KEY } from "./agendaQueryKey";
 import type { QueryClient } from "@tanstack/react-query";
 
 /**
@@ -9,7 +10,7 @@ import type { QueryClient } from "@tanstack/react-query";
  */
 export const CHAVES_ITENS_AGENDA: string[] = [
   "agenda-unificada",
-  "agenda-unificada-infinite-v1",
+  AGENDA_INFINITE_QUERY_KEY,
   "agenda-modelo-tarefa",
   "lista-atividades",
   "tarefas",

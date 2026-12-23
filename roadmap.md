@@ -1,11 +1,18 @@
 # Roadmap
 
+## Salvar direto e atualizar a agenda (23/12/2026)
+- [x] Salvar datas no primeiro clique e manter aviso de fechamento sem salvar
+- [x] Renovar agenda aberta e revalidar o Painel ao voltar à janela
+- [x] 14 testes e verificações de Prazo, Tarefa e Ata no navegador com dados simulados; versão 10.5.91. Consulta da agenda aberta testada; calendário completo e foco entre abas com conta real não conferidos.
+- [x] Planilha de conferência dos 18 processos (atividade de referência e ressalvas)
+- [ ] Verificação com login da Giovanna: depende de acesso real e publicação
+
 ## Datas indo de 24/12 para 28/12 — Santander Cível (23/12/2026)
 - [x] Reproduzir a troca de limite e fatal para 24/12 na ficha (inclusive às 22h30): a ficha envia 24/12; Salvar sozinho não grava sem Confirmar e salvar
 - [x] Ficha de prazo e tarefa: aviso ao fechar com datas não confirmadas e aviso de sucesso com as datas gravadas
 - [x] Remanejamento em lote: conferência de/para, destaque do alterado no dia, regras limpas após aplicar e Desfazer este remanejamento
 - [x] Visão do processo ordenada pela data limite; planilha de conferência entregue; versão 10.5.90; 14 testes e 10 verificações na tela com dados simulados
-- [ ] Confirmar com a Giovanna em qual tela ela digitou 24/12 e conferir com a conta real após publicar (acesso autenticado indisponível daqui)
+- [ ] Conferir com a conta real após publicar; usuário confirmou a visão Escritório (acesso autenticado indisponível daqui)
 - [ ] Manuais da versão 10.5.90 não atualizados
 
 ## Busca Geral somente na Coordenação Teste (23/12/2026)

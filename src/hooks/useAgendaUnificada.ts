@@ -1,3 +1,4 @@
+import { AGENDA_INFINITE_QUERY_KEY } from "@/lib/agendaQueryKey";
 import { mensagemBloqueioSituacao } from "@/hooks/usePodeAlterarItem";
 import { useEffect, useMemo, useState } from "react";
 import { keepPreviousData, useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -125,7 +126,7 @@ export interface AgendaUnificadaFilters {
 import { fonteAgendaCheia, proximaPaginaAgenda } from "@/lib/agendaPaginacao";
 
 const PAGE_SIZE = 1000; // Supabase default limit
-export const AGENDA_INFINITE_QUERY_KEY = "agenda-unificada-infinite-v2" as const;
+export { AGENDA_INFINITE_QUERY_KEY } from "@/lib/agendaQueryKey";
 
 const normalizeDedupText = (value: string) => value.replace(/\s+/g, " ").trim().toLowerCase();
 
@@ -1667,20 +1668,11 @@ export function useAgendaUnificadaPaginated(filters: AgendaUnificadaFilters = {}
   }, [chavePersistida]);
 
   const query = useInfiniteQuery<ItemAgendaUnificado[], Error>({
-    // Important: new key avoids React Query cache shape mismatch (array vs InfiniteData)
-    // that can crash hasNextPage/getNextPageParam.
-    queryKey: [AGENDA_INFINITE_QUERY_KEY, filters, user?.id],
-    staleTime: 5 * 60_000,
+    ...agendaInfiniteOptions(filters, user?.id),
+    staleTime: persistir ? 60_000 : 5 * 60_000,
+    refetchOnWindowFocus: persistir,
     gcTime: 30 * 60_000,
     placeholderData: keepPreviousData,
-    initialPageParam: 0,
-    getNextPageParam: (lastPage, allPages) => {
-      if (!lastPage || !Array.isArray(lastPage)) {
-        return undefined;
-      }
-      return proximaPaginaAgenda(lastPage, allPages.length);
-    },
-    queryFn: async ({ pageParam }) => fetchAgendaPage(filters, pageParam as number, user?.id),
     enabled: !!user && filters.enabled !== false && (!persistir || hidratada === chavePersistida),
   });
 
