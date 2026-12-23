@@ -2,9 +2,9 @@
 
 ## Busca Geral somente na Coordenação Teste (23/12/2026)
 - [x] Conferir 14 termos ativos e guardar configurações originais
-- [ ] Alterar somente os 14 ativos para Geral e conferir isolamento
-- [ ] Reexecutar 17, 18 e 21/12/2026 com segurança
-- [ ] Gerar nova comparação com percentuais e sugestões
+- [x] Alterar somente os 14 ativos para Geral e conferir isolamento
+- [ ] Reexecutar 17, 18 e 21/12/2026: três buscas enfileiradas; aguardam conclusão no servidor
+- [ ] Gerar nova comparação com percentuais e sugestões: depende das três capturas históricas completas, sem apresentar dados parciais como resultado final
 
 ## Lista do Painel: dia primeiro (23/12/2026)
 - [x] Dia lido direto em qualquer Mostrar por, sem esperar o mês
