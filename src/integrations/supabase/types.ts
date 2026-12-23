@@ -819,6 +819,7 @@ export type Database = {
           lembrete_data: string | null
           lembrete_dias: number | null
           lembrete_uteis: boolean
+          lembretes_personalizados: Json | null
           local_audiencia: string | null
           modalidade: string | null
           monitoramento_id: string | null
@@ -872,6 +873,7 @@ export type Database = {
           lembrete_data?: string | null
           lembrete_dias?: number | null
           lembrete_uteis?: boolean
+          lembretes_personalizados?: Json | null
           local_audiencia?: string | null
           modalidade?: string | null
           monitoramento_id?: string | null
@@ -924,6 +926,7 @@ export type Database = {
           lembrete_data?: string | null
           lembrete_dias?: number | null
           lembrete_uteis?: boolean
+          lembretes_personalizados?: Json | null
           local_audiencia?: string | null
           modalidade?: string | null
           monitoramento_id?: string | null
@@ -7372,6 +7375,7 @@ export type Database = {
           lembrete_data: string | null
           lembrete_dias: number | null
           lembrete_uteis: boolean
+          lembretes_personalizados: Json | null
           local: string | null
           modalidade: string | null
           numero_parcela: number | null
@@ -7408,6 +7412,7 @@ export type Database = {
           lembrete_data?: string | null
           lembrete_dias?: number | null
           lembrete_uteis?: boolean
+          lembretes_personalizados?: Json | null
           local?: string | null
           modalidade?: string | null
           numero_parcela?: number | null
@@ -7443,6 +7448,7 @@ export type Database = {
           lembrete_data?: string | null
           lembrete_dias?: number | null
           lembrete_uteis?: boolean
+          lembretes_personalizados?: Json | null
           local?: string | null
           modalidade?: string | null
           numero_parcela?: number | null
@@ -13585,6 +13591,7 @@ export type Database = {
           lembrete_data: string | null
           lembrete_dias: number | null
           lembrete_uteis: boolean
+          lembretes_personalizados: Json | null
           link_local: string | null
           marcadores: string | null
           marcadores_vinculo: string | null
@@ -13649,6 +13656,7 @@ export type Database = {
           lembrete_data?: string | null
           lembrete_dias?: number | null
           lembrete_uteis?: boolean
+          lembretes_personalizados?: Json | null
           link_local?: string | null
           marcadores?: string | null
           marcadores_vinculo?: string | null
@@ -13712,6 +13720,7 @@ export type Database = {
           lembrete_data?: string | null
           lembrete_dias?: number | null
           lembrete_uteis?: boolean
+          lembretes_personalizados?: Json | null
           link_local?: string | null
           marcadores?: string | null
           marcadores_vinculo?: string | null
@@ -14770,6 +14779,7 @@ export type Database = {
           lembrete_data: string | null
           lembrete_dias: number | null
           lembrete_uteis: boolean
+          lembretes_personalizados: Json | null
           link_local: string | null
           marcadores: string | null
           marcadores_vinculo: string | null

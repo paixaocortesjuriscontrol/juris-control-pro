@@ -29,7 +29,7 @@ OUT.mkdir(parents=True, exist_ok=True)
 
 # Capítulos extras do manual do Painel, escolhidos por título para não depender da ordem da lista.
 PAINEL_CAPITULOS = capitulos(
-    "Novidades da versão 10.5.85", "Novidades", "Coordenações", "Atas", "Checklists", "Acompanhamento especial", "Pautas de Julgamento"
+    "Novidades da versão 10.5.86", "Novidades da versão 10.5.85", "Novidades", "Coordenações", "Atas", "Checklists", "Acompanhamento especial", "Pautas de Julgamento"
 )
 
 NAVY = colors.HexColor("#111B34")
@@ -475,7 +475,7 @@ if __name__ == "__main__":
     complete_manual()
     painel_manual()
     tst_manual()
-    focused_manual("Manual_Processos_e_Casos", "Manual de Processos e Casos", ["Novidades da versão 10.5.85", "Novidades da versão 10.5.79", "Novidades da versão 10.5.78", "Novidades da versão 10.5.77", "Novidades da versão 10.5.76", "Exportar Atividade", "Coordenações", "Atas", "Notificações"], [
+    focused_manual("Manual_Processos_e_Casos", "Manual de Processos e Casos", ["Novidades da versão 10.5.86", "Novidades da versão 10.5.85", "Novidades da versão 10.5.79", "Novidades da versão 10.5.78", "Novidades da versão 10.5.77", "Novidades da versão 10.5.76", "Exportar Atividade", "Coordenações", "Atas", "Notificações"], [
         ("Cadastrar, consultar e acompanhar", "Use Processos e Casos para consultar o cadastro e o histórico jurídico.", [
             ("Cadastrar", ["Escolha Novo Processo, informe o tipo e o número CNJ; use Novo Caso para atendimentos sem número.", "Quando necessário, solicite a consulta Judit e revise partes, tribunal, órgão, datas e demais campos retornados antes de salvar.", "Defina cliente, coordenação e responsáveis e confira todos os campos. Consultas externas podem gerar custo e não garantem todos os dados."]),
             ("Consultar a ficha", ["Busque por CNJ, cliente ou parte e use os filtros de área, situação, coordenação e etiquetas.", "Visão Geral permite edição direta; as abas reúnem atividades, andamentos, publicações, documentos, pedidos, cobrança, partes, comentários, auditoria e distribuições.", "A aba Peças IA oferece minutas que exigem revisão humana antes da exportação em Word.", "Na Análise Judit, consulte capa, partes, movimentações, anexos e análises disponíveis. Para documentos via PJe, configure suas credenciais autorizadas; a disponibilidade depende do tribunal."]),

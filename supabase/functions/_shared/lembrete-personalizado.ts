@@ -1,5 +1,5 @@
 import { carregarConfigsUsuarios, resolverConfig } from "./config-notificacoes.ts";
-import { dataBRT, encerrado, chaveLembrete, referenciasLembrete, calcularLembrete } from "./lembrete-personalizado-regras.ts";
+import { dataBRT, encerrado, chaveLembrete, referenciasLembrete, calcularLembrete, lembretesDoItem } from "./lembrete-personalizado-regras.ts";
 import { linhaPainelAlertasTexto } from "./app-links.ts";
 
 type Enviar = (destino: string, titulo: string, texto: string) => Promise<{ok: boolean; erro?: string}>;
@@ -31,18 +31,19 @@ export async function processarLembretesPersonalizados(sb: any, enviarEmail: Env
           if (ee) throw ee;
           calendarios.set(coord,{proprios: new Set((feriados||[]).map((f:any)=>f.data)),nacionais:c.usar_feriados_nacionais,anos:new Map()});
         }
+        for (const lembrete of lembretesDoItem(item)) {
         const calendario = calendarios.get(coord)!;
         const inicioAno = Number(hoje.slice(0,4));
-        if (calendario.nacionais) for (let ano=inicioAno-1;ano<=inicioAno+Math.ceil(item.lembrete_dias*8/365)+2;ano++) {
+        if (calendario.nacionais) for (let ano=inicioAno-1;ano<=inicioAno+Math.ceil(lembrete.dias*8/365)+2;ano++) {
           if (calendario.anos.has(ano)) continue;
           const {data: datas,error: en} = await sb.rpc("_lembrete_feriados_nacionais",{ano});
           if (en) throw en;
           calendario.anos.set(ano,new Set(datas||[]));
         }
         const feriado = (d: string) => calendario.proprios.has(d) || calendario.nacionais && !!calendario.anos.get(Number(d.slice(0,4)))?.has(d);
-        for (const ref of referenciasLembrete(item,tabela,hoje,feriado)) {
-          if (calcularLembrete(ref.referencia,item.lembrete_dias,item.lembrete_uteis,feriado) !== hoje) continue;
-          const {data: prevista, error: ep} = await sb.rpc("calcular_data_lembrete", {p_data: ref.referencia,p_dias:item.lembrete_dias,p_uteis:item.lembrete_uteis,p_coordenacao:coord});
+        for (const ref of referenciasLembrete({...item, lembrete_dias: lembrete.dias},tabela,hoje,feriado)) {
+          if (calcularLembrete(ref.referencia,lembrete.dias,lembrete.uteis,feriado) !== hoje) continue;
+          const {data: prevista, error: ep} = await sb.rpc("calcular_data_lembrete", {p_data: ref.referencia,p_dias:lembrete.dias,p_uteis:lembrete.uteis,p_coordenacao:coord});
           if (ep) throw ep;
           if (prevista !== hoje) continue;
           if (item.recorrente) {
@@ -59,7 +60,7 @@ export async function processarLembretesPersonalizados(sb: any, enviarEmail: Env
           if (epe) throw epe;
           const prefs = await carregarConfigsUsuarios(sb,[...ids]);
           const titulo = `Lembrete — ${item.titulo || item.tipo_audiencia || "Audiência"}`;
-          const texto = `${titulo}\nData da atividade: ${ref.referencia.split("-").reverse().join("/")}\nAntecedência: ${item.lembrete_dias} dias ${item.lembrete_uteis ? "úteis (feriados da coordenação)" : "corridos"}${item.processo?.numero || item.processo_numero ? `\nProcesso: ${item.processo?.numero || item.processo_numero}` : ""}\n\n${linhaPainelAlertasTexto(item.id)}`;
+          const texto = `${titulo}\nData da atividade: ${ref.referencia.split("-").reverse().join("/")}\nAntecedência: ${lembrete.dias} dias ${lembrete.uteis ? "úteis (feriados da coordenação)" : "corridos"}${item.processo?.numero || item.processo_numero ? `\nProcesso: ${item.processo?.numero || item.processo_numero}` : ""}\n\n${linhaPainelAlertasTexto(item.id)}`;
           for (const p of pessoas || []) {
             const pref = resolverConfig(prefs,p.id,coord);
             if (pref === null || pref?.ativo === false) continue;
@@ -67,7 +68,7 @@ export async function processarLembretesPersonalizados(sb: any, enviarEmail: Env
             for (const canal of ["email","whatsapp"]) {
               const destino = canal === "email" ? p.email : p.telefone;
               if (!destino || pref?.[`canal_${canal}`] === false || !cfgs.some((c:any)=>c[`canal_${canal}`])) continue;
-              const chave = chaveLembrete(origem,item.id,ref.referencia,item.lembrete_dias,item.lembrete_uteis,canal,destino);
+              const chave = chaveLembrete(origem,item.id,ref.referencia,lembrete.dias,lembrete.uteis,canal,destino);
               // Claim before calling a provider; a concurrent runner cannot send twice.
               const {data: claim,error: ec} = await sb.from("historico_alertas_enviados").insert({coordenacao_id:coord,tipo_alerta:"lembrete_personalizado",canal,destinatario:destino,conteudo:texto,referencia_id:item.id,chave_lembrete:chave,status:"pendente",itens_referencias:[{id:item.id,titulo:item.titulo,origem}]}).select("id").single();
               if (ec?.code === "23505") continue;
@@ -80,6 +81,7 @@ export async function processarLembretesPersonalizados(sb: any, enviarEmail: Env
             }
           }
         }
+      }
       }
       if (!itens || itens.length < 200) break;
     }

@@ -1,5 +1,12 @@
 # Roadmap
 
+## Vários lembretes personalizados (23/12/2026)
+- [x] Lista persistente com validação e compatibilidade com lembrete antigo
+- [x] Adicionar, editar, remover e conferir a data de cada aviso na ficha
+- [x] Envio de cada aviso com proteção contra duplicidade
+- [x] 21 testes, cinco verificações no navegador com dados simulados, revisão sem achados graves, função publicada e manuais da versão 10.5.86
+- [ ] Conferir entrega com conta real e canais da equipe; acesso autenticado externo indisponível daqui
+
 ## Defesa e erro ao iniciar workflow
 - [x] Normalizar unidade inversa legada para úteis sem alterar modelos gravados; remover opção incompatível das etapas de prazo/tarefa
 - [x] Marcação de defesa abaixo do título nas etapas e na conferência, preservada na materialização futura

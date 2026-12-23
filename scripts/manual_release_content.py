@@ -1,9 +1,13 @@
 """User-facing additions to the official manuals, verified against release features."""
 
-VERSION = "10.5.85"
-RELEASE_DATE = "22 de dezembro de 2026"
+VERSION = "10.5.86"
+RELEASE_DATE = "23 de dezembro de 2026"
 
 CHAPTERS = [
+    ("Novidades da versão 10.5.86", "Vários lembretes personalizados por atividade.", [
+        ("Adicionar vários avisos", ["Na ficha de tarefa, ata, prazo, audiência ou evento, selecione Lembrete personalizado: Sim e use Adicionar outro lembrete.", "Cada aviso tem sua própria antecedência, opção de dias úteis e feriados e data prevista. Zero significa no próprio dia. Avisos iguais não podem ser salvos.", "Remover exclui só aquele aviso. Escolher Não remove todos após salvar; cancelar a ficha não altera nada."]),
+        ("Envio", ["Os lembretes usam os canais e preferências já habilitados. Não mudam vencimentos nem criam atividades.", "Avisos já enviados não são repetidos; avisos com data passada não são enviados retroativamente. Atividades concluídas ou canceladas não recebem lembrete."]),
+    ]),
     ("Novidades da versão 10.5.85", "Marcação simples de prazo como defesa e aba Defesas no Painel.", [
         ("Marcar o prazo", ["No cadastro ou edição do prazo, escolha É uma defesa?: Sim e salve. A opção começa em Não e não depende do título nem do modelo.", "A mesma opção aparece no prazo aberto pela audiência ou no painel lateral direito. Prazos antigos não são marcados automaticamente.", "O registro continua sendo prazo: datas, responsáveis, envolvidos, modelo, cor, situação, lembrete e vínculos ficam como estão."]),
         ("Consultar Defesas", ["No Painel de Controle, clique em Defesas ao lado de Atas. A lista mostra somente os prazos marcados, com seus processos correspondentes, respeitando período, coordenação, pessoas e situação.", "Defesas é um recorte de Prazos: os registros continuam em Prazos e na visão geral, sem duplicação. O contador segue os mesmos filtros dos demais cartões.", "Para retirar um prazo de Defesas, escolha Não e salve; isso não exclui o registro. Os vínculos com audiências e as datas não são alterados."]),

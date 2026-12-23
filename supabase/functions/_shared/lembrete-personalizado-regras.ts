@@ -1,3 +1,8 @@
+export type LembretePersonalizado = {dias: number; uteis: boolean};
+export function lembretesDoItem(item: any): LembretePersonalizado[] {
+  if (Array.isArray(item.lembretes_personalizados)) return item.lembretes_personalizados;
+  return item.lembrete_dias == null ? [] : [{dias: item.lembrete_dias, uteis: item.lembrete_uteis === true}];
+}
 const DIA = 86400000;
 export const dataBRT = (valor: string) => valor.length <= 10 ? valor : new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo" }).format(new Date(valor));
 const date = (s: string) => new Date(`${s.slice(0, 10)}T12:00:00Z`);
