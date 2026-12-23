@@ -12,7 +12,7 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Link2, Loader2, Plus, Trash2, FolderPlus } from "lucide-react";
+import { Link2, Loader2, Plus, Trash2, FolderPlus, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
 import { TIPOS_VINCULO_PROCESSO, direcaoVinculo, resultadoBuscaVinculo, vinculoValido } from "@/lib/vinculosProcesso";
 
@@ -196,15 +196,18 @@ export function ProcessosVinculadosSection({ processo }: { processo: ProcessoBas
       {modo === "existente" && (
         <div className="rounded-md border p-4 space-y-3 bg-muted/20">
           <div className="flex gap-2">
-            <Input value={busca} onChange={(e) => setBusca(e.target.value)} onKeyDown={(e) => e.key === "Enter" && buscar()} placeholder="Número do processo" />
+            <Input aria-label="Número do processo para vincular" value={busca} onChange={(e) => { setBusca(e.target.value); setSelecionado(null); setResultados([]); setAvisoBusca(null); }} onKeyDown={(e) => e.key === "Enter" && buscar()} placeholder="Número do processo" />
             <Button variant="outline" onClick={buscar} disabled={buscando}>{buscando ? <Loader2 className="h-4 w-4 animate-spin" /> : "Buscar"}</Button>
           </div>
           {resultados.length > 0 && (
             <div className="space-y-1">
               {resultados.map((r) => (
-                <button key={r.id} type="button" onClick={() => setSelecionado(r.id)}
+                <button key={r.id} type="button" aria-pressed={selecionado === r.id} onClick={() => setSelecionado(r.id)}
                   className={`w-full text-left rounded border px-3 py-2 text-sm ${selecionado === r.id ? "border-primary bg-primary/10" : "bg-background"}`}>
                   <span className="font-medium">{r.numero}</span>{r.polo_ativo ? <span className="text-muted-foreground"> — {r.polo_ativo}</span> : null}
+                  <span className="flex items-center gap-1 mt-1 text-xs text-primary">
+                    {selecionado === r.id ? <><CheckCircle2 className="h-3.5 w-3.5" /> Processo selecionado para vincular</> : "Clique para selecionar este processo"}
+                  </span>
                 </button>
               ))}
             </div>
@@ -227,7 +230,7 @@ export function ProcessosVinculadosSection({ processo }: { processo: ProcessoBas
           )}
           <div className="flex justify-end gap-2">
             <Button variant="ghost" onClick={limpar}>Cancelar</Button>
-            <Button onClick={salvarExistente} disabled={salvando || !selecionado || !vinculoValido(tipo, descricao)}>
+            <Button onClick={salvarExistente} disabled={salvando || buscando || !selecionado || !vinculoValido(tipo, descricao)}>
               {salvando && <Loader2 className="h-4 w-4 mr-1 animate-spin" />} Vincular
             </Button>
           </div>
