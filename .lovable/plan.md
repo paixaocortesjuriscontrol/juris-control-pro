@@ -1,52 +1,57 @@
-# Dia 24/12 vazio no calendário e datas indo para 28/12 (Santander Cível)
+# Limite e fatal em 24/12 aparecendo em 28/12 (Giovanna, Santander Cível)
 
 ## O que a conferência mostrou
 
-Tudo abaixo foi lido no histórico de alterações e no cadastro, em horário de Brasília, em 23/12/2026.
+Lido no histórico de alterações e no cadastro, em horário de Brasília, até 23/12/2026 às 20h10.
 
-1. A reclamação da Giovanna tem fundamento em um ponto: atividades que estavam em 24/12 foram para 28/12 pela conta dela, em blocos gravados no mesmo segundo.
-   - 67 atividades saíram de 24/12 para 28/12 pela conta dela entre 17h57 e 19h05. Entre elas, as que ela mesma havia levado de 22/12 para 24/12 às 15h18 e que foram para 28/12 às 18h56.
-   - Ela devolveu 9 dessas para 24/12 às 19h16, uma a uma.
-   - No mesmo intervalo, a mesma conta levou de 24/12 outras 51 para 30/12, 20 para 29/12 e 12 para 04/01.
-   - Os blocos saem agrupados por tipo e por título (ex.: todos os "ENCERRAMENTO: IMPROCEDÊNCIA" às 18h25m45s), que é exatamente como o Remanejar em lote filtra e grava.
-2. Não existe rotina automática que troque datas: nenhuma regra do banco nem agendamento altera a data limite, e toda mudança tem uma pessoa logada.
-3. No Remanejar em lote, depois de aplicar, a regra de data escolhida (Nova data ou Adiar/antecipar) continua preenchida, e o período da busca abre com o mês inteiro. Quem marca todos de uma atividade leva junto itens que acabou de colocar em 24/12.
-4. Há 198 atividades abertas em 24/12 na Santander Cível, 106 delas colocadas ali pela Giovanna. Porém ela não é responsável nem envolvida em nenhuma delas; os responsáveis são Lays Santos, Raabe Almeida, Giulia Soares, Abel Rabelo e outros.
-5. A visão geral do processo mostra primeiro a data fatal; o calendário usa a data limite. Em 24/12 há 12 atividades com data fatal diferente da data limite (10 com fatal em 26/01 e 2 em 31/12).
+1. O dia 24/12 não é tratado como feriado nem como recesso. A única data pulada em dezembro é o Natal (25/12), e só nos prazos calculados por dias úteis.
+2. Nenhuma regra do banco nem rotina agendada troca data limite ou fatal. Toda mudança gravada tem uma pessoa logada.
+3. Defesas: desde 21/12, só uma defesa tem gravação de limite e fatal para 24/12 (hoje às 19h35, pela conta da Giovanna) e ela continua em 24/12. Não existe defesa com registro de ter sido gravada em 24/12 e depois ido para 28/12.
+4. Há 54 defesas em 28/12. Treze foram levadas para lá pela conta dela em 21/12 às 19h45, de uma vez, vindas de 21/01/2027.
+5. Itens que não são defesa: cinco "ENCERRAMENTO: EXTINÇÃO SEM MÉRITO" que ela pôs em 24/12 às 15h18 foram para 28/12 às 18h56, todos no mesmo segundo, pela conta dela. Gravação no mesmo segundo é o padrão do Remanejar em lote. Três já voltaram para 24/12.
 
-O que não foi possível confirmar daqui: por que o calendário aparece vazio em 24/12 na sua tela. As atividades existem nesse dia; a explicação provável é a visão pessoal (só mostra onde a pessoa é responsável ou envolvida), mas isso depende dos filtros abertos e precisa ser conferido como primeiro passo.
+Conclusão: para as defesas, o mais provável não é o sistema ter trocado 24/12 por 28/12, e sim a gravação de 24/12 não ter acontecido, ficando a data antiga (28/12). Encontrei dois pontos da tela que explicam isso, ainda não reproduzidos:
+
+- Na ficha do prazo, ao mudar datas, o botão Salvar não grava de imediato: abre um aviso "Confirme as datas" que exige um segundo clique em "Confirmar e salvar". Sem esse clique a ficha pode ser fechada e a data nova se perde sem erro.
+- No Remanejar em lote, a regra de data usada antes continua preenchida depois de aplicar e a busca abre com o mês inteiro; uma nova seleção leva junto itens recém-agendados.
+
+O que não consegui confirmar daqui: em qual tela ela digitou 24/12, porque não tenho acesso à sessão dela. Por isso o primeiro passo é reproduzir.
 
 ## Passos
 
-1. Confirmar o calendário em 24/12
-   - Conferir, com os mesmos filtros do Painel, o que a busca do calendário devolve para 24/12 na Santander Cível nas duas visões (pessoal e escritório).
-   - Se a visão escritório também vier vazia, tratar como defeito do calendário e corrigir antes dos demais passos, com teste que cubra o caso.
-   - Se for só a visão pessoal, mostrar no calendário um aviso quando o dia estiver vazio para a pessoa, mas houver atividades da coordenação nesse dia, com atalho para a visão do escritório.
+1. Reproduzir antes de corrigir
+   - Abrir a ficha de um prazo em 28/12 com dados simulados, trocar limite e fatal para 24/12 e salvar pelos caminhos existentes (ficha lateral, visão geral do processo, edição direta na lista, Remanejar em lote), conferindo o que é enviado para gravar em cada um.
+   - Repetir com o relógio do navegador depois das 21h, para descartar troca de dia por fuso.
+   - Se algum caminho enviar 28/12 ou não enviar nada, esse é o defeito a corrigir primeiro, com teste da regra.
 
-2. Remanejar em lote sem armadilha
-   - Limpar as regras de data e de responsável depois de aplicar, voltando tudo para "Manter".
-   - Na confirmação, mostrar a conferência de/para agrupada por data (ex.: "24/12 → 28/12: 13 itens"), com a lista dos itens, antes de gravar.
-   - Destacar na conferência os itens cuja data foi alterada no mesmo dia pela própria pessoa, para evitar levar junto o que acabou de ser agendado.
-   - Ao terminar, oferecer "Desfazer este remanejamento", que devolve as datas anteriores somente dos itens daquele lote que não foram alterados depois.
+2. Salvar datas sem perda silenciosa (ficha de prazo, tarefa, evento e audiência)
+   - A confirmação das datas passa a ficar dentro do painel lateral, fixa no rodapé, junto do botão Salvar.
+   - Fechar o painel com datas alteradas e não gravadas pede confirmação ("As datas novas não foram salvas").
+   - Depois de gravar, o aviso de sucesso mostra as datas gravadas (ex.: "Salvo: limite 24/12, fatal 24/12").
 
-3. Mesma data nas duas telas
-   - Na visão geral do processo, mostrar a data limite como data principal (a mesma do calendário) e a data fatal ao lado quando for diferente, em vez de mostrar só a fatal.
+3. Remanejar em lote sem armadilha
+   - Limpar as regras de data e de responsável depois de aplicar.
+   - Conferência de/para agrupada por data antes de gravar (ex.: "24/12 → 28/12: 5 itens"), destacando itens cuja data foi alterada no mesmo dia.
+   - "Desfazer este remanejamento" ao terminar, só para itens não alterados depois.
 
-4. Lista para a Giovanna conferir
-   - Gerar uma planilha com as atividades que saíram de 24/12 pela conta dela em 23/12 (processo, título, responsáveis, data anterior, data atual, hora da mudança), para ela decidir o que volta.
-   - Nenhuma data será alterada por mim; a devolução fica com a coordenação.
+4. Mesma data nas duas telas
+   - Na visão geral do processo, mostrar a data limite como principal e a fatal ao lado quando for diferente (hoje aparece a fatal primeiro, e o calendário usa a limite).
 
-5. Conferência e versão
-   - Testes das regras novas (limpeza após aplicar, agrupamento de/para, desfazer só do que não mudou depois, data principal na visão do processo).
-   - Conferência na tela com dados simulados, nova versão no sistema e aviso de que a equipe só vê depois de publicar.
+5. Lista para a Giovanna conferir
+   - Planilha com as 54 defesas em 28/12 e as demais atividades que saíram de 24/12 em 23/12 (processo, título, responsáveis, data anterior, data atual, hora e conta de cada mudança).
+   - Nenhuma data será alterada por mim; a devolução para 24/12 fica com a coordenação.
+
+6. Conferência e versão
+   - Testes das regras novas, conferência na tela com dados simulados, nova versão e aviso de que a equipe só vê depois de publicar.
 
 ## Detalhes técnicos
 
-- Arquivos: `src/components/painel/RemanejamentoTarefasSheet.tsx` (estado `regras`, `aplicar`, confirmação), novo helper em `src/lib` para o agrupamento de/para e o desfazer, `src/components/processos/ProcessoItensLateral.tsx` (linha que monta `data_inicio` com `data_fatal` primeiro), `src/pages/PainelControle.tsx` para o aviso de dia vazio.
-- O desfazer guarda o lote só na sessão da tela (ids, valores anteriores e `updated_at` gravado); não cria tabela nem altera o Supabase.
-- Passo 1 lê `get_agenda_pessoal` e `get_agenda_escritorio` sem modificá-las; mudança no banco só se o defeito estiver nelas, e nesse caso volta para aprovação.
-- Sem mudança em permissões, feriados da coordenação ou regras de dia útil.
+- `src/components/prazos/PrazoDialog.tsx`: bloco `resumoDatas`/`confirmacaoDatas` em `handleSubmit` (retorna sem gravar até a confirmação); mesmo padrão a conferir em `NovaTarefaDialog`, `EventoDialog` e `EditarAudienciaDialog`.
+- `src/components/painel/RemanejamentoTarefasSheet.tsx`: estado `regras` não é limpo em `aplicar`; `proximoDiaUtil` só pula fim de semana.
+- `src/components/processos/ProcessoItensLateral.tsx`: data exibida prioriza `data_fatal`.
+- Helpers novos em `src/lib` (agrupamento de/para, desfazer do lote, texto das datas gravadas) com testes `node:test`.
+- Sem mudança no Supabase, em permissões, feriados da coordenação ou regras de dia útil.
 
 ## Ideias opcionais
 
-- Gravar no histórico uma linha resumida por remanejamento em lote (quem, quantos, de/para), para que casos como este sejam identificados na hora.
+- Registrar no histórico uma linha por remanejamento em lote (quem, quantos, de/para).
