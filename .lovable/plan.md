@@ -1,31 +1,59 @@
-# Avisos de atraso com ano 0026 — Coordenação Dra. Beatriz Costa
+# Melhoria da comparação Kurier × Coordenação Teste DJEN
 
-## Diagnóstico confirmado
-- A reclamação da Jéssica Alves procede. O aviso foi enviado em 23/12/2026 às 09:00:13 (BRT) por `alertar-prazos-perdidos` e citou duas audiências pendentes gravadas com o ano **0026**, não dois prazos reais vencidos em 2026.
-- Processo 1001695-95.2025.5.02.0007: audiência `108c1974-6d07-4559-8523-15eefdfed70f`, SUSTENTAÇÃO ORAL, 05/11/0026 13:15 (BRT), pendente.
-- Processo 1001652-09.2025.5.02.0089: audiência `f0a75bf9-f6a4-4408-84b1-6ce0a8a8751b`, SUSTENTAÇÃO ORAL, 10/11/0026 13:00 (BRT), pendente. Há outra audiência desse processo em 10/11/2026, já concluída.
-- As datas fazem parte das cinco audiências antigas com ano inválido da Coordenação Dra. Beatriz Costa. Em 03/12/2026, uma correção foi desfeita a pedido do usuário para que a equipe informasse as datas certas; portanto, este plano **não corrige nem apaga os cadastros**.
-- O banco já bloqueia novos anos fora de 2000–2100. A conferência de vencimento, data-base, data fatal, recorrência, lembrete e demais datas operacionais encontrou somente estas cinco audiências; nenhuma tarefa, prazo, evento ou parcela tem ano inválido. A rotina de avisos não aplica essa mesma proteção e interpreta 0026 como vencimento muito antigo.
+## Base confirmada
+A planilha enviada compara 17, 18 e 21/12/2026 e já contém o resumo por termo e por equipe, as publicações exclusivas de cada lado, as abas por equipe e 39 candidatos à conferência manual. O original será preservado; a melhoria será entregue como `comparacao_kurier_x_teste_17-18-21_12_2026_v2.xlsx`.
 
-## Lista completa de datas inválidas
-Todas estão pendentes e pertencem à Coordenação Dra. Beatriz Costa; horários em Brasília (BRT):
+Totais atuais: 3.284 publicações no Kurier, 2.918 correspondências no Teste (2.681 pelo identificador e 237 por processo/data), 366 somente no Kurier, 3.170 no Teste e 129 somente no Teste.
 
-| Processo | Audiência | Data gravada | Hora |
-|---|---|---|---|
-| 0021316-53.2025.5.04.0003 | UNA TELEPRESENCIAL | 18/02/52027 | 09:00 |
-| 0001200-88.2026.5.10.0111 | UNA PRESENCIAL | 26/11/20206 | 16:55 |
-| 0000515-56.2026.5.19.0006 | ENCERRAMENTO DE INSTRUÇÃO | 13/02/112026 | 09:20 |
-| 1001695-95.2025.5.02.0007 | SUSTENTAÇÃO ORAL | 05/11/0026 | 13:15 |
-| 1001652-09.2025.5.02.0089 | SUSTENTAÇÃO ORAL | 10/11/0026 | 13:00 |
+## 1. Resumo executivo com percentuais
+Ampliar a aba **Resumo** mantendo os números atuais e acrescentando fórmulas, com uma casa decimal e tratamento de divisão por zero:
 
-## Correção
-1. Fazer `alertar-prazos-perdidos` ignorar datas fora de 2000–2100 ao selecionar tarefas/prazos, eventos e audiências para avisos de vencimento.
-2. Manter os avisos normais de itens realmente vencidos e toda a lógica atual de destinatários, preferências, consolidação e canais.
-3. Registrar no resultado da execução quantos registros antigos foram ignorados por data inválida, sem enviar seus dados a terceiros e sem criar outro aviso para a equipe.
-4. Implantar a função; não alterar tabelas, políticas, datas ou situações das cinco audiências.
+- **Cobertura do Teste sobre o Kurier** = correspondências ÷ total do Kurier. Resultado geral da amostra: **88,9%**.
+- **Somente Kurier sobre o Kurier** = somente Kurier ÷ total do Kurier. Resultado geral: **11,1%**.
+- **Somente Teste sobre o Teste** = somente Teste ÷ total do Teste. Resultado geral: **4,1%**.
+- **Divergência sobre o universo comparado** = (somente Kurier + somente Teste) ÷ (correspondências + somente Kurier + somente Teste). Resultado geral: **14,5%**.
+- **Participação de cada termo nas diferenças** = diferenças do termo ÷ total de diferenças, separando Kurier e Teste.
 
-## Testes e conferência
-- Ano 0026 vencido não entra no aviso; ano 2026 vencido continua entrando.
-- Datas-limite por `data_fatal` e, na ausência dela, por `data_vencimento` preservam o comportamento atual.
-- Eventos e audiências válidos continuam gerando aviso; registros encerrados continuam excluídos.
-- Conferir a seleção da execução sem disparar e-mails reais e informar que a entrega com a conta da Jéssica só poderá ser confirmada na próxima rotina após a publicação.
+Repetir os indicadores por termo e, na seção por equipe, calcular os percentuais sem somar equipes para obter o total geral, pois uma publicação pode aparecer em mais de uma equipe. Usar formatação condicional para destacar maior divergência sem transformar toda diferença em erro.
+
+## 2. Análise das causas
+Criar a aba **Causas das diferenças**, alimentada pelas linhas detalhadas:
+
+| Grupo | Quantidade | Percentual de “Só no Kurier” | Leitura |
+|---|---:|---:|---|
+| Termo só no texto | 292 | 79,8% | Pode ser diferença de critério, não perda de publicação relevante |
+| Termo nos advogados | 33 | 9,0% | Prioridade para conferência manual |
+| Termo não localizado pela classificação automática | 29 | 7,9% | Revisar variação do termo e amostra original |
+| Termo nas partes | 12 | 3,3% | Prioridade para conferência manual |
+| Diário antigo, fora do DJEN | 10 | 2,7% do total de 366 | Não tratar como falha de captura do DJEN |
+
+Incluir recortes por termo e tribunal, destacando que Santander representa **59,8%** das 366 diferenças exclusivas do Kurier. Manter o aviso de que a classificação por partes/advogados/texto é automática e exige amostragem humana.
+
+## 3. Recomendações objetivas
+Criar a aba **O que fazer**, com recomendação, evidência, prioridade, responsável e situação:
+
+1. **Alta — conferir primeiro os 39 casos com termo em partes ou advogados.** Eles representam 10,7% das publicações só no Kurier e são os candidatos mais fortes a falha real de captura ou homônimo. Registrar decisão individual: falha confirmada, homônimo, duplicidade ou captura correta.
+2. **Alta — separar Santander/TST em análise própria.** Revisar uma amostra dos 219 casos antes de alterar o termo; não ligar busca ampla para todo o texto sem avaliar volume e ruído.
+3. **Média — decidir o critério para ocorrências só no texto.** Para os 292 casos, a equipe deve escolher por termo se quer correspondência estrita em partes/advogados ou busca ampla; a planilha apresentará essa opção como decisão de negócio, não como defeito automático do Teste.
+4. **Média — revisar os 129 itens só no Teste.** Conferir defasagem de disponibilização, duplicidades e correspondência por processo/data; esses itens não indicam perda no Teste.
+5. **Média — vincular o login Honda a uma equipe.** Os itens “Sem equipe” precisam de responsável antes da decisão por coordenação; não alterar o vínculo automaticamente pela planilha.
+6. **Baixa — excluir os diários antigos da taxa de falha do DJEN.** Manter esses dez registros visíveis, mas em categoria própria, para não distorcer a avaliação do motor.
+7. **Acompanhamento — repetir a comparação após os ajustes.** Medir novamente os mesmos indicadores em outro período e comparar a evolução, sem ligar os 25 termos ainda desativados.
+
+## 4. Recomendação em cada linha
+Acrescentar às abas gerais e por equipe uma coluna **Sugestão preliminar**, sem mudar os dados originais:
+
+- Partes/Advogados → “Conferir manualmente antes de ajustar o termo”.
+- Só no texto → “Validar amostra e decidir se a busca deve ser ampla ou estrita”.
+- Não localizado → “Revisar grafia, variações e texto original”.
+- Fora do DJEN → “Não contar como falha do DJEN; avaliar fonte legada”.
+- Só no Teste → “Conferir data, duplicidade e ausência de correspondência no Kurier”.
+
+Manter **Decisão da equipe** em branco e adicionar listas de opções, observações e responsável. As sugestões serão identificadas como preliminares, nunca como conclusão automática.
+
+## 5. Apresentação e verificação
+- Preservar o estilo e todas as abas existentes; criar uma navegação curta no resumo e gráficos simples para cobertura e causas.
+- Usar fórmulas para todos os percentuais e totais novos, de modo que a planilha possa ser recalculada.
+- Recalcular no LibreOffice, verificar ausência de erros de fórmula e conferir se os totais continuam 366, 129, 39 e os demais valores originais.
+- Conferir visualmente as abas novas e o Resumo, inclusive largura das colunas, percentuais, textos e gráficos, antes de anexar a versão v2 em Files.
+- Não alterar o aplicativo, o Supabase, os termos ativos ou os vínculos das coordenações.
