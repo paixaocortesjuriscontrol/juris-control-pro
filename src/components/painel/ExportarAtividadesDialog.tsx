@@ -11,6 +11,7 @@ import { toast } from "sonner";
 export const EXPORT_TIPOS = [
   { value: "tarefa", label: "Tarefas" },
   { value: "ata", label: "Atas" },
+  { value: "defesa", label: "Defesas" },
   { value: "evento", label: "Eventos" },
   { value: "prazo", label: "Prazos" },
   { value: "audiencia", label: "Audiências" },

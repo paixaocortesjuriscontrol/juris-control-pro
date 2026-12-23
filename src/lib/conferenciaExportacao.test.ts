@@ -12,6 +12,17 @@ const t = (o: Partial<ItemConferencia>): ItemConferencia => ({
 });
 
 describe("conferência da exportação", () => {
+  it("Defesas ignora prazo comum inclusive com fatal dentro do período", () => {
+    const f = { ...base, tipos: ["defesa"] };
+    const r = compararExportacao([
+      t({ chave: "t:defesa", eh_defesa: true }),
+      t({ chave: "t:comum", eh_defesa: false, data_vencimento: "2026-12-05", data_fatal: "2026-11-29" }),
+    ], ["t:defesa"], f);
+    assert.equal(r.totalBanco, 1);
+    assert.equal(r.totalExportado, 1);
+    assert.deepEqual(r.faltantes, []);
+    assert.deepEqual(r.tiposCobertos, ["prazo"]);
+  });
   it("detecta prazo que faltou na planilha", () => {
     const r = compararExportacao([t({ chave: "t:a" }), t({ chave: "t:b" })], ["t:a"], base);
     assert.equal(r.totalBanco, 2);

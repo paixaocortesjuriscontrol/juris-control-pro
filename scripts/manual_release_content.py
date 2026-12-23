@@ -1,9 +1,12 @@
 """User-facing additions to the official manuals, verified against release features."""
 
-VERSION = "10.5.86"
+VERSION = "10.5.87"
 RELEASE_DATE = "23 de dezembro de 2026"
 
 CHAPTERS = [
+    ("Novidades da versão 10.5.87", "Defesas no relatório de atividades.", [
+        ("Exportar Defesas", ["No Painel de Controle, abra Exportar Atividade e marque Defesas no painel lateral direito para gerar o Excel somente com os prazos marcados como defesa.", "Os filtros de datas, situações, pessoas e coordenações continuam valendo. O relatório mantém processo, descrição e demais informações do prazo.", "Prazos inclui todos os prazos, inclusive defesas. Selecionar Prazos e Defesas juntos, ou Todos os tipos, não duplica registros. Defesa continua sendo prazo no Excel e não altera nenhum cadastro."]),
+    ]),
     ("Novidades da versão 10.5.86", "Vários lembretes personalizados por atividade.", [
         ("Adicionar vários avisos", ["Na ficha de tarefa, ata, prazo, audiência ou evento, selecione Lembrete personalizado: Sim e use Adicionar outro lembrete.", "Cada aviso tem sua própria antecedência, opção de dias úteis e feriados e data prevista. Zero significa no próprio dia. Avisos iguais não podem ser salvos.", "Remover exclui só aquele aviso. Escolher Não remove todos após salvar; cancelar a ficha não altera nada."]),
         ("Envio", ["Os lembretes usam os canais e preferências já habilitados. Não mudam vencimentos nem criam atividades.", "Avisos já enviados não são repetidos; avisos com data passada não são enviados retroativamente. Atividades concluídas ou canceladas não recebem lembrete."]),

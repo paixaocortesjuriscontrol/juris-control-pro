@@ -14,6 +14,18 @@ export function contarDefesas(itens: Parameters<typeof isPrazoDefesa>[0][]): num
   return itens.filter(isPrazoDefesa).length;
 }
 
+/** Defesas são consultadas como prazos; o recorte é aplicado depois da leitura. */
+export function tiposConsultaExportacao(tipos: string[]): string[] {
+  return Array.from(new Set(tipos.map(tipo => tipo === "defesa" ? "prazo" : tipo)));
+}
+
+export function itemCasaTiposExportacao(
+  item: Parameters<typeof isPrazoDefesa>[0], tipo: string, tipos: string[],
+): boolean {
+  return tipos.length === 0 || tipos.includes(tipo) ||
+    (tipos.includes("defesa") && isPrazoDefesa(item));
+}
+
 /** Edição que não mudou a escolha não envia o campo novamente. */
 export function camposMarcacaoDefesa(escolha: boolean, original?: boolean): { eh_defesa?: boolean } {
   return original !== undefined && original === escolha ? {} : { eh_defesa: escolha };

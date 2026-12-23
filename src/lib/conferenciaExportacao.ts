@@ -3,6 +3,8 @@
  * lê tarefas/prazos/atas, audiências e eventos direto das tabelas (mesma
  * sessão, RLS valendo) com os filtros escolhidos e compara com a planilha.
  */
+import { tiposConsultaExportacao, itemCasaTiposExportacao } from "./prazoDefesa";
+
 export type TipoConferido = "prazo" | "tarefa" | "ata" | "audiencia" | "evento";
 export const TIPOS_CONFERIDOS: TipoConferido[] = ["prazo", "tarefa", "ata", "audiencia", "evento"];
 export const NOMES_TIPO_CONFERIDO: Record<TipoConferido, string> = {
@@ -22,6 +24,7 @@ export interface ItemConferencia {
   coordenacao_id?: string | null;
   processo_id?: string | null;
   criado_por?: string | null;
+  eh_defesa?: boolean;
   responsaveis: string[];
   envolvidos: string[];
 }
@@ -68,10 +71,10 @@ export const statusAudiencia = (s?: string | null) =>
   s === "cumprido" || s === "concluido" ? "concluido" : s || "pendente";
 
 export const tiposConferidos = (tipos: string[]): TipoConferido[] =>
-  tipos.length === 0 ? TIPOS_CONFERIDOS : TIPOS_CONFERIDOS.filter((t) => tipos.includes(t));
+  tipos.length === 0 ? TIPOS_CONFERIDOS : TIPOS_CONFERIDOS.filter((t) => tiposConsultaExportacao(tipos).includes(t));
 
 export function itemCasaFiltros(t: ItemConferencia, f: FiltrosConferencia): boolean {
-  if (t.tipo === "outro" || !tiposConferidos(f.tipos).includes(t.tipo)) return false;
+  if (t.tipo === "outro" || !itemCasaTiposExportacao(t, t.tipo, f.tipos)) return false;
   if (f.agendadoPorMim && String(t.criado_por ?? "") !== String(f.usuarioId ?? "")) return false;
   const st = (t.status ?? "").toLowerCase();
   if (f.situacoes.length > 0) {
@@ -228,7 +231,7 @@ export async function buscarItensConferencia(
 
   // Tarefas (prazos, tarefas, atas e as audiências/eventos antigos guardados como tarefa)
   const tarefas = (await lerPorCampos(
-    "tarefas", "id, titulo, descricao, tipo_tarefa, status, data_vencimento, data_fatal, created_at, coordenacao_id, processo_id, criado_por",
+    "tarefas", "id, titulo, descricao, tipo_tarefa, status, data_vencimento, data_fatal, created_at, coordenacao_id, processo_id, criado_por, eh_defesa",
     cad ? ["created_at"] : ["data_vencimento", "data_fatal"], true,
   )).filter((r) => tipos.includes(classificarTarefa(r.tipo_tarefa) as TipoConferido));
   const tIds = tarefas.map((r) => String(r.id));
@@ -242,7 +245,7 @@ export async function buscarItensConferencia(
     chave: `t:${r.id}`, tipo: classificarTarefa(r.tipo_tarefa), titulo: r.titulo, descricao: r.descricao ?? null, status: r.status,
     data_vencimento: r.data_vencimento, data_fatal: r.data_fatal, created_at: r.created_at,
     coordenacao_id: r.coordenacao_id, processo_id: r.processo_id ?? null,
-    criado_por: r.criado_por ?? null,
+    criado_por: r.criado_por ?? null, eh_defesa: r.eh_defesa === true,
     responsaveis: tResp.get(String(r.id)) ?? [], envolvidos: tEnv.get(String(r.id)) ?? [],
   }));
 

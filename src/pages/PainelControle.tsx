@@ -1,4 +1,4 @@
-import { isPrazoDefesa, contarDefesas } from "@/lib/prazoDefesa";
+import { isPrazoDefesa, contarDefesas, tiposConsultaExportacao, itemCasaTiposExportacao } from "@/lib/prazoDefesa";
 import { itemCasaNumeroBusca } from "@/lib/numerosBuscaItem";
 import { buscarItensSemProcessoPorNumero } from "@/lib/buscarItensPorNumeroNoTexto";
 import { normalizarCargo as normalizarCargoCanonico } from "@/lib/permissoesMenuCoordenacao";
@@ -1569,7 +1569,7 @@ export default function PainelControle() {
         dataFim: dFim,
         // Aplicar o tipo já na consulta evita carregar categorias não
         // relacionadas e reduz o volume dos relatórios recortados.
-        tipos: tipos.length > 0 ? tipos : undefined,
+        tipos: tipos.length > 0 ? tiposConsultaExportacao(tipos) : undefined,
         ...(statusEscolhidos.length > 0 ? { statusIn: Array.from(new Set(statusEscolhidos)) } : {}),
       };
       const coletados: any[] = [];
@@ -1591,7 +1591,7 @@ export default function PainelControle() {
 
     const recorrentesVistos = new Set<string>();
     const itensExport = baseItens.filter((it: any) => {
-      if (tipos.length > 0 && !tipos.includes(classificarItem(it))) return false;
+      if (!itemCasaTiposExportacao(it, classificarItem(it), tipos)) return false;
       // "Agendadas por mim" escolhe o próprio relatório: vale tanto para a lista
       // da tela quanto para a busca feita no período escolhido.
       if (agendadoPorMim && (!user?.id || String((it as any).criado_por ?? "") !== String(user.id))) return false;
@@ -2031,7 +2031,7 @@ export default function PainelControle() {
     const periodoLabel =
       !inicio && !fim ? "Todas as datas" : inicio === fim ? fmtBr(inicio) : `${fmtBr(inicio)} a ${fmtBr(fim)}`;
     const nomesTipo: Record<string, string> = {
-      tarefa: "Tarefas", ata: "Atas", evento: "Eventos", prazo: "Prazos", audiencia: "Audiências", parcelamento: "Parcelamentos",
+      tarefa: "Tarefas", ata: "Atas", defesa: "Defesas", evento: "Eventos", prazo: "Prazos", audiencia: "Audiências", parcelamento: "Parcelamentos",
     };
     const tiposLabel = tipos.length === 0 ? "Todos os tipos" : tipos.map((t) => nomesTipo[t] ?? t).join(", ");
     const tipoSingular: Record<string, string> = {

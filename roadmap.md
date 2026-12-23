@@ -1,5 +1,10 @@
 # Roadmap
 
+## Defesas na exportação (23/12/2026)
+- [x] Opção Defesas no painel lateral e filtro de prazos marcados, sem duplicar registros
+- [x] Conferência independente usa a mesma marcação, inclusive na inclusão de itens pela data fatal
+- [x] 28 testes e três downloads simulados conferidos, compilação sem erros da versão 10.5.87
+
 ## Vários lembretes personalizados (23/12/2026)
 - [x] Lista persistente com validação e compatibilidade com lembrete antigo
 - [x] Adicionar, editar, remover e conferir a data de cada aviso na ficha

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isPrazoDefesa, contarDefesas, camposMarcacaoDefesa, tituloContemDefesa } from "./prazoDefesa";
+import { isPrazoDefesa, contarDefesas, camposMarcacaoDefesa, tituloContemDefesa, tiposConsultaExportacao, itemCasaTiposExportacao } from "./prazoDefesa";
 
 test("digitar a palavra defesa reconhece início, meio, fim e pontuação sem distinguir maiúsculas", () => {
   for (const titulo of ["DEFESA prévia", "Prazo de DeFeSa para audiência", "APRESENTAR DEFESA", "(defesa)", "defesa: documentos", "Apresentar-defesa"]) {
@@ -38,4 +38,25 @@ test("marcar e desmarcar salva apenas o indicador, sem mudar datas ou vínculos"
   assert.deepEqual(camposMarcacaoDefesa(false, true), { eh_defesa: false });
   assert.deepEqual(camposMarcacaoDefesa(true, true), {});
   assert.deepEqual(camposMarcacaoDefesa(false), { eh_defesa: false });
+});
+
+const itensExportacao = [
+  { id: "defesa", tipo: "prazo", eh_defesa: true },
+  { id: "comum", tipo: "prazo", eh_defesa: false },
+  { id: "evento", tipo: "evento", eh_defesa: false },
+];
+for (const [tipos, esperado] of [
+  [["defesa"], ["defesa"]],
+  [["prazo"], ["defesa", "comum"]],
+  [["prazo", "defesa"], ["defesa", "comum"]],
+  [["defesa", "evento"], ["defesa", "evento"]],
+  [[], ["defesa", "comum", "evento"]],
+] as [string[], string[]][]) {
+  test(`exportação ${tipos.join(" + ") || "todos"} respeita o recorte sem duplicar`, () => {
+    assert.deepEqual(itensExportacao.filter(i => itemCasaTiposExportacao(i, i.tipo, tipos)).map(i => i.id), esperado);
+  });
+}
+test("consulta Defesas como prazo e remove tipos repetidos", () => {
+  assert.deepEqual(tiposConsultaExportacao(["defesa"]), ["prazo"]);
+  assert.deepEqual(tiposConsultaExportacao(["prazo", "defesa", "evento"]), ["prazo", "evento"]);
 });
