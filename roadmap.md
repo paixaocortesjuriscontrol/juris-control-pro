@@ -1,5 +1,11 @@
 # Roadmap
 
+## Busca Geral somente na Coordenação Teste (23/12/2026)
+- [x] Conferir 14 termos ativos e guardar configurações originais
+- [ ] Alterar somente os 14 ativos para Geral e conferir isolamento
+- [ ] Reexecutar 17, 18 e 21/12/2026 com segurança
+- [ ] Gerar nova comparação com percentuais e sugestões
+
 ## Lista do Painel: dia primeiro (23/12/2026)
 - [x] Dia lido direto em qualquer Mostrar por, sem esperar o mês
 - [x] Linhas prontas não ficam escondidas pelos vencidos anteriores; aviso Buscando… e lote em espera
