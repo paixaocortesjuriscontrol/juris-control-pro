@@ -1,8 +1,9 @@
 // Versão do sistema - atualizar a cada release
-export const APP_VERSION = "10.5.87";
+export const APP_VERSION = "10.5.88";
 
 // Changelog resumido (opcional, para referência interna)
 export const VERSION_HISTORY = [
+  { version: "10.5.88", date: "2026-12-23", notes: "Desempenho da Lista do Painel: em qualquer Mostrar por, o dia escolhido é lido direto, sem esperar o mês; linhas que já chegaram não ficam mais escondidas enquanto os vencidos anteriores carregam. Durante o complemento aparece Buscando… e as ações em lote aguardam." },
   { version: "10.5.87", date: "2026-12-23", notes: "Relatório de atividades: opção Defesas para exportar somente os prazos marcados, mantendo os filtros e a conferência dos totais, sem duplicar ao selecionar também Prazos." },
   { version: "10.5.86", date: "2026-12-23", notes: "Vários lembretes personalizados por atividade: adicionar ou remover avisos com antecedência, dias úteis e data prevista individuais. Mantidos os canais, preferências, vencimentos e proteção contra envios duplicados." },
   { version: "10.5.85", date: "2026-12-22", notes: "Prazos: opção É uma defesa? Sim/Não no cadastro e na edição. Painel: aba Defesas ao lado de Atas, com os prazos marcados e seus respectivos processos, respeitando os filtros. Sem mudar o tipo, datas, pessoas, lembretes ou vínculos com audiências." },

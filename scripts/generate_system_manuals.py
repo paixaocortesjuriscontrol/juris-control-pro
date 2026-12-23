@@ -29,7 +29,7 @@ OUT.mkdir(parents=True, exist_ok=True)
 
 # Capítulos extras do manual do Painel, escolhidos por título para não depender da ordem da lista.
 PAINEL_CAPITULOS = capitulos(
-    "Novidades da versão 10.5.87", "Novidades da versão 10.5.86", "Novidades da versão 10.5.85", "Novidades", "Coordenações", "Atas", "Checklists", "Acompanhamento especial", "Pautas de Julgamento"
+    "Novidades da versão 10.5.88", "Novidades da versão 10.5.87", "Novidades da versão 10.5.86", "Novidades da versão 10.5.85", "Novidades", "Coordenações", "Atas", "Checklists", "Acompanhamento especial", "Pautas de Julgamento"
 )
 
 NAVY = colors.HexColor("#111B34")

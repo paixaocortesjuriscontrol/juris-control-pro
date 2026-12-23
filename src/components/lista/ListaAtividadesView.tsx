@@ -194,6 +194,8 @@ interface ListaAtividadesViewProps {
    */
   externalItems?: ItemAgendaUnificado[];
   externalLoading?: boolean;
+  /** Ainda chegam itens complementares: mostra as linhas, avisa e segura as ações em lote. */
+  externalCompletando?: boolean;
   /**
    * Quando definido, sobrescreve o filtro de coordenação interno.
    * Use "" (string vazia) ou "all" para não filtrar por coordenação (admin vendo tudo).
@@ -226,6 +228,7 @@ export default function ListaAtividadesView({
   onItemClick,
   externalItems,
   externalLoading = false,
+  externalCompletando = false,
   forcedCoordenacaoId,
   forcedResponsavelId,
   etiquetasValue,
@@ -1133,7 +1136,8 @@ export default function ListaAtividadesView({
                   <Button
                     size="sm"
                     variant="default"
-                    disabled={bulkLoading}
+                    disabled={bulkLoading || externalCompletando}
+                    title={externalCompletando ? "Aguarde a lista terminar de carregar" : undefined}
                     onClick={concluirEmLote}
                     className="h-7 gap-1.5"
                   >
@@ -1190,6 +1194,7 @@ export default function ListaAtividadesView({
                               : false
                         }
                         onCheckedChange={toggleAll}
+                        disabled={externalCompletando}
                         aria-label="Selecionar todos"
                       />
                     </TableHead>
@@ -1426,6 +1431,12 @@ export default function ListaAtividadesView({
               <div className="flex items-center gap-1">
                 <Clock className="h-3 w-3" />
                 {total.toLocaleString("pt-BR")} resultado(s)
+                {externalCompletando && !isLoading && (
+                  <span className="ml-1 inline-flex items-center gap-1" data-testid="lista-completando">
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                    Buscando…
+                  </span>
+                )}
               </div>
               <div className="flex items-center gap-2">
                 <Button

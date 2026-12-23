@@ -1,5 +1,10 @@
 # Roadmap
 
+## Lista do Painel: dia primeiro (23/12/2026)
+- [x] Dia lido direto em qualquer Mostrar por, sem esperar o mês
+- [x] Linhas prontas não ficam escondidas pelos vencidos anteriores; aviso Buscando… e lote em espera
+- [x] Versão 10.5.88, manuais e testes da regra
+
 ## Defesas na exportação (23/12/2026)
 - [x] Opção Defesas no painel lateral e filtro de prazos marcados, sem duplicar registros
 - [x] Conferência independente usa a mesma marcação, inclusive na inclusão de itens pela data fatal

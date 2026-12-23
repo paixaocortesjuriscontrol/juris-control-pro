@@ -123,6 +123,7 @@ import { diasEventoAgenda } from "@/lib/diasEventoAgenda";
 import { useModeloTarefaItens } from "@/hooks/useModeloTarefaItens";
 import { useSituacoesPainel, statusCasaSituacao } from "@/hooks/useSituacoesPainel";
 import { contarItensPorSituacao, filtroEhProtocoladosBaixados, situacoesEfetivasPainel, SITUACOES_PROTOCOLADOS_BAIXADOS } from "@/lib/situacoesPainel";
+import { estadoCargaLista, intervaloReaproveitadoDoMes } from "@/lib/estadoCargaLista";
 import { precisaResumoGeralComentarios, deveAguardarResumoComentarios } from "@/lib/consultaIndicadores";
 import { MAX_ITENS_VISIVEIS_DIA, selecionarItensVisiveisCalendario } from "@/lib/comentariosCalendario";
 import { AtividadeBadge } from "@/components/comum/AtividadeBadge";
@@ -1436,6 +1437,9 @@ export default function PainelControle() {
   // saem dele, e a busca própria lê só o que fica fora do mês. "Cadastradas por
   // mim" muda o escopo, então não reaproveita.
   const reaproveitarMesLista = listaRefAtiva && !listaSoMinhas;
+  // Com o mês ainda carregando, o dia é lido direto: a Lista não espera o mês.
+  const mesProntoRef = useRef(false);
+  mesProntoRef.current = !totaisCarregando;
   const listaRefQuery = useQuery({
     // Prefixo "agenda-unificada": recarrega sozinha quando uma atividade é salva.
     queryKey: ["agenda-unificada", "painel-lista-dia-ref", refDiaLista, diaListaEfetivo, listaSoMinhas, listaSemProcesso, reaproveitarMesLista ? `${rangeInicioStr}:${rangeFimStr}` : "", JSON.stringify(filtrosListaRef), user?.id],
@@ -1449,7 +1453,7 @@ export default function PainelControle() {
         userId: user?.id,
         somenteCriadoPor: listaSoMinhas ? user?.id : undefined,
         semProcesso: listaSemProcesso,
-        jaCarregado: reaproveitarMesLista ? { inicio: rangeInicioStr, fim: rangeFimStr } : null,
+        jaCarregado: intervaloReaproveitadoDoMes(reaproveitarMesLista, mesProntoRef.current, { inicio: rangeInicioStr, fim: rangeFimStr }),
       }),
   });
   // Itens da busca própria, antes do filtro de atividades (para os chips do topo).
@@ -1464,7 +1468,7 @@ export default function PainelControle() {
     [listaRefAtiva, listaRefQuery.data, reaproveitarMesLista, itensAgenda, diaListaEfetivo, refDiaLista],
   );
   const listaRefCarregando =
-    listaRefAtiva && ((listaRefQuery.isFetching && !listaRefQuery.data) || (reaproveitarMesLista && totaisCarregando));
+    listaRefAtiva && listaRefQuery.isFetching && !listaRefQuery.data;
   const itensListaVisiveis = useMemo(() => {
     const base = listaRefAtiva
       ? itensListaRefBase.filter((i: any) => passaFiltrosPainel(i, true))
@@ -1475,6 +1479,28 @@ export default function PainelControle() {
         : itensListaExibidos;
     return listaPorDia && listaSemProcesso ? base.filter(itemSemProcesso) : base;
   }, [listaRefAtiva, itensListaRefBase, usarListaDiaRapida, listaDiaQuery.data, passaFiltrosPainel, usarFatalLista, diaListaEfetivo, itensListaExibidos, listaPorDia, listaSemProcesso]);
+  // Linhas que já chegaram aparecem na hora; leituras que só acrescentam itens
+  // (vencidos anteriores, resto do período) não escondem a Lista.
+  const cargaLista = estadoCargaLista({
+    bloqueante: resumoComentariosInicialPendente,
+    carregando:
+      buscaGlobalAtiva && !drill
+        ? buscaGlobalQuery.isLoading
+        : listaRefAtiva
+          ? listaRefQuery.isLoading
+          : listaPorDia
+            ? (listaDiaRapidaAtiva ? !usarListaDiaRapida && listaDiaQuery.isLoading : isLoading)
+            : isLoading,
+    complemento:
+      buscaGlobalAtiva && !drill
+        ? false
+        : listaRefAtiva
+          ? false
+          : listaPorDia
+            ? listaDiaRapidaAtiva && !usarListaDiaRapida
+            : totaisCarregando || (vencidosAtivo && (vencidosQuery.isLoading || vencidosQuery.isPlaceholderData || !!vencidosQuery.hasNextPage || vencidosQuery.isFetchingNextPage)),
+    temItens: itensListaVisiveis.length > 0,
+  });
   const navDiaLista = (delta: number) => {
     const d = addDays(new Date(`${diaListaEfetivo}T12:00:00`), delta);
     setDiaLista(format(d, "yyyy-MM-dd"));
@@ -3716,17 +3742,8 @@ export default function PainelControle() {
               onItemClick={handleItemClick}
               onRequestNovo={() => { setSelectedItem(null); setViewMode("agenda"); setNovoItemData(null); setNovoItemTipo("tarefa"); }}
               externalItems={comDataPublicacao(itensListaVisiveis)}
-              externalLoading={
-                resumoComentariosInicialPendente || (
-                  buscaGlobalAtiva && !drill
-                    ? buscaGlobalQuery.isLoading
-                    : listaRefAtiva
-                      ? listaRefQuery.isLoading || (reaproveitarMesLista && isLoading)
-                    : listaPorDia
-                      ? (listaDiaRapidaAtiva ? !usarListaDiaRapida && listaDiaQuery.isLoading : isLoading)
-                      : isLoading || (vencidosAtivo && vencidosQuery.isLoading)
-                )
-              }
+              externalLoading={cargaLista.esqueleto}
+              externalCompletando={cargaLista.completando}
               forcedCoordenacaoId={listaForcedCoordenacaoId}
               forcedResponsavelId={tabMode === "pessoal" ? (user?.id ?? undefined) : undefined}
               etiquetasValue={listaEtiquetas}

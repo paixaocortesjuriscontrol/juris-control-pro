@@ -1,9 +1,12 @@
 """User-facing additions to the official manuals, verified against release features."""
 
-VERSION = "10.5.87"
+VERSION = "10.5.88"
 RELEASE_DATE = "23 de dezembro de 2026"
 
 CHAPTERS = [
+    ("Novidades da versão 10.5.88", "Lista do Painel mostra primeiro o dia escolhido.", [
+        ("Carregamento da Lista", ["No Painel de Controle, a Lista lê direto o dia escolhido em qualquer opção de Mostrar por, sem esperar o mês inteiro. O mês continua carregando por trás para os cartões e o calendário.", "Em períodos, Protocolados/Baixados e buscas, as linhas que já chegaram aparecem na hora. Enquanto os itens vencidos de meses anteriores ainda chegam, aparece Buscando… ao lado do total.", "Durante esse complemento, Selecionar todos e Concluir em lote ficam desativados, para ninguém concluir uma lista incompleta. Com o filtro Com/Sem comentários, a Lista continua aguardando o resumo."]),
+    ]),
     ("Novidades da versão 10.5.87", "Defesas no relatório de atividades.", [
         ("Exportar Defesas", ["No Painel de Controle, abra Exportar Atividade e marque Defesas no painel lateral direito para gerar o Excel somente com os prazos marcados como defesa.", "Os filtros de datas, situações, pessoas e coordenações continuam valendo. O relatório mantém processo, descrição e demais informações do prazo.", "Prazos inclui todos os prazos, inclusive defesas. Selecionar Prazos e Defesas juntos, ou Todos os tipos, não duplica registros. Defesa continua sendo prazo no Excel e não altera nenhum cadastro."]),
     ]),
