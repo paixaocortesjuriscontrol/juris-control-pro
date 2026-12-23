@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Link2, Loader2, Plus, Trash2, FolderPlus } from "lucide-react";
 import { toast } from "sonner";
-import { TIPOS_VINCULO_PROCESSO, direcaoVinculo, vinculoValido } from "@/lib/vinculosProcesso";
+import { TIPOS_VINCULO_PROCESSO, direcaoVinculo, resultadoBuscaVinculo, vinculoValido } from "@/lib/vinculosProcesso";
 
 interface ProcessoBase {
   id: string;
@@ -52,6 +52,7 @@ export function ProcessosVinculadosSection({ processo }: { processo: ProcessoBas
   const [resultados, setResultados] = useState<{ id: string; numero: string | null; polo_ativo: string | null }[]>([]);
   const [selecionado, setSelecionado] = useState<string | null>(null);
   const [buscando, setBuscando] = useState(false);
+  const [avisoBusca, setAvisoBusca] = useState<{ texto: string; podeCriar: boolean } | null>(null);
   const [salvando, setSalvando] = useState(false);
   const [novoNumero, setNovoNumero] = useState("");
   const [novoAtivo, setNovoAtivo] = useState(processo.polo_ativo ?? "");
@@ -78,7 +79,7 @@ export function ProcessosVinculadosSection({ processo }: { processo: ProcessoBas
   });
 
   const limpar = () => {
-    setModo(null); setTipo(""); setDescricao(""); setBusca(""); setResultados([]); setSelecionado(null); setNovoNumero("");
+    setModo(null); setTipo(""); setDescricao(""); setBusca(""); setResultados([]); setSelecionado(null); setNovoNumero(""); setAvisoBusca(null);
   };
 
   const buscar = async () => {
@@ -92,8 +93,12 @@ export function ProcessosVinculadosSection({ processo }: { processo: ProcessoBas
         const r = await supabase.from("processos").select("id, numero, polo_ativo").ilike("numero", `%${busca.trim()}%`).limit(10);
         lista = r.data ?? [];
       }
-      setResultados(lista.map((p: any) => ({ id: p.id, numero: p.numero, polo_ativo: p.polo_ativo ?? null })).filter((p) => p.id !== processo.id).slice(0, 10));
-      if (!lista.length) toast.info("Nenhum processo encontrado.");
+      const r = resultadoBuscaVinculo(lista.map((p: any) => ({ id: p.id, numero: p.numero, polo_ativo: p.polo_ativo ?? null })), processo.id);
+      const candidatos = r.candidatos.slice(0, 10);
+      setResultados(candidatos);
+      // Com um único processo encontrado, ele já fica escolhido; com vários, a pessoa escolhe.
+      setSelecionado(candidatos.length === 1 ? candidatos[0].id : null);
+      setAvisoBusca(r.aviso ? { texto: r.aviso, podeCriar: r.podeCriar } : null);
     } finally { setBuscando(false); }
   };
 
@@ -204,7 +209,22 @@ export function ProcessosVinculadosSection({ processo }: { processo: ProcessoBas
               ))}
             </div>
           )}
+          {avisoBusca && (
+            <div role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm flex flex-wrap items-center justify-between gap-2">
+              <span>{avisoBusca.texto}</span>
+              {avisoBusca.podeCriar && (
+                <Button size="sm" variant="outline" onClick={() => { setNovoNumero(busca.trim()); setAvisoBusca(null); setModo("novo"); }}>
+                  <FolderPlus className="h-4 w-4 mr-1" /> Criar processo vinculado
+                </Button>
+              )}
+            </div>
+          )}
           {camposTipo}
+          {!selecionado && !avisoBusca && (
+            <p className="text-xs text-muted-foreground text-right">
+              {resultados.length ? "Clique no processo da lista acima para liberar o botão Vincular." : "Busque o número do outro processo e escolha-o na lista para liberar o botão Vincular."}
+            </p>
+          )}
           <div className="flex justify-end gap-2">
             <Button variant="ghost" onClick={limpar}>Cancelar</Button>
             <Button onClick={salvarExistente} disabled={salvando || !selecionado || !vinculoValido(tipo, descricao)}>

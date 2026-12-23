@@ -1,8 +1,9 @@
 // Versão do sistema - atualizar a cada release
-export const APP_VERSION = "10.5.88";
+export const APP_VERSION = "10.5.89";
 
 // Changelog resumido (opcional, para referência interna)
 export const VERSION_HISTORY = [
+  { version: "10.5.89", date: "2026-12-23", notes: "Processos vinculados: a busca explica quando o número digitado é o do próprio processo aberto ou não está cadastrado, oferece criar o processo já vinculado e escolhe sozinha o único processo encontrado." },
   { version: "10.5.88", date: "2026-12-23", notes: "Desempenho da Lista do Painel: em qualquer Mostrar por, o dia escolhido é lido direto, sem esperar o mês; linhas que já chegaram não ficam mais escondidas enquanto os vencidos anteriores carregam. Durante o complemento aparece Buscando… e as ações em lote aguardam." },
   { version: "10.5.87", date: "2026-12-23", notes: "Relatório de atividades: opção Defesas para exportar somente os prazos marcados, mantendo os filtros e a conferência dos totais, sem duplicar ao selecionar também Prazos." },
   { version: "10.5.86", date: "2026-12-23", notes: "Vários lembretes personalizados por atividade: adicionar ou remover avisos com antecedência, dias úteis e data prevista individuais. Mantidos os canais, preferências, vencimentos e proteção contra envios duplicados." },
