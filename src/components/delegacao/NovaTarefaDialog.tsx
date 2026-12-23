@@ -11,7 +11,9 @@ import { baixarDocumentoArmazenado } from "@/utils/signedUrl";
 import { invalidarItensAgenda } from "@/lib/invalidarItensAgenda";
 import { sincronizarWorkflowPorItem } from "@/lib/workflowExecutor";
 import { situacoesDisponiveis } from "@/constants/situacoesItem";
-import { ehDataPassada, avisoSeDataPassada, resumoDatas } from "@/lib/dataPassada";
+import { ehDataPassada, avisoSeDataPassada, resumoDatas, textoDatasGravadas } from "@/lib/dataPassada";
+import { useAvisoDatasNaoSalvas } from "@/hooks/useAvisoDatasNaoSalvas";
+import { ConfirmacaoDatasAlerta } from "@/components/shared/ConfirmacaoDatasAlerta";
 import { usePermissoesSituacao } from "@/hooks/usePermissoesSituacao";
 import { ModeloTituloPicker } from "@/components/modelos/ModeloTituloPicker";
 import { EtiquetaPicker } from "@/components/etiquetas/EtiquetaPicker";
@@ -794,6 +796,13 @@ export function NovaTarefaDialog({
   const datasConfirmadasRef = useRef<string | null>(null);
   const [confirmacaoDatas, setConfirmacaoDatas] = useState<{ chave: string; texto: string; values: FormValues } | null>(null);
   const datasOriginaisRef = useRef<string | null>(null);
+  const datasPendentes = useAvisoDatasNaoSalvas({
+    open,
+    pendente: !!confirmacaoDatas,
+    titulo: confirmacaoDatas?.values?.titulo as string | undefined,
+    limpar: () => setConfirmacaoDatas(null),
+    fechar: () => onOpenChange(false),
+  });
   async function onSubmit(values: FormValues) {
     logTentativa("inicio", { editar: !!tarefaParaEditar?.id, recorrenciaTipo, recorrenciaFim, situacao, responsaveisIds, values });
     if (recorrenciaTipo !== "nenhuma" && !recorrenciaFim) {
@@ -805,9 +814,11 @@ export function NovaTarefaDialog({
       if (aviso) toastSonner.warning(aviso);
     }
     setConfirmacaoDatas(null);
+    let datasAlteradas = false;
     {
       const r = resumoDatas(values.data_base, values.data_vencimento, values.data_fatal);
       const original = tarefaParaEditar?.id ? (datasOriginaisRef.current ?? resumoDatas(tarefaParaEditar.data_base, tarefaParaEditar.data_vencimento, tarefaParaEditar.data_fatal).chave) : null;
+      datasAlteradas = r.chave !== original;
       // Só pede confirmação quando as datas foram de fato alteradas (ou ao criar).
       if (r.chave !== original && datasConfirmadasRef.current !== r.chave) {
         const texto = recorrenciaTipo !== "nenhuma" && tarefaParaEditar?.id
@@ -1166,6 +1177,8 @@ export function NovaTarefaDialog({
       if (manterAbertoParaNovo) {
         resetFormForNew();
       } else {
+        // Mostra as datas que ficaram gravadas, para a pessoa conferir sem reabrir a ficha.
+        if (datasAlteradas) toastSonner.success(textoDatasGravadas("prevista", values.data_vencimento, values.data_fatal), { duration: 8000 });
         onOpenChange(false);
         onSuccess?.();
       }
@@ -2027,16 +2040,13 @@ export function NovaTarefaDialog({
             "Somente esta / Toda a série" (BaixaOcorrenciaBar); o botão Salvar
             da tarefa-pai é omitido para não confundir. */}
         {confirmacaoDatas && (
-          <div role="alert" className="mx-4 my-2 shrink-0 rounded-md border border-primary/40 bg-primary/5 p-3 flex flex-col sm:flex-row sm:items-center gap-3">
-            <div className="flex-1 text-sm">
-              <p className="font-semibold">Confirme as datas</p>
-              <p className="whitespace-pre-line text-muted-foreground">{confirmacaoDatas.texto}</p>
-            </div>
-            <div className="flex gap-2 justify-end">
-              <Button type="button" variant="outline" size="sm" onClick={() => { setConfirmacaoDatas(null); toastSonner.dismiss("confirmacao-datas"); }}>Voltar e corrigir</Button>
-              <Button type="button" size="sm" onClick={() => { const c = confirmacaoDatas!; datasConfirmadasRef.current = c.chave; setConfirmacaoDatas(null); toastSonner.dismiss("confirmacao-datas"); void onSubmit(c.values); }}>Confirmar e salvar</Button>
-            </div>
-          </div>
+          <ConfirmacaoDatasAlerta
+            texto={confirmacaoDatas.texto}
+            tentouFechar={datasPendentes.tentouFechar}
+            onVoltar={() => { setConfirmacaoDatas(null); toastSonner.dismiss("confirmacao-datas"); toastSonner.dismiss("datas-nao-salvas"); }}
+            onConfirmar={() => { const c = confirmacaoDatas!; datasConfirmadasRef.current = c.chave; setConfirmacaoDatas(null); toastSonner.dismiss("confirmacao-datas"); toastSonner.dismiss("datas-nao-salvas"); void onSubmit(c.values); }}
+            onFecharSemSalvar={datasPendentes.fecharSemSalvar}
+          />
         )}
         {rascunhoAtivo && rascunhoSalvoEm && (
           <p className="px-6 pt-2 text-[11px] text-muted-foreground shrink-0">
@@ -2061,7 +2071,7 @@ export function NovaTarefaDialog({
           <Button
             type="button"
             variant="outline"
-            onClick={() => onOpenChange(false)}
+            onClick={datasPendentes.pedirFechar}
             className="w-full sm:w-auto"
           >
             Cancelar
@@ -2121,7 +2131,7 @@ export function NovaTarefaDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={(o) => (o ? onOpenChange(o) : datasPendentes.pedirFechar())}>
       <DialogContent className="sm:max-w-2xl max-h-[90vh] flex flex-col p-0 overflow-hidden">
         {Body}
       </DialogContent>

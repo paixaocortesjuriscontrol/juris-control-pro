@@ -24,7 +24,8 @@ import { usePessoasEmLoteItens, labelTipoLote, type LoteItem, type LoteTipo, typ
 import { formatInTimeZone, fromZonedTime } from "date-fns-tz";
 import { sincronizarParticipantesTarefa } from "@/lib/sincronizarParticipantesTarefa";
 import { listarAtividadesLote, passaFiltroAtividade } from "@/lib/tipoAtividadeLote";
-import { ChevronRight, ArrowRightLeft, AlertTriangle, CalendarClock, Loader2, Search, UserCog, CheckCircle2 } from "lucide-react";
+import { agruparDePara, planoDesfazerLote, type EntradaLote, type MudancaLote } from "@/lib/remanejamentoLote";
+import { ChevronRight, ArrowRightLeft, AlertTriangle, CalendarClock, Loader2, Search, UserCog, CheckCircle2, Undo2 } from "lucide-react";
 
 interface Props {
   open: boolean;
@@ -135,6 +136,9 @@ export function RemanejamentoTarefasSheet({ open, onOpenChange }: Props) {
   const [confirmando, setConfirmando] = useState(false);
   const [aplicando, setAplicando] = useState(false);
   const [progresso, setProgresso] = useState(0);
+  // Último lote gravado nesta tela (só na sessão), para poder desfazer.
+  const [ultimoLote, setUltimoLote] = useState<EntradaLote[] | null>(null);
+  const [desfazendo, setDesfazendo] = useState(false);
 
   const campos = CAMPOS[tipoAtivo] ?? [];
   const ehEvento = tipoAtivo === "evento";
@@ -249,6 +253,45 @@ export function RemanejamentoTarefasSheet({ open, onOpenChange }: Props) {
   });
   const todosMarcados = itens.length > 0 && selecionados.length === itens.length;
 
+  // Itens (tarefas/prazos) cuja data já foi alterada hoje: aparecem destacados na conferência.
+  const idsTarefasSel = selecionados.filter((i) => i.fonte === "tarefa").map((i) => i.id);
+  const { data: alteradosHoje = new Set<string>() } = useQuery({
+    queryKey: ["remanejamento-alterados-hoje", JSON.stringify(idsTarefasSel)],
+    enabled: confirmando && idsTarefasSel.length > 0,
+    staleTime: 0,
+    queryFn: async () => {
+      const inicio = fromZonedTime(`${hojeBRT()}T00:00:00`, TZ).toISOString();
+      const achados = new Set<string>();
+      for (let i = 0; i < idsTarefasSel.length; i += 100) {
+        const { data, error } = await (supabase as any).from("auditoria_tarefas")
+          .select("tarefa_id, campos_alterados").in("tarefa_id", idsTarefasSel.slice(i, i + 100)).gte("created_at", inicio);
+        if (error) throw error;
+        (data || []).forEach((r: any) => {
+          const campos = Array.isArray(r.campos_alterados) ? r.campos_alterados : [];
+          if (campos.some((c: any) => ["data_vencimento", "data_fatal"].includes(c?.campo))) achados.add(r.tarefa_id);
+        });
+      }
+      return achados;
+    },
+  });
+  const ORDEM_CAMPO = ["data_vencimento", "data_audiencia", "data_inicio", "data_fatal", "data_base", "data_fim"];
+  const gruposDePara = useMemo(() => {
+    const mudancas: MudancaLote[] = [];
+    selecionados.forEach((i) => {
+      const novas = calculos.get(i.key)?.novas ?? {};
+      const campo = ORDEM_CAMPO.find((c) => novas[c]);
+      if (!campo) return;
+      const atual = i.datas?.[campo];
+      mudancas.push({
+        key: i.key, titulo: i.titulo, processo: i.processo_numero,
+        de: atual ? diaBRT(atual) : null, para: diaBRT(novas[campo]),
+        alteradoHoje: i.fonte === "tarefa" && alteradosHoje.has(i.id),
+      });
+    });
+    return agruparDePara(mudancas);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [calculos, alteradosHoje]);
+
   const regrasAtivas = campos.filter(({ campo }) => {
     if (ehEvento && campo === "data_fim" && fimJunto) return false;
     const r = regra(campo);
@@ -273,6 +316,7 @@ export function RemanejamentoTarefasSheet({ open, onOpenChange }: Props) {
     if (!selecionados.length || !temAlteracao || comErro.length) return;
     setAplicando(true); setProgresso(0);
     const erros: string[] = [];
+    const lote: EntradaLote[] = [];
     let ok = 0;
     for (let i = 0; i < selecionados.length; i++) {
       const item = selecionados[i];
@@ -290,6 +334,12 @@ export function RemanejamentoTarefasSheet({ open, onOpenChange }: Props) {
           const { data: gravadas, error } = await (supabase as any).from(tabela).update(patch).eq("id", item.id).select("id");
           if (error) throw error;
           if (!gravadas?.length) throw new Error("sem permissão para alterar este item");
+          if (Object.keys(novas).length) {
+            lote.push({
+              id: item.id, tabela, titulo: item.titulo, gravadas: novas,
+              anteriores: Object.fromEntries(Object.keys(novas).map((c) => [c, item.datas?.[c] ?? null])),
+            });
+          }
         }
         if (modoResp !== "manter" && novosResp.length && item.fonte === "audiencia") {
           const desejados = modoResp === "substituir" ? novosResp : Array.from(new Set([...item.responsaveis, ...novosResp]));
@@ -316,11 +366,59 @@ export function RemanejamentoTarefasSheet({ open, onOpenChange }: Props) {
     setSel(new Set());
     setConfirmando(false);
     setAplicando(false);
+    // As regras não ficam preenchidas para a próxima seleção: evita levar outros
+    // itens para a mesma data sem querer.
+    setRegras({});
+    setModoResp("manter");
+    setNovosResp([]);
+    setUltimoLote(lote.length ? lote : null);
     toast({
       title: erros.length ? "Remanejamento concluído com pendências" : "Remanejamento concluído",
       description: `${ok} item(ns) alterado(s)${erros.length ? `; ${erros.length} com erro: ${erros.slice(0, 2).join(" | ")}` : ""}.`,
       variant: erros.length ? "destructive" : "default",
     });
+  };
+
+  /** Devolve as datas anteriores só dos itens do último lote que não foram alterados depois. */
+  const desfazerUltimoLote = async () => {
+    if (!ultimoLote?.length || desfazendo) return;
+    setDesfazendo(true);
+    try {
+      const atuais: Record<string, Record<string, string | null>> = {};
+      const porTabela = new Map<string, EntradaLote[]>();
+      ultimoLote.forEach((e) => porTabela.set(e.tabela, [...(porTabela.get(e.tabela) ?? []), e]));
+      for (const [tabela, entradas] of porTabela) {
+        const colunas = Array.from(new Set(entradas.flatMap((e) => Object.keys(e.gravadas))));
+        for (let i = 0; i < entradas.length; i += 100) {
+          const { data, error } = await (supabase as any).from(tabela)
+            .select(["id", ...colunas].join(",")).in("id", entradas.slice(i, i + 100).map((e) => e.id));
+          if (error) throw error;
+          (data || []).forEach((r: any) => { atuais[r.id] = r; });
+        }
+      }
+      const { desfazer, ignorados } = planoDesfazerLote(ultimoLote, atuais);
+      let ok = 0;
+      const falhas: string[] = [];
+      for (const e of desfazer) {
+        const { data, error } = await (supabase as any).from(e.tabela)
+          .update({ ...e.anteriores, updated_at: new Date().toISOString() }).eq("id", e.id).select("id");
+        if (error || !data?.length) falhas.push(e.titulo); else ok++;
+      }
+      await queryClient.invalidateQueries();
+      if (buscou) await refetch();
+      setUltimoLote(null);
+      toast({
+        title: falhas.length ? "Desfazer concluído com pendências" : "Remanejamento desfeito",
+        description: `${ok} item(ns) voltaram à data anterior`
+          + (ignorados.length ? `; ${ignorados.length} não foram mexidos porque já tinham sido alterados depois` : "")
+          + (falhas.length ? `; ${falhas.length} com erro` : "") + ".",
+        variant: falhas.length ? "destructive" : "default",
+      });
+    } catch (e: any) {
+      toast({ title: "Não foi possível desfazer", description: e?.message ?? "erro", variant: "destructive" });
+    } finally {
+      setDesfazendo(false);
+    }
   };
 
   const blocoRegra = ({ campo, label }: { campo: string; label: string }) => {
@@ -578,6 +676,38 @@ export function RemanejamentoTarefasSheet({ open, onOpenChange }: Props) {
             <div className="rounded-md border border-primary/40 bg-primary/5 p-3 text-sm flex items-center gap-2">
               <CalendarClock className="h-4 w-4 text-primary shrink-0" />
               <span className="flex-1">{resumo()}</span>
+            </div>
+          )}
+          {confirmando && gruposDePara.length > 0 && (
+            <div className="rounded-md border bg-background p-3 text-xs space-y-2 max-h-56 overflow-auto" data-testid="conferencia-de-para">
+              <div className="font-semibold text-sm">Confira antes de gravar</div>
+              {gruposDePara.map((g) => (
+                <details key={`${g.de}>${g.para}`} className="rounded border px-2 py-1.5">
+                  <summary className="cursor-pointer">
+                    <strong>{g.de ? fmtData(g.de) : "Sem data"} → {fmtData(g.para)}</strong>: {g.itens.length} item(ns)
+                    {g.alteradosHoje > 0 && (
+                      <span className="ml-2 text-destructive font-medium">
+                        <AlertTriangle className="inline h-3 w-3 mr-0.5" />{g.alteradosHoje} com data já alterada hoje
+                      </span>
+                    )}
+                  </summary>
+                  <ul className="mt-1.5 space-y-0.5 pl-4 list-disc">
+                    {g.itens.map((m) => (
+                      <li key={m.key} className={m.alteradoHoje ? "text-destructive" : ""}>
+                        {m.titulo} — <span className="font-mono">{m.processo ?? "sem processo"}</span>{m.alteradoHoje ? " (data alterada hoje)" : ""}
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              ))}
+            </div>
+          )}
+          {ultimoLote && !confirmando && !aplicando && (
+            <div className="rounded-md border border-primary/40 bg-primary/5 p-3 text-sm flex items-center gap-3">
+              <span className="flex-1">Último remanejamento: {ultimoLote.length} item(ns) com data alterada. As regras foram limpas.</span>
+              <Button variant="outline" size="sm" className="gap-1.5" onClick={desfazerUltimoLote} disabled={desfazendo}>
+                {desfazendo ? <Loader2 className="h-4 w-4 animate-spin" /> : <Undo2 className="h-4 w-4" />} Desfazer este remanejamento
+              </Button>
             </div>
           )}
           {passamDoFatal.length > 0 && (

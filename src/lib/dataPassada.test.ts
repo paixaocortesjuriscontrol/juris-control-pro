@@ -22,3 +22,8 @@ test("data anterior a hoje gera aviso, sem bloquear", () => {
   assert.match(avisoSeDataPassada(["2026-11-21", null], "2026-11-23"), /21\/11\/2026/);
 });
 test("data de hoje não gera aviso", () => assert.equal(avisoSeDataPassada(["2026-11-23"], "2026-11-23"), ""));
+import { textoDatasGravadas } from "./dataPassada";
+test("aviso de sucesso mostra a data limite e a fatal gravadas", () => {
+  assert.equal(textoDatasGravadas("limite", "2026-12-24", "2026-12-24"), "Salvo: limite 24/12/2026, fatal 24/12/2026");
+  assert.equal(textoDatasGravadas("prevista", "2026-12-24", null), "Salvo: prevista 24/12/2026");
+});

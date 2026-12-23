@@ -318,7 +318,8 @@ export function ProcessoItensLateral({
           origem: "tarefa",
           tipo: tipoDaTarefa(t),
           titulo: t.titulo || t.tipo_tarefa || "Sem título",
-          data_inicio: t.data_fatal || t.data_vencimento || t.data_prevista || t.created_at,
+          // Mesma data do calendário: a limite/prevista vem primeiro; a fatal segue visível na linha.
+          data_inicio: t.data_vencimento || t.data_prevista || t.data_fatal || t.created_at,
           processo,
         };
         if (!t.recorrencia_tipo) {

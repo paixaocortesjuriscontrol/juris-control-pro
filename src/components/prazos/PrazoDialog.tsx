@@ -8,7 +8,9 @@ import { limparCamposAutomaticosPrazo } from "@/lib/camposEdicaoPrazo";
 import { WorkflowEtapasDoItem } from "@/components/workflows/WorkflowEtapasDoItem";
 import { sincronizarParticipantesTarefa } from "@/lib/sincronizarParticipantesTarefa";
 import { useCoordenacaoPadrao } from "@/hooks/useCoordenacaoPadrao";
-import { ehDataPassada, avisoSeDataPassada, resumoDatas } from "@/lib/dataPassada";
+import { ehDataPassada, avisoSeDataPassada, resumoDatas, textoDatasGravadas } from "@/lib/dataPassada";
+import { useAvisoDatasNaoSalvas } from "@/hooks/useAvisoDatasNaoSalvas";
+import { ConfirmacaoDatasAlerta } from "@/components/shared/ConfirmacaoDatasAlerta";
 import { invalidarItensAgenda } from "@/lib/invalidarItensAgenda";
 import { modeloParaTituloEditado } from "@/lib/modeloDoTitulo";
 import { decidirPassoPosSalvacaoPrazo } from "@/lib/prazoFluxoPosSalvacao";
@@ -618,6 +620,13 @@ export function PrazoDialog({
 
   const datasConfirmadasRef = useRef<string | null>(null);
   const [confirmacaoDatas, setConfirmacaoDatas] = useState<{ chave: string; texto: string; reenviar: () => void } | null>(null);
+  const datasPendentes = useAvisoDatasNaoSalvas({
+    open,
+    pendente: !!confirmacaoDatas,
+    titulo,
+    limpar: () => setConfirmacaoDatas(null),
+    fechar: () => onOpenChange(false),
+  });
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const submitter = (e.nativeEvent as SubmitEvent | undefined)?.submitter as HTMLElement | null | undefined;
@@ -650,11 +659,13 @@ export function PrazoDialog({
       return;
     }
     setConfirmacaoDatas(null);
+    let datasAlteradas = false;
     {
       const r = resumoDatas(dataBase, dataLimite, dataFatal);
       const original = prazo
         ? resumoDatas((prazo as any).data_base || dataBase, prazo.data_vencimento, (prazo as any).data_fatal).chave
         : null;
+      datasAlteradas = r.chave !== original;
       // Só pede confirmação quando as datas foram de fato alteradas (ou ao criar).
       if (r.chave !== original && datasConfirmadasRef.current !== r.chave) {
         const formEl = e.currentTarget as HTMLFormElement;
@@ -922,6 +933,8 @@ export function PrazoDialog({
         toast.success("Prazo salvo. Você pode cadastrar outro item para esta publicação.");
         resetFormForNew();
       } else {
+        // Mostra as datas que ficaram gravadas, para a pessoa conferir sem reabrir a ficha.
+        if (datasAlteradas) toast.success(textoDatasGravadas("limite", dataLimiteFinal, dataFatalFinal), { duration: 8000 });
         onOpenChange(false);
       }
     } catch (error: any) {
@@ -1576,16 +1589,13 @@ export function PrazoDialog({
       </div>
 
          {confirmacaoDatas && (
-          <div role="alert" className="mx-4 my-2 shrink-0 rounded-md border border-primary/40 bg-primary/5 p-3 flex flex-col sm:flex-row sm:items-center gap-3">
-            <div className="flex-1 text-sm">
-              <p className="font-semibold">Confirme as datas</p>
-              <p className="whitespace-pre-line text-muted-foreground">{confirmacaoDatas.texto}</p>
-            </div>
-            <div className="flex gap-2 justify-end">
-              <Button type="button" variant="outline" size="sm" onClick={() => { setConfirmacaoDatas(null); toast.dismiss("confirmacao-datas"); }}>Voltar e corrigir</Button>
-              <Button type="button" size="sm" onClick={() => { const c = confirmacaoDatas!; datasConfirmadasRef.current = c.chave; setConfirmacaoDatas(null); toast.dismiss("confirmacao-datas"); c.reenviar(); }}>Confirmar e salvar</Button>
-            </div>
-          </div>
+          <ConfirmacaoDatasAlerta
+            texto={confirmacaoDatas.texto}
+            tentouFechar={datasPendentes.tentouFechar}
+            onVoltar={() => { setConfirmacaoDatas(null); toast.dismiss("confirmacao-datas"); toast.dismiss("datas-nao-salvas"); }}
+            onConfirmar={() => { const c = confirmacaoDatas!; datasConfirmadasRef.current = c.chave; setConfirmacaoDatas(null); toast.dismiss("confirmacao-datas"); toast.dismiss("datas-nao-salvas"); c.reenviar(); }}
+            onFecharSemSalvar={datasPendentes.fecharSemSalvar}
+          />
         )}
       {ocultarSituacao && prazo?.id && (
        <div className="flex justify-end gap-2 px-5 py-3 border-t bg-muted/30">
@@ -1601,7 +1611,7 @@ export function PrazoDialog({
       )}
       {!ocultarSituacao && (
        <div className="flex justify-end gap-2 px-5 py-3 border-t bg-muted/30">
-         <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
+         <Button type="button" variant="ghost" onClick={datasPendentes.pedirFechar}>
            Cancelar
          </Button>
          {prazo?.id && prazo.status !== "pendente" && (
@@ -1661,7 +1671,7 @@ export function PrazoDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={(o) => (o ? onOpenChange(o) : datasPendentes.pedirFechar())}>
       <DialogContent
         className={cn(
           "p-0 gap-0 overflow-hidden flex flex-col",

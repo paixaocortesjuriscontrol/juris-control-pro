@@ -53,3 +53,12 @@ export function resumoDatas(base: string | Date | null | undefined, prevista: st
   const linhas = [`Data base: ${fmtBr(base)}`, `Data prevista: ${fmtBr(prevista)}`, `Data fatal: ${fmtBr(fatal)}`];
   return { chave: linhas.join("|"), texto: linhas.join("\n") };
 }
+
+export const MSG_DATAS_NAO_SALVAS = "As datas novas não foram salvas";
+
+/** Texto do aviso de sucesso com as datas que foram de fato gravadas. */
+export function textoDatasGravadas(rotuloPrevista: string, prevista: string | Date | null | undefined, fatal: string | Date | null | undefined): string {
+  const partes = [`${rotuloPrevista} ${fmtBr(prevista)}`];
+  if (fatal) partes.push(`fatal ${fmtBr(fatal)}`);
+  return `Salvo: ${partes.join(", ")}`;
+}
