@@ -1717,6 +1717,7 @@ export function useAgendaUnificada(filters: AgendaUnificadaFilters = {}) {
   return {
     data,
     isLoading: infiniteQuery.isLoading,
+    isSuccess: infiniteQuery.isSuccess,
     isFetching: infiniteQuery.isFetching,
     isPlaceholderData: infiniteQuery.isPlaceholderData,
     isError: infiniteQuery.isError,

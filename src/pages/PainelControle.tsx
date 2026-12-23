@@ -1439,22 +1439,30 @@ export default function PainelControle() {
   const reaproveitarMesLista = listaRefAtiva && !listaSoMinhas;
   // Com o mês ainda carregando, o dia é lido direto: a Lista não espera o mês.
   const mesProntoRef = useRef(false);
-  mesProntoRef.current = !totaisCarregando;
+  // "Pronto" exige dados reais do mês atual: durante a troca de mês ou a leitura
+  // do cache, a consulta ainda não começou e não pode passar por concluída.
+  const mesListaPronto =
+    agendaQuery.isSuccess && !agendaQuery.isPlaceholderData && !agendaQuery.hasNextPage && !agendaQuery.isFetchingNextPage;
+  mesProntoRef.current = mesListaPronto;
   const listaRefQuery = useQuery({
     // Prefixo "agenda-unificada": recarrega sozinha quando uma atividade é salva.
     queryKey: ["agenda-unificada", "painel-lista-dia-ref", refDiaLista, diaListaEfetivo, listaSoMinhas, listaSemProcesso, reaproveitarMesLista ? `${rangeInicioStr}:${rangeFimStr}` : "", JSON.stringify(filtrosListaRef), user?.id],
     enabled: listaRefAtiva && !!user?.id,
     staleTime: 60_000,
-    queryFn: () =>
-      buscarItensDoDiaPorReferencia({
+    queryFn: async () => {
+      const jaCarregado = intervaloReaproveitadoDoMes(reaproveitarMesLista, mesProntoRef.current, { inicio: rangeInicioStr, fim: rangeFimStr });
+      const r = await buscarItensDoDiaPorReferencia({
         referencia: refDiaLista,
         dia: diaListaEfetivo,
         filtros: filtrosListaRef,
         userId: user?.id,
         somenteCriadoPor: listaSoMinhas ? user?.id : undefined,
         semProcesso: listaSemProcesso,
-        jaCarregado: intervaloReaproveitadoDoMes(reaproveitarMesLista, mesProntoRef.current, { inicio: rangeInicioStr, fim: rangeFimStr }),
-      }),
+        jaCarregado,
+      });
+      // `direto`: o dia veio inteiro desta leitura, sem depender do mês.
+      return { ...r, direto: jaCarregado === null };
+    },
   });
   // Itens da busca própria, antes do filtro de atividades (para os chips do topo).
   const itensListaRefBase = useMemo(
@@ -1467,8 +1475,10 @@ export default function PainelControle() {
     },
     [listaRefAtiva, listaRefQuery.data, reaproveitarMesLista, itensAgenda, diaListaEfetivo, refDiaLista],
   );
+  // Leitura que contou com o mês, mas o mês ainda não está completo: a lista ainda cresce.
+  const listaRefDependeDoMes = reaproveitarMesLista && !!listaRefQuery.data && !listaRefQuery.data.direto && !mesListaPronto;
   const listaRefCarregando =
-    listaRefAtiva && listaRefQuery.isFetching && !listaRefQuery.data;
+    listaRefAtiva && ((listaRefQuery.isFetching && !listaRefQuery.data) || listaRefDependeDoMes);
   const itensListaVisiveis = useMemo(() => {
     const base = listaRefAtiva
       ? itensListaRefBase.filter((i: any) => passaFiltrosPainel(i, true))
@@ -1495,7 +1505,7 @@ export default function PainelControle() {
       buscaGlobalAtiva && !drill
         ? false
         : listaRefAtiva
-          ? false
+          ? listaRefDependeDoMes
           : listaPorDia
             ? listaDiaRapidaAtiva && !usarListaDiaRapida
             : totaisCarregando || (vencidosAtivo && (vencidosQuery.isLoading || vencidosQuery.isPlaceholderData || !!vencidosQuery.hasNextPage || vencidosQuery.isFetchingNextPage)),
