@@ -1,5 +1,12 @@
 # Roadmap
 
+## Nova comparação Kurier × Teste (28/12/2026)
+- [x] Conferir planilha v2, termos ativos e falhas restritas aos monitoramentos da Teste; totais globais não representam a Teste
+- [x] Enfileirar três buscas restritas à Teste para as sete pendências de 18, 21 e 24/12
+- [ ] Cruzar publicações atuais nos blocos 17/18/21 e 22/23/24/28, com IDs e correspondências aproximadas separados
+- [ ] Estudo com causas confirmadas, hipóteses, prioridades e limites; entregar planilha conferida
+- [ ] Conferir conclusão das três buscas externas; se pendentes, indicar o que falta na entrega
+
 ## Substituído nas planilhas (28/12/2026)
 - [x] Conferir dados e exportações: nome disponível, mas ausente nas planilhas
 - [x] Complementar partes nas planilhas do Painel, modo Lista e fichas
@@ -26,8 +33,8 @@
 ## Busca Geral somente na Coordenação Teste (23/12/2026)
 - [x] Conferir 14 termos ativos e guardar configurações originais
 - [x] Alterar somente os 14 ativos para Geral e conferir isolamento
-- [ ] Reexecutar 17, 18 e 21/12/2026: três buscas enfileiradas; aguardam conclusão no servidor
-- [ ] Gerar nova comparação com percentuais e sugestões: depende das três capturas históricas completas, sem apresentar dados parciais como resultado final
+- [x] Reexecutar 17, 18 e 21/12/2026: três buscas concluídas em 23/12; falhas dos TRTs restritas à Teste resolvidas
+- [x] Comparação preliminar entregue em 23/12; nova rodada detalhada em andamento no pedido de 28/12
 
 ## Lista do Painel: dia primeiro (23/12/2026)
 - [x] Dia lido direto em qualquer Mostrar por, sem esperar o mês
