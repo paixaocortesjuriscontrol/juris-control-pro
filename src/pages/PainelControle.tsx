@@ -1,3 +1,4 @@
+import { poloAtivoComSubstituido } from "@/lib/poloAtivoComSubstituido";
 import { isPrazoDefesa, contarDefesas, tiposConsultaExportacao, itemCasaTiposExportacao } from "@/lib/prazoDefesa";
 import { itemCasaNumeroBusca } from "@/lib/numerosBuscaItem";
 import { buscarItensSemProcessoPorNumero } from "@/lib/buscarItensPorNumeroNoTexto";
@@ -1814,19 +1815,20 @@ export default function PainelControle() {
           .map(String),
       ),
     );
-    const partesById = new Map<string, { ativo: string; passivo: string; clienteId: string | null }>();
+    const partesById = new Map<string, { ativo: string; passivo: string; clienteId: string | null; substituido: string | null }>();
     const clienteNomeById = new Map<string, string>();
     if (processoIds.length > 0) {
       for (let i = 0; i < processoIds.length; i += 200) {
         const { data: procs } = await supabase
           .from("processos")
-          .select("id, polo_ativo, polo_passivo, cliente_id")
+          .select("id, polo_ativo, substituido_nome, polo_passivo, cliente_id")
           .in("id", processoIds.slice(i, i + 200));
         (procs || []).forEach((p: any) =>
           partesById.set(String(p.id), {
-            ativo: p.polo_ativo ?? "",
+            ativo: poloAtivoComSubstituido(p.polo_ativo, p.substituido_nome),
             passivo: p.polo_passivo ?? "",
             clienteId: p.cliente_id ?? null,
+            substituido: p.substituido_nome ?? null,
           }),
         );
       }
@@ -1934,7 +1936,7 @@ export default function PainelControle() {
         Cliente: partes?.clienteId ? clienteNomeById.get(String(partes.clienteId)) ?? "" : "",
         "Tipo de audiência": aud?.tipo_audiencia ?? aud?.titulo ?? "",
         Modalidade: aud?.modalidade ?? "",
-        "Polo ativo (audiência)": aud?.polo_ativo ?? "",
+        "Polo ativo (audiência)": aud ? poloAtivoComSubstituido(aud.polo_ativo || partes?.ativo, partes?.substituido) : "",
         "Cliente (audiência)": aud?.cliente ?? "",
         Terceirizada: aud?.terceirizado ?? "",
         Preposto: aud?.preposto ?? "",
@@ -1975,11 +1977,11 @@ export default function PainelControle() {
         const procFalt = Array.from(new Set(r0.faltantes.map((t) => t.processo_id).filter(Boolean) as string[]));
         const procInfo = new Map<string, { numero: string; ativo: string; passivo: string; cliente: string }>();
         if (procFalt.length > 0) {
-          const ps = await inChunks((l: string[]) => supabase.from("processos").select("id, numero, polo_ativo, polo_passivo, cliente_id").in("id", l), procFalt);
+          const ps = await inChunks((l: string[]) => supabase.from("processos").select("id, numero, polo_ativo, substituido_nome, polo_passivo, cliente_id").in("id", l), procFalt);
           const cIds = Array.from(new Set((ps || []).map((p: any) => p.cliente_id).filter(Boolean)));
           const cs = cIds.length ? await inChunks((l: string[]) => supabase.from("clientes").select("id, nome").in("id", l), cIds as string[]) : [];
           const cNome = new Map<string, string>((cs || []).map((c: any) => [String(c.id), c.nome ?? ""]));
-          (ps || []).forEach((p: any) => procInfo.set(String(p.id), { numero: p.numero ?? "", ativo: p.polo_ativo ?? "", passivo: p.polo_passivo ?? "", cliente: cNome.get(String(p.cliente_id)) ?? "" }));
+          (ps || []).forEach((p: any) => procInfo.set(String(p.id), { numero: p.numero ?? "", ativo: poloAtivoComSubstituido(p.polo_ativo, p.substituido_nome), passivo: p.polo_passivo ?? "", cliente: cNome.get(String(p.cliente_id)) ?? "" }));
         }
         // Sem filtro de pessoas a conferência não traz os vínculos: busca responsáveis/envolvidos dos incluídos.
         const idsSemVinc = incluir.filter((t) => t.responsaveis.length === 0 && t.envolvidos.length === 0).map((t) => t.chave.replace(/^t:/, ""));
@@ -2210,18 +2212,19 @@ export default function PainelControle() {
           itensAud.map((it: any) => it.processo?.id ?? it.processo_id).filter(Boolean).map(String),
         ),
       );
-      const procInfoById = new Map<string, { uf: string; comarca: string; numero: string; poloAtivo: string; poloPassivo: string }>();
+      const procInfoById = new Map<string, { uf: string; comarca: string; numero: string; poloAtivo: string; poloPassivo: string; substituido: string | null }>();
       for (let i = 0; i < processoIds.length; i += 200) {
         const { data: procs } = await supabase
           .from("processos")
-          .select("id, uf, comarca, numero, polo_ativo, polo_passivo")
+          .select("id, uf, comarca, numero, polo_ativo, substituido_nome, polo_passivo")
           .in("id", processoIds.slice(i, i + 200));
         (procs || []).forEach((p: any) =>
           procInfoById.set(String(p.id), {
             uf: p.uf ?? "",
             comarca: p.comarca ?? "",
             numero: p.numero ?? "",
-            poloAtivo: p.polo_ativo ?? "",
+            poloAtivo: poloAtivoComSubstituido(p.polo_ativo, p.substituido_nome),
+            substituido: p.substituido_nome ?? null,
             poloPassivo: p.polo_passivo ?? "",
           }),
         );
@@ -2255,7 +2258,7 @@ export default function PainelControle() {
             processo: it.processo?.numero ?? aud?.processo_numero ?? proc?.numero ?? "",
             comarca: aud?.comarca ?? proc?.comarca ?? "",
             uf: proc?.uf ?? "",
-            poloAtivo: aud?.polo_ativo || proc?.poloAtivo || "",
+            poloAtivo: poloAtivoComSubstituido(aud?.polo_ativo || proc?.poloAtivo, proc?.substituido),
             cliente: aud?.cliente || proc?.poloPassivo || "",
             terceirizado: aud?.terceirizado ?? "",
             tipo: tipoAud || aud?.titulo || it.titulo || "",

@@ -1,5 +1,13 @@
 # Roadmap
 
+## Substituído nas planilhas (28/12/2026)
+- [x] Conferir dados e exportações: nome disponível, mas ausente nas planilhas
+- [x] Complementar partes nas planilhas do Painel, modo Lista e fichas
+- [x] Sete testes da regra, duas conferências no navegador com dados simulados e download real; compilação sem erros; versão 10.5.92
+- [x] Planilha dos 28 processos com nome faltante conferida e entregue
+- [ ] Conferência com login da Gisele após publicar: sessão real indisponível daqui
+
+
 ## Salvar direto e atualizar a agenda (23/12/2026)
 - [x] Salvar datas no primeiro clique e manter aviso de fechamento sem salvar
 - [x] Renovar agenda aberta e revalidar o Painel ao voltar à janela

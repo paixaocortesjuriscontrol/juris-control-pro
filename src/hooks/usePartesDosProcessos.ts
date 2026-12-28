@@ -1,3 +1,4 @@
+import { poloAtivoComSubstituido } from "@/lib/poloAtivoComSubstituido";
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -6,6 +7,7 @@ import type { ItemAgendaUnificado } from "@/hooks/useAgendaUnificada";
 export interface PartesProcesso {
   ativo: string;
   passivo: string;
+  substituido?: string | null;
 }
 
 /** Busca as partes dos processos em lotes, reaproveitando o cache entre as visões. */
@@ -32,12 +34,13 @@ export function usePartesDosProcessos(itens: ItemAgendaUnificado[]) {
         const lote = ids.slice(i, i + 200);
         const { data, error } = await supabase
           .from("processos")
-          .select("id, polo_ativo, polo_passivo")
+          .select("id, polo_ativo, substituido_nome, polo_passivo")
           .in("id", lote);
         if (error) throw error;
         (data ?? []).forEach((processo) => {
           map.set(processo.id, {
             ativo: (processo.polo_ativo ?? "").trim(),
+            substituido: processo.substituido_nome,
             passivo: (processo.polo_passivo ?? "").trim(),
           });
         });
@@ -60,7 +63,7 @@ export function partesDoItem(
   const doBanco = partesPorProcesso?.get(processoId);
 
   return {
-    ativo: (itemComPartes.partes_ativas || itemComPartes.polo_ativo || doBanco?.ativo || "").trim(),
+    ativo: poloAtivoComSubstituido(itemComPartes.partes_ativas || itemComPartes.polo_ativo || doBanco?.ativo, doBanco?.substituido),
     passivo: (itemComPartes.partes_passivas || itemComPartes.polo_passivo || doBanco?.passivo || "").trim(),
   };
 }

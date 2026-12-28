@@ -1,3 +1,4 @@
+import { poloAtivoComSubstituido } from "@/lib/poloAtivoComSubstituido";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Briefcase, CalendarDays, FileText, Flag, Gavel, GitBranch, ListChecks, MapPin, Newspaper, Sparkles, UserRound } from "lucide-react";
@@ -69,7 +70,7 @@ export function ItemCalendarioResponsabilidade({ item, onClose, onUpdate, onItem
     queryFn: async () => {
       const { data, error } = await supabase
         .from("processos")
-        .select("id, numero, polo_ativo, polo_passivo, reclamante, reclamados, autor, requerido, acompanhamento_especial, acompanhamento_ativado_em, acompanhamento_freq_diaria, acompanhamento_com_anexos, acompanhamento_tribunais_superiores")
+        .select("id, numero, polo_ativo, substituido_nome, polo_passivo, reclamante, reclamados, autor, requerido, acompanhamento_especial, acompanhamento_ativado_em, acompanhamento_freq_diaria, acompanhamento_com_anexos, acompanhamento_tribunais_superiores")
         .eq("id", processoId)
         .maybeSingle();
       if (error) throw error;
@@ -84,7 +85,7 @@ export function ItemCalendarioResponsabilidade({ item, onClose, onUpdate, onItem
   } = useAudienciasProcessoFicha(processoId, processoNumero);
   const audienciaAbertaId = String(item?.tipo ?? "").toLowerCase() === "audiencia" ? itemId : null;
   const partes = item && processoId ? {
-    ativo: processoDetalhe?.polo_ativo ?? processoDetalhe?.reclamante ?? processoDetalhe?.autor ?? item.processo?.polo_ativo ?? item.partes_ativas ?? "",
+    ativo: poloAtivoComSubstituido(processoDetalhe?.polo_ativo ?? processoDetalhe?.reclamante ?? processoDetalhe?.autor ?? item.processo?.polo_ativo ?? item.partes_ativas, processoDetalhe?.substituido_nome),
     passivo: processoDetalhe?.polo_passivo ?? processoDetalhe?.reclamados ?? processoDetalhe?.requerido ?? item.processo?.polo_passivo ?? item.partes_passivas ?? "",
   } : null;
   const tipo = String(item?.tipo_tarefa || item?.tipo || "Atividade").replace(/_/g, " ");

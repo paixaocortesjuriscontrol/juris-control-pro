@@ -1,3 +1,4 @@
+import { poloAtivoComSubstituido } from "@/lib/poloAtivoComSubstituido";
 import { usePessoasItens } from "@/hooks/usePessoasItens";
 import { PessoasDoItem } from "@/components/comum/PessoasDoItem";
 import { formatInTimeZone } from "date-fns-tz";
@@ -537,15 +538,15 @@ export default function ListaAtividadesView({
     enabled: processoIdsPartes.length > 0,
     staleTime: 5 * 60 * 1000,
     queryFn: async () => {
-      const map: Record<string, { ativo: string; passivo: string }> = {};
+      const map: Record<string, { ativo: string; passivo: string; substituido?: string | null }> = {};
       for (let i = 0; i < processoIdsPartes.length; i += 200) {
         const { data, error } = await supabase
           .from("processos")
-          .select("id, polo_ativo, polo_passivo")
+          .select("id, polo_ativo, substituido_nome, polo_passivo")
           .in("id", processoIdsPartes.slice(i, i + 200));
         if (error) throw error;
         (data || []).forEach((p: any) => {
-          map[p.id] = { ativo: p.polo_ativo ?? "", passivo: p.polo_passivo ?? "" };
+          map[p.id] = { ativo: p.polo_ativo ?? "", passivo: p.polo_passivo ?? "", substituido: p.substituido_nome };
         });
       }
       return map;
@@ -1276,7 +1277,7 @@ export default function ListaAtividadesView({
                       };
                       const rowCls = cn("cursor-pointer align-top border-0", isSel && "bg-muted/50");
                       const faixaStyle = { boxShadow: `inset 4px 0 0 0 ${corFaixaItem(item)}` };
-                      const partesAtivo = (r as any).processo_id ? ((r as any).partes_ativas || partesPorProcesso[(r as any).processo_id]?.ativo) : null;
+                      const partesAtivo = (r as any).processo_id ? poloAtivoComSubstituido((r as any).partes_ativas || partesPorProcesso[(r as any).processo_id]?.ativo, partesPorProcesso[(r as any).processo_id]?.substituido) : null;
                       const partesPassivo = (r as any).processo_id ? ((r as any).partes_passivas || partesPorProcesso[(r as any).processo_id]?.passivo) : null;
                       const pub = formatDataPublicacao((r as any).data_publicacao_origem);
                       return (
