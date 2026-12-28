@@ -3,9 +3,9 @@
 ## Nova comparação Kurier × Teste (28/12/2026)
 - [x] Conferir planilha v2, termos ativos e falhas restritas aos monitoramentos da Teste; totais globais não representam a Teste
 - [x] Enfileirar três buscas restritas à Teste para as sete pendências de 18, 21 e 24/12
-- [ ] Cruzar publicações atuais nos blocos 17/18/21 e 22/23/24/28, com IDs e correspondências aproximadas separados
-- [ ] Estudo com causas confirmadas, hipóteses, prioridades e limites; entregar planilha conferida
-- [ ] Conferir conclusão das três buscas externas; se pendentes, indicar o que falta na entrega
+- [x] Cruzar os dois blocos: A com 3.947 registros por termo/ID Kurier, 3.824 IDs exatos, 19 candidatos e 104 sem correspondência; B com 14 Kurier, 13 IDs exatos e 92 Teste
+- [x] Estudo entregue em planilha de 11 abas; 117 fórmulas sem erros, totais conferidos e apresentação visual das abas revisada. Teste sem Kurier é agregado; 283 registros individuais e relevância jurídica aguardam conferência da equipe
+- [x] Três buscas concluídas em 28/12 às 16:02:37, 16:14:11 e 16:17:34 BRT, sem novas publicações e com zero unidades não coletadas; corte preservado
 
 ## Substituído nas planilhas (28/12/2026)
 - [x] Conferir dados e exportações: nome disponível, mas ausente nas planilhas
