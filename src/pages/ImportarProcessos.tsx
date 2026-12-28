@@ -1707,16 +1707,13 @@ export default function ImportarProcessos() {
     if (nomesRespArray.length > 0) {
       // Perfis já vinculados à coordenação selecionada
       if (coordId) {
-        const { data: membros } = await supabase
-          .from("membros_coordenacao")
-          .select("usuario_id, profiles:usuario_id(id, nome)")
-          .eq("coordenacao_id", coordId);
+        // Nomes pela lista básica: a tabela de perfis só mostra os colegas a coordenadores e administradores
+        const { data: membros } = await (supabase as any).rpc("listar_membros_basico");
         for (const m of (membros as any[]) || []) {
-          const nome = m?.profiles?.nome;
-          if (nome) responsavelCache.set(normNomeResp(nome), m.profiles.id);
+          if (m?.coordenacao_id === coordId && m?.nome) responsavelCache.set(normNomeResp(m.nome), m.usuario_id);
         }
       } else {
-        const { data: perfis } = await supabase.from("profiles").select("id, nome");
+        const { data: perfis } = await (supabase as any).from("profiles_basic").select("id, nome");
         for (const p of (perfis as any[]) || []) {
           if (p?.nome) responsavelCache.set(normNomeResp(p.nome), p.id);
         }
@@ -5326,7 +5323,7 @@ export default function ImportarProcessos() {
         .toUpperCase();
     const perfisMap = new Map<string, string>();
     {
-      const { data: perfis } = await supabase.from("profiles").select("id, nome");
+      const { data: perfis } = await (supabase as any).from("profiles_basic").select("id, nome");
       for (const p of (perfis as any[]) || []) {
         if (p?.nome) perfisMap.set(normNome(p.nome), p.id);
       }

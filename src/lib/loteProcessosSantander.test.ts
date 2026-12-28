@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { coordenacaoPermiteLote, lerLinhasLote } from "./loteProcessosSantander";
+import { coordenacaoPermiteLote, lerLinhasLote, mapaResponsaveisPorNome, semAcento } from "./loteProcessosSantander";
 
 const cab = ["Tipo", "Número do processo", "Responsável", "Coordenção Responsável", "Rito processual", "Valor da causa"];
 
@@ -37,4 +37,17 @@ test("modelo novo de importação lê as colunas novas", () => {
     const [l] = ler2([cab, ["RT","00000011220265100811","Horas extras","PJE","A; B","Fulano","Banco","123","texto","1ª Vara"]], "Santander Cível");
     assert.equal(l.erro, undefined);
     assert.deepEqual({ ...l.campos, numero: undefined }, { numero: undefined, tipo_processo: "RT", assunto: "Horas extras", sistema: "PJE", _etiquetas: "A; B", polo_ativo: "Fulano", polo_passivo: "Banco", processos_relacionados: "123", descricao: "texto", orgao_julgador: "1ª Vara" });
+});
+
+test("responsável da planilha é achado pelo nome, sem depender de acento ou caixa", () => {
+  const m = mapaResponsaveisPorNome([{ id: "a", nome: "Isabela Constantino" }, { id: "b", nome: "Jéssica Ferreira" }], new Set());
+  assert.equal(m.get(semAcento("ISABELA CONSTANTINO")), "a");
+  assert.equal(m.get(semAcento("jessica ferreira")), "b");
+  assert.equal(m.get(semAcento("Pessoa Inexistente")), undefined);
+});
+
+test("nome repetido prefere quem é membro da coordenação", () => {
+  const perfis = [{ id: "membro", nome: "Ana Lima" }, { id: "fora", nome: "ANA LIMA" }, { id: "x", nome: null }];
+  assert.equal(mapaResponsaveisPorNome(perfis, new Set(["membro"])).get(semAcento("Ana Lima")), "membro");
+  assert.equal(mapaResponsaveisPorNome([...perfis].reverse(), new Set(["membro"])).get(semAcento("Ana Lima")), "membro");
 });

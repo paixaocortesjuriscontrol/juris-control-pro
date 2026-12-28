@@ -74,3 +74,14 @@ export function lerLinhasLote(linhas: any[][], coordenacaoNome: string): LinhaLo
 export function separarEtiquetas(v: any): string[] {
   return Array.from(new Set(String(v ?? "").split(/[;,|\n]/).map((x) => x.trim()).filter(Boolean)));
 }
+
+/** Nome sem acento → id da pessoa; em nomes repetidos, prefere quem é membro da coordenação. */
+export function mapaResponsaveisPorNome(perfis: { id: string; nome?: string | null }[], idsMembros: Set<string>) {
+  const porNome = new Map<string, string>();
+  for (const p of perfis) {
+    if (!p?.nome) continue;
+    const k = semAcento(p.nome);
+    if (!porNome.has(k) || idsMembros.has(p.id)) porNome.set(k, p.id);
+  }
+  return porNome;
+}

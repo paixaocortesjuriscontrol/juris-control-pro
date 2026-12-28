@@ -1,8 +1,9 @@
 // Versão do sistema - atualizar a cada release
-export const APP_VERSION = "10.5.92";
+export const APP_VERSION = "10.5.93";
 
 // Changelog resumido (opcional, para referência interna)
 export const VERSION_HISTORY = [
+  { version: "10.5.93", date: "2026-12-28", notes: "Envio de processos em lote e importação de planilhas reconhecem o responsável pelo nome para qualquer perfil (assistentes viam Responsável não encontrado em todas as linhas). Nenhuma permissão alterada." },
   { version: "10.5.92", date: "2026-12-28", notes: "Planilhas de atividades e audiências do Painel incluem o substituído junto ao polo ativo, sem repetir nomes. Mesma identificação no modo Lista e nas fichas do Painel e de Minhas Responsabilidades. Cadastros preservados." },
   { version: "10.5.91", date: "2026-12-23", notes: "Salvar grava datas no primeiro clique nas fichas de Prazo, Tarefa e Ata. Calendário e listas são renovados após salvar; Painel confere dados antigos ao voltar à janela. Aviso de fechamento somente para mudanças não salvas." },
   { version: "10.5.90", date: "2026-12-23", notes: "Datas das atividades: fechar a ficha de prazo ou tarefa sem clicar em Confirmar e salvar passa a avisar que as datas novas não foram gravadas; ao gravar, o aviso mostra as datas salvas. Remanejamento em lote: conferência de/para por data antes de gravar, destaque do que já teve a data alterada no dia, regras limpas depois de aplicar e botão Desfazer este remanejamento. Visão do processo ordena pela data limite, como o calendário." },

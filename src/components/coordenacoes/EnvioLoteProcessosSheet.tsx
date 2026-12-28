@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { toast } from "sonner";
-import { lerLinhasLote, separarEtiquetas, semAcento, type LinhaLote } from "@/lib/loteProcessosSantander";
+import { lerLinhasLote, mapaResponsaveisPorNome, separarEtiquetas, semAcento, type LinhaLote } from "@/lib/loteProcessosSantander";
 import { garantirRito } from "@/components/processos/RitoProcessualSelect";
 
 const sb = supabase as any;
@@ -36,15 +36,15 @@ export function EnvioLoteProcessosSheet({ open, onOpenChange, coordenacaoId, coo
       setLeitura({ etapa: "Conferindo os responsáveis...", pct: 25 }); await pausa();
       const perfis: any[] = [];
       for (let de = 0; ; de += 1000) {
-        const { data, error } = await sb.from("profiles").select("id,nome").range(de, de + 999);
+        // profiles_basic (só id e nome): a tabela de perfis só mostra os colegas a coordenadores e administradores
+        const { data, error } = await sb.from("profiles_basic").select("id,nome").order("id").range(de, de + 999);
         if (error) throw error;
         perfis.push(...(data || []));
         if (!data || data.length < 1000) break;
       }
       const { data: membros } = await sb.from("membros_coordenacao").select("usuario_id").eq("coordenacao_id", coordenacaoId);
       const idsMembros = new Set((membros || []).map((m: any) => m.usuario_id));
-      const porNome = new Map<string, string>();
-      perfis.forEach((p: any) => p.nome && (!porNome.has(semAcento(p.nome)) || idsMembros.has(p.id)) && porNome.set(semAcento(p.nome), p.id));
+      const porNome = mapaResponsaveisPorNome(perfis, idsMembros as Set<string>);
       lidas.forEach((l) => {
         const r = l.campos._responsavel;
         if (!l.erro && r) {
