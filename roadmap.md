@@ -1,5 +1,12 @@
 # Roadmap
 
+## Conferência completa Kurier × Teste (28/12/2026)
+- [x] 104 sem correspondência conferidos um a um: 39 fora do DJEN, 11 ruído HEINZ (advogado homônimo), 35 sem o termo na publicação, 16 perdas por nome só em advogado/parte e 3 com termo no texto
+- [x] 19 aproximados com texto comparado: 15 confirmados, 4 não confirmados
+- [x] 506 registros da Teste sem ID no Kurier listados: 223 com o mesmo processo no Kurier, 209 editais TJPI, 74 exclusivas
+- [x] Planilha de conferência com seis abas entregue; totais fecham em 3.947
+- [ ] Decisão do usuário: busca Geral consultar também por advogado e por parte (exige atualizar o motor do servidor); nada alterado
+
 ## Nova comparação Kurier × Teste (28/12/2026)
 - [x] Conferir planilha v2, termos ativos e falhas restritas aos monitoramentos da Teste; totais globais não representam a Teste
 - [x] Enfileirar três buscas restritas à Teste para as sete pendências de 18, 21 e 24/12
