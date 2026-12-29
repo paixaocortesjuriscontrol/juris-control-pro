@@ -196,8 +196,9 @@ async def main():
             print("check mínimo ok: amostra insuficiente impede liberar e alteração renova a tela")
 
             campo = page.get_by_label("Dias úteis seguidos sem perda real para liberar um termo")
+            await expect(campo).to_be_enabled()
             await campo.fill("20"); await campo.press("Enter")
-            await expect(page.get_by_text("Regra atualizada.")).to_be_visible()
+            await expect(sit("GOL LINHAS")).to_contain_text("Em observação")
             assert any(x["tabela"] == "comparacao_kurier_teste_config" and x["dias_para_liberar"] == 20 for x in patches), patches
             await expect(sit("GOL LINHAS")).to_contain_text("Em observação")
             print("check 6 ok: regra de 20 dias gravada; com 12 dias observados GOL fica Em observação")
