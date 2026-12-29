@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Navigate, useSearchParams } from "react-router-dom";
 import { FileSpreadsheet, Loader2, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { MainLayout } from "@/components/layout/MainLayout";
@@ -12,6 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useAuth } from "@/contexts/AuthContext";
+import { useUserRole } from "@/hooks/useUserRole";
 import {
   useAtualizarComparacao, useConfigComparacao, useDiasComparacao, useItensComparacao, useSalvarDiasParaLiberar,
 } from "@/hooks/useComparacaoKurierTeste";
@@ -46,7 +47,8 @@ const capturado = (l: TotaisComparacao) => l.id + l.id_outro + l.aprox_conf;
 
 export default function ComparacaoKurierTeste() {
   const hoje = hojeBrasilia();
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
+  const { isAdmin, loading: roleLoading } = useUserRole();
   const [params, setParams] = useSearchParams();
   const de = params.get("de") || ultimosDiasUteis(hoje, 5)[0];
   const ate = params.get("ate") || hoje;
@@ -154,6 +156,9 @@ export default function ComparacaoKurierTeste() {
       testeSemKurier: itensTeste, outroTermo, vereditos, fontesFora, diasParaLiberar,
     });
   }
+
+  // A rota também aceita coordenadores; esta tela é só de administradores.
+  if (!authLoading && !roleLoading && !!user && !isAdmin) return <Navigate to="/" replace />;
 
   const carregando = diasQ.isLoading || kurierQ.isLoading;
   const erro = diasQ.error || kurierQ.error || testeQ.error;
