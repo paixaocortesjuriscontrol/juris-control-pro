@@ -4300,6 +4300,206 @@ export type Database = {
           },
         ]
       }
+      comparacao_kurier_teste_config: {
+        Row: {
+          dias_para_liberar: number
+          id: boolean
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          dias_para_liberar?: number
+          id?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          dias_para_liberar?: number
+          id?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
+      comparacao_kurier_teste_extrato: {
+        Row: {
+          dia: string | null
+          diario: string | null
+          dj_texto: string | null
+          id_kurier: string | null
+          login_usado: string | null
+          processo: string | null
+          raw_id: string
+          recebida_em: string
+          term_norm: string | null
+          termo: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          dia?: string | null
+          diario?: string | null
+          dj_texto?: string | null
+          id_kurier?: string | null
+          login_usado?: string | null
+          processo?: string | null
+          raw_id: string
+          recebida_em: string
+          term_norm?: string | null
+          termo?: string | null
+        }
+        Update: {
+          dia?: string | null
+          diario?: string | null
+          dj_texto?: string | null
+          id_kurier?: string | null
+          login_usado?: string | null
+          processo?: string | null
+          raw_id?: string
+          recebida_em?: string
+          term_norm?: string | null
+          termo?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "comparacao_kurier_teste_extrato_raw_id_fkey"
+            columns: ["raw_id"]
+            isOneToOne: true
+            referencedRelation: "kurier_publicacoes_raw"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      comparacoes_kurier_teste: {
+        Row: {
+          atualizado_em: string
+          created_at: string
+          data: string
+          origem: string
+          outro_termo: NonNullable<Json>
+          por_termo: NonNullable<Json>
+          por_tribunal: NonNullable<Json>
+          sem_base: NonNullable<Json>
+          totais: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          atualizado_em?: string
+          created_at?: string
+          data: string
+          origem?: string
+          outro_termo?: NonNullable<Json>
+          por_termo?: NonNullable<Json>
+          por_tribunal?: NonNullable<Json>
+          sem_base?: NonNullable<Json>
+          totais?: NonNullable<Json>
+        }
+        Update: {
+          atualizado_em?: string
+          created_at?: string
+          data?: string
+          origem?: string
+          outro_termo?: NonNullable<Json>
+          por_termo?: NonNullable<Json>
+          por_tribunal?: NonNullable<Json>
+          sem_base?: NonNullable<Json>
+          totais?: NonNullable<Json>
+        }
+        Relationships: []
+      }
+      comparacoes_kurier_teste_itens: {
+        Row: {
+          acao_sugerida: string | null
+          atualizado_em: string
+          categoria: string
+          chave: string
+          conferencia_manual: string | null
+          conferido_em: string | null
+          conferido_por: string | null
+          created_at: string
+          data: string
+          entregue_em: string | null
+          id: string
+          id_djen: string | null
+          id_djen_candidato: string | null
+          id_kurier: string | null
+          lado: string
+          logins: string | null
+          motivo: string | null
+          observacao: string | null
+          onde_termo: string | null
+          processo: string | null
+          termo: string | null
+          termo_relacionado: string | null
+          tipo_publicacao: string | null
+          trecho: string | null
+          tribunal: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          acao_sugerida?: string | null
+          atualizado_em?: string
+          categoria: string
+          chave: string
+          conferencia_manual?: string | null
+          conferido_em?: string | null
+          conferido_por?: string | null
+          created_at?: string
+          data: string
+          entregue_em?: string | null
+          id?: string
+          id_djen?: string | null
+          id_djen_candidato?: string | null
+          id_kurier?: string | null
+          lado: string
+          logins?: string | null
+          motivo?: string | null
+          observacao?: string | null
+          onde_termo?: string | null
+          processo?: string | null
+          termo?: string | null
+          termo_relacionado?: string | null
+          tipo_publicacao?: string | null
+          trecho?: string | null
+          tribunal?: string | null
+        }
+        Update: {
+          acao_sugerida?: string | null
+          atualizado_em?: string
+          categoria?: string
+          chave?: string
+          conferencia_manual?: string | null
+          conferido_em?: string | null
+          conferido_por?: string | null
+          created_at?: string
+          data?: string
+          entregue_em?: string | null
+          id?: string
+          id_djen?: string | null
+          id_djen_candidato?: string | null
+          id_kurier?: string | null
+          lado?: string
+          logins?: string | null
+          motivo?: string | null
+          observacao?: string | null
+          onde_termo?: string | null
+          processo?: string | null
+          termo?: string | null
+          termo_relacionado?: string | null
+          tipo_publicacao?: string | null
+          trecho?: string | null
+          tribunal?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "comparacoes_kurier_teste_itens_data_fkey"
+            columns: ["data"]
+            isOneToOne: false
+            referencedRelation: "comparacoes_kurier_teste"
+            referencedColumns: ["data"]
+          },
+        ]
+      }
       config_acompanhamento_especial: {
         Row: {
           coordenacao_id: string
@@ -14827,6 +15027,8 @@ export type Database = {
         }
         Returns: string
       }
+      _ckt_norm: { Args: { t: string }; Returns: string }
+      _ckt_trib: { Args: { t: string }; Returns: string }
       _lembrete_feriados_nacionais: { Args: { ano: number }; Returns: string[] }
       _pode_gerir_coordenacao: { Args: { _coord: string }; Returns: boolean }
       acquire_kurier_execution_lease: {
@@ -14870,6 +15072,14 @@ export type Database = {
       assistente_geral_pode_editar: {
         Args: { _id: string; _tabela: string; _user_id: string }
         Returns: boolean
+      }
+      atualizar_comparacao_kurier_teste: {
+        Args: { p_ate: string; p_de: string }
+        Returns: number
+      }
+      atualizar_comparacao_kurier_teste_auto: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
       }
       atualizar_cor_processo_tag: {
         Args: { _cor: string; _tag_id: string }
@@ -15197,6 +15407,10 @@ export type Database = {
       garantir_publicacao_unificada: {
         Args: { p_servidor_id: string }
         Returns: string
+      }
+      gerar_comparacao_kurier_teste: {
+        Args: { p_ate: string; p_de: string; p_origem?: string }
+        Returns: number
       }
       gerar_distribuicoes_tst_auto: {
         Args: { _dias?: number }
