@@ -376,7 +376,7 @@ export default function ComparacaoKurierTeste() {
                         {vereditos.map((v) => (
                           <TableRow key={v.termo}>
                             <TableCell className="font-medium">{v.termo}</TableCell>
-                            <TableCell><Badge variant="outline" className={TOM_VEREDITO[v.situacao]}>{ROTULO_VEREDITO[v.situacao]}</Badge></TableCell>
+                            <TableCell><Badge variant="outline" className={`whitespace-nowrap ${TOM_VEREDITO[v.situacao]}`}>{ROTULO_VEREDITO[v.situacao]}</Badge></TableCell>
                             <TableCell className="text-right">{v.situacao === "sem_base" ? "—" : v.diasObservados}</TableCell>
                             <TableCell className="text-right">{v.situacao === "sem_base" ? "—" : v.diasSemPerda}</TableCell>
                             <TableCell className="text-right">{v.situacao === "sem_base" ? "—" : v.perdasNaJanela}</TableCell>

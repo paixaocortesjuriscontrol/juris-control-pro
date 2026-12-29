@@ -366,3 +366,12 @@
 - [x] Repetição de 19/12 e 21/12 na Teste, termo OSMAR (29/12, 08h32–08h40 BRT): 0 novas nas duas; os 3 IDs do TJPR continuam só via Kurier
 - [ ] Consultar o DJEN pelo número dos 3 processos do TJPR, sem limite de data (aguarda decisão do usuário)
 - [x] Planilha de conferência v3 (conferencia_kurier_teste_29-12-2026_v3.xlsx) entregue: 0 erros, cobertura alcançável subiu de 99,4% para 99,7% (em aberto caiu de 23 para 10)
+
+## Comparação diária Kurier × Coordenação Teste (29/12/2026)
+- [x] Tabelas dos resultados diários e das diferenças, com acesso só para administradores
+- [x] Rotina de comparação com as regras da planilha de 29/12 (3.947 registros, 15/4 aproximados, 39 fora do DJEN conferidos)
+- [x] Ligação à verificação pós-busca existente, de segunda a sexta, últimos 5 dias úteis
+- [x] Carga de 17/12 a 29/12/2026
+- [x] Tela Comparação Kurier × Teste com abas, filtros, conferência manual em painel lateral e planilha (10.5.94)
+- [x] 8 testes das regras, teste da tela com dados simulados (scripts/test_comparacao_kurier_teste.py) e manual 10.5.94
+- [ ] Conferir a primeira rodada automática depois da próxima busca do DJEN Servidor ou captura do Kurier
