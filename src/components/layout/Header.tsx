@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowLeft, User, LogOut, Bell, Loader2, KeyRound, Sparkles } from "lucide-react";
+import { ArrowLeft, User, LogOut, Bell, Loader2, KeyRound, Sparkles, Building2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import {
@@ -19,6 +19,7 @@ import { toast } from "sonner";
 import { NotificacoesDropdown } from "./NotificacoesDropdown";
 import { useAcompanhamentoEspecialNovidades } from "@/hooks/useAcompanhamentoEspecialNovidades";
 import { AlterarSenhaDialog } from "./AlterarSenhaDialog";
+import { MeuPerfilCard } from "@/components/configuracoes/MeuPerfilCard";
 import { MeuPerfilDialog } from "./MeuPerfilDialog";
 import { MinhaIaSecao } from "./MinhaIaSecao";
 import { AvisoFalhaIaPessoal } from "@/hooks/useIaPessoal";
@@ -41,7 +42,7 @@ export function Header({ title, subtitle, headerActions }: HeaderProps) {
   const { total: novidadesAcomp, temNovidades, marcarComoVistas } = useAcompanhamentoEspecialNovidades();
   const navigate = useNavigate();
   const [menuUsuarioOpen, setMenuUsuarioOpen] = useState(false);
-  const [secaoConta, setSecaoConta] = useState<"menu" | "perfil" | "senha" | "notificacoes" | "ia">("menu");
+  const [secaoConta, setSecaoConta] = useState<"menu" | "perfil" | "senha" | "notificacoes" | "ia" | "coordenacao">("menu");
   const [profileNome, setProfileNome] = useState<string | null>(null);
   const [profileAvatarUrl, setProfileAvatarUrl] = useState<string | null>(null);
 
@@ -107,7 +108,9 @@ export function Header({ title, subtitle, headerActions }: HeaderProps) {
     return profileNome || user?.user_metadata?.nome || user?.email?.split("@")[0] || "Usuário";
   };
 
-  const tituloSecao = secaoConta === "perfil"
+  const tituloSecao = secaoConta === "coordenacao"
+    ? "Coordenação principal"
+    : secaoConta === "perfil"
     ? "Meu Perfil"
     : secaoConta === "senha"
       ? "Alterar Senha"
@@ -115,7 +118,9 @@ export function Header({ title, subtitle, headerActions }: HeaderProps) {
         ? "Inteligência artificial"
         : "Notificações";
 
-  const descricaoSecao = secaoConta === "perfil"
+  const descricaoSecao = secaoConta === "coordenacao"
+    ? "Escolha a coordenação que deve aparecer selecionada inicialmente."
+    : secaoConta === "perfil"
     ? "Atualize seus dados pessoais."
     : secaoConta === "senha"
       ? "Digite sua nova senha abaixo."
@@ -252,6 +257,14 @@ export function Header({ title, subtitle, headerActions }: HeaderProps) {
                   <Button
                     variant="ghost"
                     className="h-11 w-full justify-start px-3"
+                    onClick={() => setSecaoConta("coordenacao")}
+                  >
+                    <Building2 className="mr-3 h-4 w-4" />
+                    Coordenação principal
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    className="h-11 w-full justify-start px-3"
                     onClick={() => setSecaoConta("senha")}
                   >
                     <KeyRound className="mr-3 h-4 w-4" />
@@ -289,6 +302,12 @@ export function Header({ title, subtitle, headerActions }: HeaderProps) {
                   </Button>
                 </SheetFooter>
               </>
+            )}
+
+            {secaoConta === "coordenacao" && (
+              <div className="min-h-0 flex-1 overflow-y-auto p-6">
+                <MeuPerfilCard />
+              </div>
             )}
 
             {secaoConta === "perfil" && (
