@@ -10,9 +10,10 @@ const {
   listarFalhasNaoColetadas,
   MAX_TENTATIVAS,
 } = require("../falhasRefila");
+const { consultasExtrasGeral } = require("./geralConsultas");
 
 const TIPO_ENGINE = "djen_paralela_servidor";
-const ENGINE_VERSION = "2026-07-01-prioridade-original-wave";
+const ENGINE_VERSION = "2026-12-29-geral-quatro-campos";
 
 const TODOS_CIVEIS = ["TJAC","TJAL","TJAM","TJAP","TJBA","TJCE","TJDFT","TJES","TJGO","TJMA","TJMG","TJMS","TJMT","TJPA","TJPB","TJPE","TJPI","TJPR","TJRJ","TJRN","TJRO","TJRR","TJRS","TJSC","TJSE","TJSP","TJTO"];
 const TODOS_TRT = ["TST","TRT1","TRT2","TRT3","TRT4","TRT5","TRT6","TRT7","TRT8","TRT9","TRT10","TRT11","TRT12","TRT13","TRT14","TRT15","TRT16","TRT17","TRT18","TRT19","TRT20","TRT21","TRT22","TRT23","TRT24"];
@@ -28,6 +29,8 @@ const MAIN_TIPOS = ["parte", "advogado", "palavra-chave"];
 // Comunica é por IP. Com 10 VPS paralelas, cada uma pode ser mais ativa que o
 // motor de 1 VPS/1 usuário. Ajustável via env se a API endurecer.
 const PAGE_DELAY_MS = Math.max(0, Number(process.env.PARALELA_PAGE_DELAY_MS || 400));
+// Intervalo antes de cada consulta adicional da Busca Geral (advogado/parte/processo).
+const GERAL_EXTRA_DELAY_MS = Math.max(0, Number(process.env.PARALELA_GERAL_EXTRA_DELAY_MS || 1800));
 const TERM_DELAY_MS = Math.max(0, Number(process.env.PARALELA_TERM_DELAY_MS || 1000));
 const PARTE_OR_DELAY_MS = Math.max(0, Number(process.env.PARALELA_PARTE_OR_DELAY_MS || 800));
 const CANCEL_CHECK_MS = Math.max(1000, Number(process.env.PARALELA_CANCEL_CHECK_MS || 3000));
@@ -118,6 +121,8 @@ const METRICS = {
     this.msPorTribunal = {};
     this.timeoutsPorTribunal = {};
     this.msExtensaoConcedida = 0;
+    // Busca Geral: consultas além do `texto` (advogado, parte, processo).
+    this.geralExtras = { consultas: 0, falhas: 0, trazidas_a_mais: { nomeAdvogado: 0, nomeParte: 0, numeroProcesso: 0 } };
   },
 };
 METRICS.reset();
@@ -151,6 +156,8 @@ const SHARD_MIN = Math.max(1, Number(process.env.SERVIDOR_SHARD_MIN || 2));
 //  - parte    → só nas partes (nomeParte na API + metadados/seção Parte(s))
 //  - advogado → só nos advogados (nomeAdvogado/numeroOab na API + metadados)
 //  - palavra-chave → só no conteúdo da publicação
+//  - geral    → os quatro campos: `texto` + `nomeAdvogado` + `nomeParte`
+//               (ou `numeroProcesso`), ver ./geralConsultas.js
 // Cada coordenação é independente; dedup só dentro da mesma coordenação.
 
 const delay = (ms, signal) => new Promise((resolve) => {
@@ -1381,6 +1388,38 @@ async function buscarTermo(slot, mon, dia, tribunal, signal) {
       }
     }
   }
+  // Busca Geral: `texto` só alcança o corpo da publicação. Para cobrir também
+  // partes, advogados e processo, cada termo é consultado nos campos próprios.
+  // Usa mon.tipo original (mapTipo converte "geral" em "palavra-chave").
+  if (!signal?.aborted && mon.tipo === "geral") {
+    for (const consulta of consultasExtrasGeral(mon, { limparNome: termoParteParaBusca })) {
+      if (signal?.aborted) break;
+      const paramsExtra = {
+        siglaTribunal: tribunal,
+        dataDisponibilizacaoInicio: dia,
+        dataDisponibilizacaoFim: dia,
+        [consulta.campo]: consulta.valor,
+      };
+      await delay(GERAL_EXTRA_DELAY_MS, signal);
+      if (signal?.aborted) break;
+      METRICS.geralExtras.consultas += 1;
+      try {
+        const extras = await buscarPaginado(slot, paramsExtra, signal);
+        const adicionadas = mesclarItensPorId(items, extras, { __geralConsulta: consulta.campo });
+        METRICS.geralExtras.trazidas_a_mais[consulta.campo] += adicionadas;
+      } catch (e) {
+        if (signal?.aborted) break;
+        // Mantém o que a consulta por texto já trouxe; a falha fica registrada
+        // no resultado da execução para não passar despercebida.
+        METRICS.geralExtras.falhas += 1;
+        if (typeof mon.__log === "function") {
+          mon.__log("paralela.geral_consulta_extra_falhou", {
+            monitoramentoId: mon.id || null, tribunal, dia, campo: consulta.campo, erro: String(e?.message || e).slice(0, 200),
+          });
+        }
+      }
+    }
+  }
   return items;
 }
 
@@ -2579,6 +2618,7 @@ function diagnosticoRodada() {
     erros_rede: METRICS.cRede,
     segundos_dormidos_rate_limit: Math.round(METRICS.msDormidoRateLimit / 1000),
     segundos_dormidos_outros_backoff: Math.round(METRICS.msDormidoOutros / 1000),
+    geral_consultas_extras: METRICS.geralExtras,
     top_tribunais_por_tempo: topTribunais,
   };
 }

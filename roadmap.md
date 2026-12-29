@@ -356,3 +356,11 @@
 - [x] Envio pela rotina existente, preferências e proteção contra duplicação
 - [x] 17 testes aprovados; controles com respostas simuladas conferidos no navegador; revisão corrigida; versão 10.5.78 e manuais
 - [ ] Conferir salvamento e entrega com conta real e canais da equipe; sessão autenticada do Supabase externo indisponível daqui
+
+## Busca Geral nos quatro campos (29/12/2026)
+- [x] Motor do Servidor: Geral consulta o DJEN por texto, advogado, parte e processo; 5 testes aprovados
+- [x] Resultado da execução registra consultas adicionais, publicações trazidas a mais por campo e falhas
+- [x] Busca pelo navegador conferida: usa o índice interno pelo conteúdo, mecanismo diferente; não alterada
+- [ ] Atualizar o servidor de buscas (VPS Hostinger) com a versão 2026-12-29-geral-quatro-campos. Aguarda quem administra a VPS.
+- [ ] Prova na Teste, termo OSMAR: repetir 18/12 (16 IDs) e 17/12 (28 repetidas). Aguarda a atualização da VPS.
+- [ ] Nova versão da planilha de conferência com o resultado da prova. Aguarda a prova.
