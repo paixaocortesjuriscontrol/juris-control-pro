@@ -363,4 +363,6 @@
 - [x] Busca pelo navegador conferida: usa o índice interno pelo conteúdo, mecanismo diferente; não alterada
 - [x] Servidor de buscas (VPS Hostinger) atualizado com a versão 2026-12-29-geral-quatro-campos
 - [x] Prova na Teste, termo OSMAR (29/12, 08h12–08h23 BRT): 18/12 (232 consultas extras, 0 falhas, 354 trazidas a mais por nomeAdvogado) e 17/12 (232 consultas extras, 0 falhas, 369 trazidas a mais por nomeAdvogado, 14 novas no TJPR — 13 das 16 da lista + 1 extra); 3 IDs restantes (818885212, 819193660, 819197216) acima da faixa TJPR de 17/12 no DJEN
+- [x] Repetição de 19/12 e 21/12 na Teste, termo OSMAR (29/12, 08h32–08h40 BRT): 0 novas nas duas; os 3 IDs do TJPR continuam só via Kurier
+- [ ] Consultar o DJEN pelo número dos 3 processos do TJPR, sem limite de data (aguarda decisão do usuário)
 - [x] Planilha de conferência v3 (conferencia_kurier_teste_29-12-2026_v3.xlsx) entregue: 0 erros, cobertura alcançável subiu de 99,4% para 99,7% (em aberto caiu de 23 para 10)
