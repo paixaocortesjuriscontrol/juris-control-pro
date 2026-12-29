@@ -204,6 +204,12 @@ function comparePriorityUnits(a, b) {
     || ((Number(ib.total) || 0) - (Number(ia.total) || 0));
 }
 
+// O motor troca `mon.tipo` pelo tipo já mapeado ("geral" vira "palavra-chave");
+// o tipo cadastrado segue em `tipoOriginal` para a regra da Busca Geral.
+function ehBuscaGeral(mon) {
+  return (mon?.tipoOriginal || mon?.tipo) === "geral";
+}
+
 function mapTipo(tipo) {
   // Legado: monitoramentos de advogado por nome foram gravados como tipo="nome".
   // No PJE Comunica isso deve consultar `nomeAdvogado` (URL oficial), não `texto`.
@@ -990,7 +996,7 @@ function contemTermo(conteudo, mon, pub) {
   const tipo = mapTipo(mon.tipo);
   // Busca Geral: aceita match em qualquer campo (partes, advogados, conteúdo,
   // nº de processo). Identificada pelo tipo original do monitoramento.
-  if (mon.tipo === "geral") {
+  if (ehBuscaGeral(mon)) {
     const termos = [mon.termo_busca, ...((mon.termos_or) || [])]
       .map((t) => String(t || "").trim())
       .filter(Boolean);
@@ -1390,9 +1396,8 @@ async function buscarTermo(slot, mon, dia, tribunal, signal) {
   }
   // Busca Geral: `texto` só alcança o corpo da publicação. Para cobrir também
   // partes, advogados e processo, cada termo é consultado nos campos próprios.
-  // Usa mon.tipo original (mapTipo converte "geral" em "palavra-chave").
-  if (!signal?.aborted && mon.tipo === "geral") {
-    for (const consulta of consultasExtrasGeral(mon, { limparNome: termoParteParaBusca })) {
+  if (!signal?.aborted && ehBuscaGeral(mon)) {
+    for (const consulta of consultasExtrasGeral({ ...mon, tipo: "geral" }, { limparNome: termoParteParaBusca })) {
       if (signal?.aborted) break;
       const paramsExtra = {
         siglaTribunal: tribunal,
@@ -2293,7 +2298,7 @@ async function run({ sb, payload, log, job }) {
           try {
             let pubs;
             try {
-              pubs = await buscarComOrcamento(slot, { ...mon, tipo: item.tipo }, dia, item.tribunal);
+              pubs = await buscarComOrcamento(slot, { ...mon, tipo: item.tipo, tipoOriginal: mon.tipoOriginal || mon.tipo, __log: log }, dia, item.tribunal);
             } catch (firstErr) {
               const msg = String(firstErr?.message || firstErr || "");
               const is5xx = /HTTP\s*5\d\d/.test(msg) || /Falha ao consultar VPS/.test(msg);
@@ -2326,7 +2331,7 @@ async function run({ sb, payload, log, job }) {
                 if (cancelled || signal.aborted) break;
                 try {
                   log("paralela.failover_slot", { de: slot.label || slot.url, para: alt.label || alt.url, tribunal: item.tribunal, monId, dia, motivo: msg.slice(0, 160) });
-                  recovered = await buscarComOrcamento(alt, { ...mon, tipo: item.tipo }, dia, item.tribunal);
+                  recovered = await buscarComOrcamento(alt, { ...mon, tipo: item.tipo, tipoOriginal: mon.tipoOriginal || mon.tipo, __log: log }, dia, item.tribunal);
                   item.via = { id: alt.id, label: alt.label || alt.url };
                   break;
                 } catch (altErr) {
@@ -2344,7 +2349,7 @@ async function run({ sb, payload, log, job }) {
             // página vazia (delay 600ms) em buscarTermo já cobre a
             // instabilidade real da API PJE Comunica.
             log("paralela.termo_result", { execucaoId: job?.id || null, monitoramentoId: mon.id, coordenacaoId: mon.coordenacao_id || null, tipo: item.tipo, tribunal: item.tribunal, dia, encontrados: pubs.length });
-            const stats = await persistPublicacoes(sb, pubs, { ...mon, tipo: item.tipo, __log: log }, item.tribunal, dia, job?.id || null);
+            const stats = await persistPublicacoes(sb, pubs, { ...mon, tipo: item.tipo, tipoOriginal: mon.tipoOriginal || mon.tipo, __log: log }, item.tribunal, dia, job?.id || null);
             log("paralela.termo_persist", { execucaoId: job?.id || null, monitoramentoId: mon.id, coordenacaoId: mon.coordenacao_id || null, tipo: item.tipo, tribunal: item.tribunal, dia, encontrados: pubs.length, ...stats });
             item.novas += stats.novas;
             item.descartadas += stats.descartadas;
