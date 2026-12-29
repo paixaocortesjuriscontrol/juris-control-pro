@@ -1,3 +1,4 @@
+import { semPaisDeParcelas } from "@/lib/parcelasAgenda";
 import { AGENDA_INFINITE_QUERY_KEY } from "@/lib/agendaQueryKey";
 import { mensagemBloqueioSituacao } from "@/hooks/usePodeAlterarItem";
 import { useEffect, useMemo, useState } from "react";
@@ -1358,7 +1359,7 @@ export async function fetchAgendaPage(
       // ========= EXPANDIR PARCELAS (parcelas_evento) =========
       const incluirParcelas =
         !filters.tipos || filters.tipos.length === 0 ||
-        filters.tipos.includes("parcelamento") || filters.tipos.includes("prazo_parcela");
+        filters.tipos.includes("parcelamento") || filters.tipos.includes("prazo_parcela") || filters.tipos.includes("prazo");
 
       if (incluirParcelas) {
         // Buscar parcelas direto pela data de vencimento (o evento-pai pode
@@ -1698,12 +1699,12 @@ export function useAgendaUnificada(filters: AgendaUnificadaFilters = {}) {
   const data = useMemo(() => {
     const rawData = infiniteQuery.data?.pages?.flat() ?? [];
     const seen = new Set<string>();
-    return rawData.filter((item) => {
+    return semPaisDeParcelas(rawData.filter((item) => {
       const key = getAgendaDedupKey(item);
       if (seen.has(key)) return false;
       seen.add(key);
       return true;
-    });
+    }));
   }, [infiniteQuery.data]);
 
   return {

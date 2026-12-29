@@ -382,3 +382,9 @@
 - [ ] Resultado das buscas históricas e atualização da comparação de 17 a 29/12: aguarda o servidor
 - [x] Mínimo de 20 publicações ajustável, 10 testes das regras aprovados, tela e download da planilha conferidos com dados simulados, versão 10.5.95 e manuais; compilação OK
 - [x] Revisão independente: possível falta de permissão não confirmada — consulta real confirmou UPDATE do campo mínimo para authenticated
+
+## Parcelas no calendário do Painel (29/12/2026)
+- [x] Conferir dados: 05ª PARCELA tem vencimentos 04/01 e 29/01; filtro Parcelamentos escondia as parcelas
+- [x] Filtro, contagens, exportação e ocultação do cadastro principal representado pelas parcelas, sem mudar registros
+- [x] 16 testes aprovados; calendário com filtro Parcelamentos e busca, mudança de mês, Lista, Excel baixado com duas parcelas/datas e abertura da segunda parcela conferidos com dados simulados; versão 10.5.96 e manuais
+- [ ] Conferência com login da Jéssica após publicar: sessão real indisponível

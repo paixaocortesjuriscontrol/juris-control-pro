@@ -1,3 +1,4 @@
+import { isParcelaAgenda, isParcelamentoAgenda, semPaisDeParcelas } from "@/lib/parcelasAgenda";
 import { poloAtivoComSubstituido } from "@/lib/poloAtivoComSubstituido";
 import { isPrazoDefesa, contarDefesas, tiposConsultaExportacao, itemCasaTiposExportacao } from "@/lib/prazoDefesa";
 import { itemCasaNumeroBusca } from "@/lib/numerosBuscaItem";
@@ -1089,7 +1090,7 @@ export default function PainelControle() {
         const tipo = (item.tipo ?? "").toLowerCase();
         const isAudiencia = tipoUpper === "AUDIÊNCIA" || tipoUpper === "AUDIENCIA" || tipo === "audiencia";
         const isPrazo = tipo === "prazo" || tipo === "prazo_parcela";
-        const isParcelamento = tipo === "parcelamento";
+        const isParcelamento = isParcelamentoAgenda(item);
         // Evento é APENAS quando o tipo real do item é "evento". Não usar item.origem,
         // que no hook useAgendaUnificada é só um rótulo interno (tarefa vs. outras origens).
         const isEvento = tipo === "evento" || tipoUpper === "EVENTO";
@@ -1533,8 +1534,8 @@ export default function PainelControle() {
     const tipoUpper = (item?.tipo_tarefa ?? "").toUpperCase().trim();
     const tipo = (item?.tipo ?? "").toLowerCase();
     if (tipoUpper === "AUDIÊNCIA" || tipoUpper === "AUDIENCIA" || tipo === "audiencia") return "audiencia";
-    if (tipo === "prazo" || tipo === "prazo_parcela") return "prazo";
-    if (tipo === "parcelamento") return "parcelamento";
+    if (isParcelamentoAgenda(item)) return "parcelamento";
+    if (tipo === "prazo") return "prazo";
     if (tipo === "evento" || tipoUpper === "EVENTO") return "evento";
     if (tipoUpper === "ATA") return "ata";
     return "tarefa";
@@ -1627,7 +1628,7 @@ export default function PainelControle() {
     }
 
     const recorrentesVistos = new Set<string>();
-    const itensExport = baseItens.filter((it: any) => {
+    const itensExport = semPaisDeParcelas(baseItens).filter((it: any) => {
       if (!itemCasaTiposExportacao(it, classificarItem(it), tipos)) return false;
       // "Agendadas por mim" escolhe o próprio relatório: vale tanto para a lista
       // da tela quanto para a busca feita no período escolhido.
@@ -2409,7 +2410,7 @@ export default function PainelControle() {
       }
       return true;
     });
-    base.forEach((it) => { counts[classificarItem(it)]++; });
+    base.forEach((it) => { counts[classificarItem(it)]++; if (isParcelaAgenda(it)) counts.prazo++; });
     return counts;
   }, [itensAgenda, painelFiltros, itemPassaFiltroComentario, user?.id, somenteHoje, hoje_str, situacaoFilter, vinculosPessoas]);
 
@@ -2418,7 +2419,7 @@ export default function PainelControle() {
   const itensBaseCards: any[] = viewMode === "lista" ? itensListaVisiveis : itensPainelFiltrados;
   const contagensFiltradas = useMemo(() => {
     const c = { tarefa: 0, ata: 0, defesa: contarDefesas(itensBaseCards), evento: 0, prazo: 0, audiencia: 0, parcelamento: 0 };
-    itensBaseCards.forEach((it) => { c[classificarItem(it)]++; });
+    itensBaseCards.forEach((it) => { c[classificarItem(it)]++; if (isParcelaAgenda(it)) c.prazo++; });
     return c;
   }, [itensBaseCards]);
 
@@ -3847,7 +3848,7 @@ export default function PainelControle() {
                   variant="ghost"
                   size="icon"
                   className="h-7 w-7"
-                  onClick={() => navMes(-1)}
+                  aria-label="Mês anterior" onClick={() => navMes(-1)}
                 >
                   <ChevronLeft className="w-4 h-4" />
                 </Button>
@@ -3863,7 +3864,7 @@ export default function PainelControle() {
                   variant="ghost"
                   size="icon"
                   className="h-7 w-7"
-                  onClick={() => navMes(1)}
+                  aria-label="Próximo mês" onClick={() => navMes(1)}
                 >
                   <ChevronRight className="w-4 h-4" />
                 </Button>

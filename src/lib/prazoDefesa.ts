@@ -23,6 +23,7 @@ export function itemCasaTiposExportacao(
   item: Parameters<typeof isPrazoDefesa>[0], tipo: string, tipos: string[],
 ): boolean {
   return tipos.length === 0 || tipos.includes(tipo) ||
+    (item.tipo === "prazo_parcela" && (tipos.includes("parcelamento") || tipos.includes("prazo"))) ||
     (tipos.includes("defesa") && isPrazoDefesa(item));
 }
 

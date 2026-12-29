@@ -1,9 +1,12 @@
 """User-facing additions to the official manuals, verified against release features."""
 
-VERSION = "10.5.95"
+VERSION = "10.5.96"
 RELEASE_DATE = "29 de dezembro de 2026"
 
 CHAPTERS = [
+    ("Novidades da versão 10.5.96", "Parcelas individuais no calendário e nas listas.", [
+        ("Parcelamentos", ["O filtro Parcelamentos inclui cada parcela na data de vencimento gravada. As parcelas continuam disponíveis em Prazos e na exportação.", "Quando as parcelas estão carregadas, o cadastro principal não aparece como outra cobrança. Cadastros sem parcelas carregadas continuam visíveis. Cadastros separados não são unidos ou apagados.", "Clique em uma parcela para abrir sua ficha e acessar o parcelamento correspondente. As datas e valores não foram alterados."]),
+    ]),
     ("Novidades da versão 10.5.95", "Comparação dos 39 termos e cautela com termos raros.", [
         ("Amostra mínima", ["Os 39 termos estão ligados em Busca Geral somente na Coordenação Teste. As coordenações reais permanecem iguais.", "Na aba O que pode sair do Kurier, o administrador ajusta diretamente os dias sem perda e o mínimo de publicações do Kurier na janela (inicialmente 20). Sem essa amostra, o termo aparece como Pouco movimento — aguardar, mesmo sem perdas. Perdas têm prioridade e impedem a liberação.", "A planilha aplica a mesma regra. Ligar os termos não permite desligar o Kurier imediatamente: é necessário completar as buscas históricas e conferir as diferenças."]),
     ]),
