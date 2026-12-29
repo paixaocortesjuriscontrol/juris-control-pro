@@ -1,8 +1,9 @@
 // Versão do sistema - atualizar a cada release
-export const APP_VERSION = "10.5.97";
+export const APP_VERSION = "10.5.98";
 
 // Changelog resumido (opcional, para referência interna)
 export const VERSION_HISTORY = [
+  { version: "10.5.98", date: "2026-12-29", notes: "Novo parcelamento: processos e responsáveis/envolvidos passam a ser escolhidos em listas suspensas com busca, filtro por coordenação e seleção múltipla. Os selecionados ficam em etiquetas compactas; gravação, vínculos e validações preservados." },
   { version: "10.5.97", date: "2026-12-29", notes: "Parcelamentos: a Lista (inclusive na busca por processo) não repete o cadastro principal junto das parcelas, e cada parcela mostra os responsáveis e envolvidos do cadastro principal, também na planilha. Nenhum dado alterado." },
   { version: "10.5.96", date: "2026-12-29", notes: "Parcelamentos: calendário, Lista e planilha incluem cada parcela no seu vencimento, mantendo compatibilidade com Prazos e ocultando o cadastro principal quando representado pelas parcelas carregadas. Datas e cadastros preservados." },
   { version: "10.5.95", date: "2026-12-29", notes: "Comparação Kurier × Teste: 39 termos ligados em Geral somente na Teste; mínimo ajustável de 20 publicações na janela para liberar, além dos dias sem perda. Termos raros ficam como Pouco movimento — aguardar, também na planilha." },

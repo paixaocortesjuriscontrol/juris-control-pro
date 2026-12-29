@@ -5,7 +5,7 @@ import { resolverPadroes } from "@/lib/aplicarPadroesModelo";
 import { usePermissoesSituacao } from "@/hooks/usePermissoesSituacao";
 import { usePodeCancelarItens } from "@/hooks/usePodeCancelarItens";
 import { useCoordenadoresDaCoordenacao, useEnvolvidosFixosDaCoordenacao } from "@/hooks/useCoordenadoresDaCoordenacao";
-import { useState, useEffect, useMemo, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   Dialog,
   DialogContent,
@@ -33,7 +33,7 @@ import { useQueryClient, useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { format, addDays, addWeeks, addMonths } from "date-fns";
 import { toZonedTime } from "date-fns-tz";
-import { Loader2, Calendar, DollarSign, Hash, Clock, FileText, Search, X, UserPlus, MessageCircle } from "lucide-react";
+import { Loader2, Calendar, DollarSign, Hash, Clock, FileText, UserPlus, MessageCircle } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -41,6 +41,8 @@ import { EventoAgenda } from "@/hooks/useEventosAgenda";
 import { AGENDA_INFINITE_QUERY_KEY } from "@/hooks/useAgendaUnificada";
 import { useCoordenacoesDoUsuario } from "@/hooks/useCoordenacoesDoUsuario";
 import { CoordenacaoSelect } from "@/components/shared/CoordenacaoSelect";
+import { PeoplePicker } from "@/components/shared/PeoplePicker";
+import { ProcessoPicker } from "@/components/shared/ProcessoPicker";
 import { mensagemPessoasObrigatorias } from "@/lib/pessoasAtividadeObrigatoria";
 
 interface GerarParcelasDialogProps {
@@ -104,94 +106,12 @@ export function GerarParcelasDialog({ open, onOpenChange, evento, defaultProcess
     hora_alerta: "09:00",
   });
   
-  // Estados para busca de processo (suporta múltiplos vínculos)
-  const [coordenacaoProcessoFiltro, setCoordenacaoProcessoFiltro] = useState<string>(unicaCoordenacaoId ?? "todas");
-  const [processoSearch, setProcessoSearch] = useState("");
+  // Processos vinculados (múltiplos); a escolha fica no seletor suspenso.
   const [processoIds, setProcessoIds] = useState<string[]>([]);
   const processoFixoNoDetalhe = !!defaultProcessoId && !evento;
 
-  // Estados para participantes
-  const [coordenacaoFiltro, setCoordenacaoFiltro] = useState<string>(unicaCoordenacaoId ?? "todas");
-  const [participanteSearch, setParticipanteSearch] = useState("");
-
   // Coordenações visíveis para o usuário (admin vê todas; membros veem só as suas)
   const coordenacoes = coordenacoesUsuario;
-
-  // Auto-seleção quando o usuário tem apenas uma coordenação
-  useEffect(() => {
-    if (!unicaCoordenacaoId) return;
-    setCoordenacaoProcessoFiltro((v) => (v === "todas" ? unicaCoordenacaoId : v));
-    setCoordenacaoFiltro((v) => (v === "todas" ? unicaCoordenacaoId : v));
-  }, [unicaCoordenacaoId]);
-
-  // Query para buscar processos com filtro por coordenação
-  const { data: processos } = useQuery({
-    queryKey: ["processos-parcelas", coordenacaoProcessoFiltro, processoSearch],
-    queryFn: async () => {
-      let query = supabase
-        .from("processos")
-        .select("id, numero, polo_ativo, polo_passivo, coordenacao_id")
-        .order("numero")
-        .limit(50);
-      
-      if (coordenacaoProcessoFiltro && coordenacaoProcessoFiltro !== "todas") {
-        query = query.eq("coordenacao_id", coordenacaoProcessoFiltro);
-      }
-      
-      if (processoSearch) {
-        query = query.or(`numero.ilike.%${processoSearch}%,polo_ativo.ilike.%${processoSearch}%,polo_passivo.ilike.%${processoSearch}%`);
-      }
-      
-      const { data, error } = await query;
-      if (error) throw error;
-      return data;
-    },
-  });
-
-  // Buscar processos selecionados (múltiplos) para exibir como chips
-  const { data: processosSelecionados = [] } = useQuery({
-    queryKey: ["processos-selecionados-parcelas", processoIds.slice().sort().join(",")],
-    queryFn: async () => {
-      if (processoIds.length === 0) return [];
-      const { data, error } = await supabase
-        .from("processos")
-        .select("id, numero, polo_ativo, polo_passivo")
-        .in("id", processoIds);
-      if (error) return [];
-      return data || [];
-    },
-    enabled: processoIds.length > 0,
-  });
-
-  // Query para buscar usuários (participantes)
-  const { data: usuarios } = useQuery({
-    queryKey: ["usuarios-parcelas", coordenacaoFiltro],
-    queryFn: async () => {
-      // profiles_basic: lista a equipe mesmo para perfis sem acesso ao cadastro completo
-      let query = supabase
-        .from("profiles_basic")
-        .select("id, nome")
-        .order("nome");
-      
-      if (coordenacaoFiltro && coordenacaoFiltro !== "todas") {
-        const { data: membros } = await supabase
-          .from("membros_coordenacao")
-          .select("usuario_id")
-          .eq("coordenacao_id", coordenacaoFiltro);
-        
-        const userIds = membros?.map(m => m.usuario_id) || [];
-        if (userIds.length > 0) {
-          query = query.in("id", userIds);
-        } else {
-          return [];
-        }
-      }
-      
-      const { data, error } = await query;
-      if (error) throw error;
-      return data;
-    },
-  });
 
   // Buscar parcelas existentes para edição
   const { data: parcelasExistentes } = useQuery({
@@ -233,14 +153,6 @@ export function GerarParcelasDialog({ open, onOpenChange, evento, defaultProcess
     enabled: !!evento?.id && open,
   });
 
-  const filteredUsuarios = useMemo(() => {
-    if (!usuarios) return [];
-    if (!participanteSearch) return usuarios;
-    return usuarios.filter(u => 
-      u.nome.toLowerCase().includes(participanteSearch.toLowerCase())
-    );
-  }, [usuarios, participanteSearch]);
-  
   // Valores individuais por parcela
   const [valoresIndividuais, setValoresIndividuais] = useState<string[]>([]);
   // Datas individuais por parcela (quando editadas manualmente)
@@ -376,16 +288,6 @@ export function GerarParcelasDialog({ open, onOpenChange, evento, defaultProcess
     const valor = parseFloat((p.valor || "0").replace(",", ".")) || 0;
     return acc + valor;
   }, 0).toFixed(2);
-
-  const toggleParticipante = (userId: string) => {
-    if (coordenadoresIds.includes(userId)) return;
-    setFormData(prev => ({
-      ...prev,
-      participantes_ids: prev.participantes_ids.includes(userId)
-        ? prev.participantes_ids.filter(id => id !== userId)
-        : [...prev.participantes_ids, userId],
-    }));
-  };
 
   // Coordenadores da coordenação são participantes obrigatórios (fixos)
   useEffect(() => {
@@ -747,89 +649,13 @@ export function GerarParcelasDialog({ open, onOpenChange, evento, defaultProcess
                 <FileText className="w-4 h-4" />
                 Vincular Processos (opcional)
               </Label>
-
-              {/* Processos selecionados como chips */}
-              {processosSelecionados.length > 0 && (
-                <div className="space-y-1">
-                  {processosSelecionados.map((p) => (
-                    <div
-                      key={p.id}
-                      className="flex items-center justify-between gap-2 p-2 bg-muted/50 rounded-md"
-                    >
-                      <div className="text-sm min-w-0 flex-1">
-                        <span className="font-medium">{p.numero}</span>
-                        <span className="text-muted-foreground ml-2 truncate">
-                          {p.polo_ativo} x {p.polo_passivo}
-                        </span>
-                      </div>
-                      <button
-                        type="button"
-                        className="p-1 hover:bg-destructive/10 rounded shrink-0"
-                        onClick={() =>
-                          setProcessoIds((prev) => prev.filter((id) => id !== p.id))
-                        }
-                        title="Remover vínculo"
-                      >
-                        <X className="w-4 h-4" />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              {!processoFixoNoDetalhe && (
-              <>
-                  <div className="flex flex-col sm:flex-row gap-2">
-                    <Select value={coordenacaoProcessoFiltro} onValueChange={setCoordenacaoProcessoFiltro}>
-                      <SelectTrigger className="w-full sm:w-72">
-                        <SelectValue placeholder="Filtrar por coordenação" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="todas">Todas as coordenações</SelectItem>
-                        {coordenacoes?.map((coord) => (
-                          <SelectItem key={coord.id} value={coord.id}>
-                            {coord.nome}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    
-                    <div className="relative flex-1">
-                      <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                      <Input
-                        placeholder="Buscar por número ou partes..."
-                        value={processoSearch}
-                        onChange={(e) => setProcessoSearch(e.target.value)}
-                        className="pl-9"
-                      />
-                    </div>
-                  </div>
-                  
-                  <div className="space-y-1">
-                    {processos?.filter((pp) => !processoIds.includes(pp.id)).map((processo) => (
-                      <div
-                        key={processo.id}
-                        className="flex items-center gap-2 p-2 rounded-md hover:bg-muted cursor-pointer text-sm"
-                        onClick={() => {
-                          setProcessoIds((prev) => prev.includes(processo.id) ? prev : [...prev, processo.id]);
-                          setProcessoSearch("");
-                        }}
-                      >
-                        <FileText className="w-4 h-4 text-muted-foreground shrink-0" />
-                        <span className="font-medium">{processo.numero}</span>
-                        <span className="text-muted-foreground truncate">
-                          {processo.polo_ativo} x {processo.polo_passivo}
-                        </span>
-                      </div>
-                    ))}
-                    {processos?.length === 0 && (
-                      <p className="text-sm text-muted-foreground text-center py-2">
-                        Nenhum processo encontrado
-                      </p>
-                    )}
-                  </div>
-              </>
-              )}
+              <ProcessoPicker
+                selectedIds={processoIds}
+                onChange={setProcessoIds}
+                coordenacoes={coordenacoes || []}
+                coordenacaoInicialId={unicaCoordenacaoId}
+                apenasSelecionados={processoFixoNoDetalhe}
+              />
             </div>
 
             {/* Responsáveis/Participantes */}
@@ -838,70 +664,15 @@ export function GerarParcelasDialog({ open, onOpenChange, evento, defaultProcess
                 <UserPlus className="w-4 h-4" />
                 Responsáveis ou envolvidos <span className="text-destructive">*</span>
               </Label>
-              
-              {/* Selected participants as chips */}
-              {formData.participantes_ids.length > 0 && (
-                <div className="flex flex-wrap gap-2 p-2 bg-muted/50 rounded-md">
-                  {formData.participantes_ids.map(id => {
-                    const user = usuarios?.find(u => u.id === id);
-                    return (
-                      <Badge
-                        key={id}
-                        variant="secondary"
-                        className="flex items-center gap-1 pr-1 cursor-pointer hover:bg-destructive/20"
-                        onClick={() => toggleParticipante(id)}
-                      >
-                        {user?.nome || "Carregando..."}
-                        <X className="w-3 h-3 ml-1" />
-                      </Badge>
-                    );
-                  })}
-                </div>
-              )}
-              
-              <div className="flex flex-col sm:flex-row gap-2">
-                <Select value={coordenacaoFiltro} onValueChange={setCoordenacaoFiltro}>
-                  <SelectTrigger className="w-full sm:w-72">
-                    <SelectValue placeholder="Filtrar por coordenação" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="todas">Todas as coordenações</SelectItem>
-                    {coordenacoes?.map((coord) => (
-                      <SelectItem key={coord.id} value={coord.id}>
-                        {coord.nome}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                
-                <div className="relative flex-1">
-                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                  <Input
-                    placeholder="Buscar participante..."
-                    value={participanteSearch}
-                    onChange={(e) => setParticipanteSearch(e.target.value)}
-                    className="pl-9"
-                  />
-                </div>
-              </div>
-              
-              <div className="grid grid-cols-2 gap-2">
-                {filteredUsuarios?.filter(u => !formData.participantes_ids.includes(u.id)).map((usuario) => (
-                  <div 
-                    key={usuario.id} 
-                    className="flex items-center gap-2 p-2 rounded-md hover:bg-muted cursor-pointer"
-                    onClick={() => toggleParticipante(usuario.id)}
-                  >
-                    <UserPlus className="w-4 h-4 text-muted-foreground" />
-                    <span className="text-sm">{usuario.nome}</span>
-                  </div>
-                ))}
-                {filteredUsuarios?.filter(u => !formData.participantes_ids.includes(u.id)).length === 0 && (
-                  <p className="col-span-2 text-sm text-muted-foreground text-center py-2">
-                    {formData.participantes_ids.length > 0 ? "Todos já adicionados" : "Nenhum participante encontrado"}
-                  </p>
-                )}
-              </div>
+              <PeoplePicker
+                selectedIds={formData.participantes_ids}
+                onChange={(ids) => setFormData((prev) => ({ ...prev, participantes_ids: ids }))}
+                coordenacaoId={coordenacaoId || unicaCoordenacaoId}
+                lockedIds={coordenadoresIds}
+                placeholder="Selecionar responsáveis ou envolvidos"
+                emptyLabel="Nenhuma pessoa selecionada"
+                icon="users"
+              />
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

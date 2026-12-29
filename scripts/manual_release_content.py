@@ -1,9 +1,12 @@
 """User-facing additions to the official manuals, verified against release features."""
 
-VERSION = "10.5.97"
+VERSION = "10.5.98"
 RELEASE_DATE = "29 de dezembro de 2026"
 
 CHAPTERS = [
+    ("Novidades da versão 10.5.98", "Seleção compacta de processos e responsáveis no parcelamento.", [
+        ("Novo parcelamento", ["Em Vincular Processos, clique em Selecionar processos para abrir a lista suspensa. É possível pesquisar por número ou partes, filtrar pela coordenação e escolher vários processos sem fechar a lista.", "Os processos escolhidos aparecem em etiquetas compactas, cada uma com botão para remover. Quando o parcelamento é aberto pela ficha de um processo, esse processo já aparece vinculado e a busca não é exibida.", "Em Responsáveis ou envolvidos, use Selecionar responsáveis ou envolvidos para pesquisar pessoas, filtrar pela coordenação e escolher uma ou várias. As pessoas escolhidas também ficam em etiquetas, e as pessoas fixas da coordenação continuam protegidas contra remoção.", "A gravação, os vínculos, as datas, os valores e a exigência de pelo menos um responsável ou envolvido não mudaram."]),
+    ]),
     ("Novidades da versão 10.5.97", "Parcelas sem linha repetida e com o responsável.", [
         ("Parcelamentos", ["Na Lista, inclusive ao pesquisar pelo número do processo, o cadastro principal do parcelamento não aparece mais como uma linha a mais junto das parcelas. Um parcelamento de três parcelas mostra três linhas.", "Cada parcela mostra os responsáveis e envolvidos do cadastro principal, na Lista, no painel do dia, no quadro e na planilha. Ao trocar a pessoa no cadastro principal, todas as parcelas acompanham.", "Nenhuma data, parcela ou pessoa é alterada por essa mudança de apresentação."]),
     ]),

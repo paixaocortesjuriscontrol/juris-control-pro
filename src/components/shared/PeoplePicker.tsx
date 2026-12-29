@@ -247,21 +247,21 @@ export function PeoplePicker({
             </Button>
           </PopoverTrigger>
           <PopoverContent
-            className="w-[320px] p-0 z-50 bg-popover"
+            className="w-[320px] p-0 z-[100] bg-popover"
             align="start"
             sideOffset={4}
           >
             <Command>
-              <CommandInput placeholder="Buscar pessoa..." className="h-9" />
+              <CommandInput placeholder="Buscar pessoa..." aria-label="Buscar pessoa" className="h-9" />
               <div className="px-2 py-1.5 border-b">
                 <Select
                   value={coordFiltro}
                   onValueChange={(v) => { setCoordFiltroTouched(true); setCoordFiltro(v); }}
                 >
-                  <SelectTrigger className="h-8 text-xs">
+                  <SelectTrigger className="h-8 text-xs" aria-label="Filtrar pessoas por coordenação">
                     <SelectValue placeholder="Filtrar por coordenação" />
                   </SelectTrigger>
-                  <SelectContent className="z-[60]">
+                  <SelectContent className="z-[110]">
                     <SelectItem value="todas">
                       {isAdmin ? "Todas as coordenações" : "Todos os usuários (outras coordenações)"}
                     </SelectItem>

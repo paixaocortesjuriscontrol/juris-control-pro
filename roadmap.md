@@ -1,5 +1,12 @@
 # Roadmap
 
+## Seletores do novo parcelamento (29/12/2026)
+- [x] Processos em lista suspensa com busca, filtro por coordenação, seleção múltipla e etiquetas dos selecionados
+- [x] Responsáveis/envolvidos no seletor suspenso compartilhado, com pessoas fixas protegidas e validação obrigatória preservada
+- [x] Gravação simulada conferiu os mesmos IDs de processos e participantes; edição e processo pré-selecionado testados no navegador
+- [x] Versão 10.5.98, manual e teste de regressão; nenhum dado ou esquema do Supabase alterado
+- [ ] Conferência com login real após publicar; a sessão autenticada do Supabase externo não está disponível daqui
+
 ## Conferência completa Kurier × Teste (28/12/2026)
 - [x] 104 sem correspondência conferidos um a um: 39 fora do DJEN, 11 ruído HEINZ (advogado homônimo), 35 sem o termo na publicação, 16 perdas por nome só em advogado/parte e 3 com termo no texto
 - [x] 19 aproximados com texto comparado: 15 confirmados, 4 não confirmados
