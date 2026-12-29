@@ -361,6 +361,6 @@
 - [x] Motor do Servidor: Geral consulta o DJEN por texto, advogado, parte e processo; 5 testes aprovados
 - [x] Resultado da execução registra consultas adicionais, publicações trazidas a mais por campo e falhas
 - [x] Busca pelo navegador conferida: usa o índice interno pelo conteúdo, mecanismo diferente; não alterada
-- [ ] Atualizar o servidor de buscas (VPS Hostinger) com a versão 2026-12-29-geral-quatro-campos. Aguarda quem administra a VPS.
-- [ ] Prova na Teste, termo OSMAR: repetir 18/12 (16 IDs) e 17/12 (28 repetidas). Aguarda a atualização da VPS.
-- [ ] Nova versão da planilha de conferência com o resultado da prova. Aguarda a prova.
+- [x] Servidor de buscas (VPS Hostinger) atualizado com a versão 2026-12-29-geral-quatro-campos
+- [x] Prova na Teste, termo OSMAR (29/12, 08h12–08h23 BRT): 18/12 (232 consultas extras, 0 falhas, 354 trazidas a mais por nomeAdvogado) e 17/12 (232 consultas extras, 0 falhas, 369 trazidas a mais por nomeAdvogado, 14 novas no TJPR — 13 das 16 da lista + 1 extra); 3 IDs restantes (818885212, 819193660, 819197216) acima da faixa TJPR de 17/12 no DJEN
+- [x] Planilha de conferência v3 (conferencia_kurier_teste_29-12-2026_v3.xlsx) entregue: 0 erros, cobertura alcançável subiu de 99,4% para 99,7% (em aberto caiu de 23 para 10)
