@@ -1,8 +1,9 @@
 // Versão do sistema - atualizar a cada release
-export const APP_VERSION = "10.5.93";
+export const APP_VERSION = "10.5.94";
 
 // Changelog resumido (opcional, para referência interna)
 export const VERSION_HISTORY = [
+  { version: "10.5.94", date: "2026-12-29", notes: "Nova tela Comparação Kurier × Teste (administradores): conferência diária automática, de segunda a sexta, depois do DJEN Servidor e do Kurier, com resumo, números por termo e tribunal, diferenças linha a linha, conferência manual, planilha e o veredito do que pode sair do Kurier." },
   { version: "10.5.93", date: "2026-12-28", notes: "Envio de processos em lote e importação de planilhas reconhecem o responsável pelo nome para qualquer perfil (assistentes viam Responsável não encontrado em todas as linhas). Nenhuma permissão alterada." },
   { version: "10.5.92", date: "2026-12-28", notes: "Planilhas de atividades e audiências do Painel incluem o substituído junto ao polo ativo, sem repetir nomes. Mesma identificação no modo Lista e nas fichas do Painel e de Minhas Responsabilidades. Cadastros preservados." },
   { version: "10.5.91", date: "2026-12-23", notes: "Salvar grava datas no primeiro clique nas fichas de Prazo, Tarefa e Ata. Calendário e listas são renovados após salvar; Painel confere dados antigos ao voltar à janela. Aviso de fechamento somente para mudanças não salvas." },
