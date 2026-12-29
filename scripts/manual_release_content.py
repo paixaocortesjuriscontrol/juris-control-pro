@@ -1,9 +1,12 @@
 """User-facing additions to the official manuals, verified against release features."""
 
-VERSION = "10.5.94"
+VERSION = "10.5.95"
 RELEASE_DATE = "29 de dezembro de 2026"
 
 CHAPTERS = [
+    ("Novidades da versão 10.5.95", "Comparação dos 39 termos e cautela com termos raros.", [
+        ("Amostra mínima", ["Os 39 termos estão ligados em Busca Geral somente na Coordenação Teste. As coordenações reais permanecem iguais.", "Na aba O que pode sair do Kurier, o administrador ajusta diretamente os dias sem perda e o mínimo de publicações do Kurier na janela (inicialmente 20). Sem essa amostra, o termo aparece como Pouco movimento — aguardar, mesmo sem perdas. Perdas têm prioridade e impedem a liberação.", "A planilha aplica a mesma regra. Ligar os termos não permite desligar o Kurier imediatamente: é necessário completar as buscas históricas e conferir as diferenças."]),
+    ]),
     ("Novidades da versão 10.5.94", "Comparação diária entre o Kurier e a Coordenação Teste, para decidir o que pode sair do Kurier.", [
         ("Comparação Kurier × Teste", ["Administradores acessam Comparação Kurier × Teste no menu. A conferência é refeita sozinha de segunda a sexta, depois das buscas do DJEN Servidor e das capturas do Kurier, sempre para os últimos cinco dias úteis.", "Escolha o período pela data de disponibilização. As abas mostram o resumo, os números por termo e por tribunal, o que só o Kurier trouxe, os aproximados, o que só a Teste achou e o que foi capturado sob outro termo.", "Atualizar agora refaz o período escolhido; Baixar planilha gera o Excel com as mesmas abas."]),
         ("Conferência manual e veredito", ["Clique em uma linha de diferença para abrir o painel lateral direito, ler o trecho e marcar Ruído do Kurier, Sem interesse, Confirmado: mesma publicação ou Perda confirmada, com observação. A marcação é mantida quando a comparação é refeita.", "A aba O que pode sair do Kurier mostra cada termo como Pode sair, Em observação, Ainda não ou Sem base. Um termo pode sair depois do número de dias úteis seguidos sem perda real definido na própria aba.", "Diários fora do DJEN e publicações entregues só pelo cadastro do processo aparecem como dependentes do Kurier; termos desligados na Coordenação Teste ficam como Sem base."]),

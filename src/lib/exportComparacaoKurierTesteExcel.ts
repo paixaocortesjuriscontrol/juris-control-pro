@@ -21,6 +21,7 @@ export type DadosPlanilhaComparacao = {
   vereditos: Veredito[];
   fontesFora: { tribunal: string; registros: number }[];
   diasParaLiberar: number;
+  minimoPublicacoes: number;
 };
 
 function aba(wb: XLSX.WorkBook, nome: string, linhas: (string | number)[][], larguras: number[]) {
@@ -93,7 +94,7 @@ export function baixarPlanilhaComparacao(d: DadosPlanilhaComparacao) {
   ], [38, 38, 12]);
 
   aba(wb, "O que pode sair", [
-    [`Regra: ${d.diasParaLiberar} dias úteis seguidos sem perda real`],
+    [`Regra: ${d.diasParaLiberar} dias úteis seguidos sem perda real e pelo menos ${d.minimoPublicacoes} publicações do Kurier na janela`],
     [],
     ["Termo", "Situação", "Dias úteis observados", "Dias seguidos sem perda", "Perdas na janela", "Última perda", "Kurier na janela",
       "Fora do DJEN", "Termo não consta", "Leitura"],

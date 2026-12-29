@@ -56,9 +56,9 @@ export function useConfigComparacao() {
   return useQuery({
     queryKey: [CHAVE, "config"],
     queryFn: async () => {
-      const { data, error } = await db.from("comparacao_kurier_teste_config").select("dias_para_liberar").maybeSingle();
+      const { data, error } = await db.from("comparacao_kurier_teste_config").select("dias_para_liberar, minimo_publicacoes").maybeSingle();
       if (error) throw error;
-      return Number(data?.dias_para_liberar ?? 10);
+      return { dias: Number(data?.dias_para_liberar ?? 10), minimo: Number(data?.minimo_publicacoes ?? 20) };
     },
   });
 }
@@ -105,14 +105,14 @@ export function useSalvarConferencia() {
 export function useSalvarDiasParaLiberar() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ dias, userId }: { dias: number; userId: string | null }) => {
+    mutationFn: async ({ dias, minimo, userId }: { dias: number; minimo: number; userId: string | null }) => {
       const { data, error } = await db
         .from("comparacao_kurier_teste_config")
-        .update({ dias_para_liberar: dias, updated_at: new Date().toISOString(), updated_by: userId })
+        .update({ dias_para_liberar: dias, minimo_publicacoes: minimo, updated_at: new Date().toISOString(), updated_by: userId })
         .eq("id", true)
         .select("id");
       if (error) throw error;
-      if (!data?.length) throw new Error("O número de dias não foi gravado.");
+      if (!data?.length) throw new Error("A regra não foi gravada.");
       await qc.invalidateQueries({ queryKey: [CHAVE] });
     },
   });

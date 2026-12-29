@@ -375,3 +375,9 @@
 - [x] Tela Comparação Kurier × Teste com abas, filtros, conferência manual em painel lateral e planilha (10.5.94)
 - [x] 8 testes das regras, teste da tela com dados simulados (scripts/test_comparacao_kurier_teste.py) e manual 10.5.94
 - [ ] Conferir a primeira rodada automática depois da próxima busca do DJEN Servidor ou captura do Kurier
+
+## Todos os termos da Coordenação Teste (29/12/2026)
+- [x] Backup dos 39 termos; ativados os 25 restantes em Geral, outros campos e coordenações preservados
+- [x] Sete buscas históricas enfileiradas somente para os 25 termos; dia 29 coberto pela rotina normal
+- [ ] Resultado das buscas históricas e atualização da comparação de 17 a 29/12: aguarda o servidor
+- [ ] Mínimo de 20 publicações ajustável, testes, tela e planilha, versão 10.5.95 e manuais

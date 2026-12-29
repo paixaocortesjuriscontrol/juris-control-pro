@@ -85,3 +85,17 @@ test("período é dividido em fatias de até 7 dias para a atualização", () =>
   ]);
   assert.deepEqual(ultimosDiasUteis("2026-12-29", 5), ["2026-12-23", "2026-12-24", "2026-12-25", "2026-12-28", "2026-12-29"]);
 });
+
+ test("10 dias sem perda e só 19 publicações não liberam termo raro", () => {
+  const dias = uteis(10).map((data, i) => ({ ...dia(data), kurier: i === 0 ? 19 : 0 }));
+  assert.equal(vereditoTermo("BELANA", dias, 10, 20).situacao, "pouco_movimento");
+  dias[0].kurier = 20;
+  assert.equal(vereditoTermo("BELANA", dias, 10, 20).situacao, "pode_sair");
+  assert.equal(vereditoTermo("BELANA", dias, 10, 21).situacao, "pouco_movimento");
+ });
+ test("mínimo conta só a janela e perda tem prioridade sobre pouca amostra", () => {
+  const dias = uteis(12).map((data, i) => ({ ...dia(data), kurier: i < 2 ? 100 : 0 }));
+  assert.equal(vereditoTermo("TAFAMUS", dias, 10, 20).situacao, "pouco_movimento");
+  dias[11].perdas = 1;
+  assert.equal(vereditoTermo("TAFAMUS", dias, 10, 20).situacao, "ainda_nao");
+ });

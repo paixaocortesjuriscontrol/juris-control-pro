@@ -1,0 +1,3 @@
+alter table public.comparacao_kurier_teste_config add column minimo_publicacoes integer not null default 20;
+create or replace function public.validar_minimo_comparacao_kurier_teste() returns trigger language plpgsql set search_path=public as $$ begin if new.minimo_publicacoes < 1 or new.minimo_publicacoes > 10000 then raise exception 'Informe de 1 a 10000 publicações.'; end if; return new; end; $$;
+create trigger validar_minimo_comparacao_kurier_teste before insert or update on public.comparacao_kurier_teste_config for each row execute function public.validar_minimo_comparacao_kurier_teste();

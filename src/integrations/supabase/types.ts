@@ -4304,6 +4304,7 @@ export type Database = {
         Row: {
           dias_para_liberar: number
           id: boolean
+          minimo_publicacoes: number
           updated_at: string
           updated_by: string | null
         }
@@ -4311,12 +4312,14 @@ export type Database = {
         Insert: {
           dias_para_liberar?: number
           id?: boolean
+          minimo_publicacoes?: number
           updated_at?: string
           updated_by?: string | null
         }
         Update: {
           dias_para_liberar?: number
           id?: boolean
+          minimo_publicacoes?: number
           updated_at?: string
           updated_by?: string | null
         }

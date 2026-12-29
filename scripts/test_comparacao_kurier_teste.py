@@ -49,7 +49,7 @@ ITENS = [
   item(4, lado="teste", termo="SMILES", tribunal="TJSP", processo="1009999-10.2024.8.26.0100", id_djen="819555001", categoria="teste_exclusiva", tipo_publicacao="Intimação"),
   item(5, lado="teste", termo="GOL LINHAS", tribunal="TST", processo="0000431-50.2025.5.14.0161", id_djen="819555002", categoria="teste_mesmo_processo", termo_relacionado="GOL LINHAS"),
 ]
-estado = {"dias_para_liberar": 10, "papel": "admin"}
+estado = {"minimo_publicacoes": 20, "dias_para_liberar": 10, "papel": "admin"}
 patches, rpcs = [], []
 
 b64 = lambda o: base64.urlsafe_b64encode(json.dumps(o).encode()).decode().rstrip("=")
@@ -101,7 +101,7 @@ async def rest(route):
         return await J([{"id": alvo}])
     if req.method == "PATCH" and tabela == "comparacao_kurier_teste_config":
         body = json.loads(req.post_data or "{}"); patches.append({"tabela": tabela, **body})
-        estado["dias_para_liberar"] = body["dias_para_liberar"]
+        estado.update({k: v for k, v in body.items() if k in estado})
         return await J([{"id": True}])
     if req.method != "GET": return await J([])
     if tabela == "comparacoes_kurier_teste": return await J(DIAS)
@@ -109,7 +109,7 @@ async def rest(route):
         lado = re.search(r"lado=eq\.(\w+)", url).group(1)
         return await J([i for i in ITENS if i["lado"] == lado])
     if tabela == "comparacao_kurier_teste_config":
-        linha_cfg = {"dias_para_liberar": estado["dias_para_liberar"]}
+        linha_cfg = {"dias_para_liberar": estado["dias_para_liberar"], "minimo_publicacoes": estado["minimo_publicacoes"]}
         return await J(linha_cfg if obj else [linha_cfg])
     if tabela == "user_roles": return await J([{"role": estado["papel"], "user_id": UID}])
     if tabela in ("profiles", "profiles_basic"):
@@ -186,6 +186,15 @@ async def main():
             await expect(sit("SMILES")).to_contain_text("Ainda não")
             print("check 5 ok: ruído marcado deixa de contar como perda e HEINZ passa a Pode sair")
 
+            amostra = page.get_by_label("Mínimo de publicações do Kurier para liberar")
+            await expect(amostra).to_have_value("20")
+            await amostra.fill("101"); await amostra.press("Enter")
+            await expect(sit("GOL LINHAS")).to_contain_text("Pouco movimento — aguardar")
+            assert any(x.get("minimo_publicacoes") == 101 for x in patches), patches
+            await amostra.fill("20"); await amostra.press("Enter")
+            await expect(sit("GOL LINHAS")).to_contain_text("Pode sair")
+            print("check mínimo ok: amostra insuficiente impede liberar e alteração renova a tela")
+
             campo = page.get_by_label("Dias úteis seguidos sem perda real para liberar um termo")
             await campo.fill("20"); await campo.press("Enter")
             await expect(page.get_by_text("Regra atualizada.")).to_be_visible()
@@ -209,6 +218,7 @@ async def main():
             so = list(wb["Só no Kurier"].values)
             assert so[1][1] == br(ULT) and "Ruído do Kurier" in so[1], so[1]
             assert list(wb["Resumo"].values)[4][1] == 80
+            assert "20 publicações" in wb["O que pode sair"]["A1"].value
             print("check 8 ok: planilha", arq.suggested_filename, "com as 8 abas, data em DD/MM/AAAA e a conferência manual")
         except Exception:
             print("FAILED at", page.url); print("PATCHES", patches, "RPCS", rpcs)

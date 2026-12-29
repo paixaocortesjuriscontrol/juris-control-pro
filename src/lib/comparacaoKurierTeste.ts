@@ -205,13 +205,14 @@ export function fatiarPeriodo(de: string, ate: string, tamanho = 7): { de: strin
 
 // ---------- Veredito: o que pode sair do Kurier ----------
 
-export type SituacaoVeredito = "pode_sair" | "em_observacao" | "ainda_nao" | "sem_base";
+export type SituacaoVeredito = "pode_sair" | "em_observacao" | "ainda_nao" | "sem_base" | "pouco_movimento";
 
 export const ROTULO_VEREDITO: Record<SituacaoVeredito, string> = {
   pode_sair: "Pode sair",
   em_observacao: "Em observação",
   ainda_nao: "Ainda não",
   sem_base: "Sem base",
+  pouco_movimento: "Pouco movimento — aguardar",
 };
 
 export type DiaTermo = { data: string; kurier: number; perdas: number; fora: number; nao_consta: number };
@@ -233,7 +234,7 @@ export type Veredito = {
  * Um termo pode sair do Kurier depois de `diasParaLiberar` dias úteis seguidos sem perda real.
  * `dias` traz só dias úteis comparados, em ordem crescente.
  */
-export function vereditoTermo(termo: string, dias: DiaTermo[], diasParaLiberar: number): Veredito {
+export function vereditoTermo(termo: string, dias: DiaTermo[], diasParaLiberar: number, minimoPublicacoes = 20): Veredito {
   const n = Math.max(1, Math.floor(diasParaLiberar));
   const janela = dias.slice(-n);
   let diasSemPerda = 0;
@@ -246,7 +247,10 @@ export function vereditoTermo(termo: string, dias: DiaTermo[], diasParaLiberar: 
 
   let situacao: SituacaoVeredito;
   let leitura: string;
-  if (diasSemPerda >= n) {
+  if (perdasNaJanela === 0 && soma("kurier") < minimoPublicacoes) {
+    situacao = "pouco_movimento";
+    leitura = `Só ${soma("kurier")} de ${minimoPublicacoes} publicações do Kurier na janela de ${janela.length} dias úteis. Amostra insuficiente para liberar, mesmo sem perdas.`;
+  } else if (diasSemPerda >= n) {
     situacao = "pode_sair";
     leitura = `${n} dias úteis seguidos sem perda real.`;
   } else if (perdasNaJanela > 0) {
@@ -272,6 +276,7 @@ export function montarVereditos(
   dias: DiaComparacao[],
   itensKurier: Pick<ItemComparacao, "data" | "termo" | "lado" | "categoria" | "conferencia_manual">[],
   diasParaLiberar: number,
+  minimoPublicacoes = 20,
 ): Veredito[] {
   const uteis = dias.filter((d) => ehDiaUtil(d.data)).sort((a, b) => a.data.localeCompare(b.data));
   const perdas = new Map<string, number>();
@@ -297,6 +302,7 @@ export function montarVereditos(
         };
       }),
       diasParaLiberar,
+      minimoPublicacoes,
     ),
   );
 
@@ -310,7 +316,7 @@ export function montarVereditos(
       leitura: `Termo desligado na Coordenação Teste; o Kurier entregou ${kurier} registro(s) no histórico. Sem comparação possível.`,
     }));
 
-  const ordem: Record<SituacaoVeredito, number> = { ainda_nao: 0, em_observacao: 1, pode_sair: 2, sem_base: 3 };
+  const ordem: Record<SituacaoVeredito, number> = { ainda_nao: 0, em_observacao: 1, pouco_movimento: 2, pode_sair: 3, sem_base: 4 };
   return [...ativos, ...desligados].sort(
     (a, b) => ordem[a.situacao] - ordem[b.situacao] || a.termo.localeCompare(b.termo, "pt-BR"),
   );

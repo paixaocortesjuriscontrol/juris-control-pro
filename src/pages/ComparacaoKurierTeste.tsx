@@ -41,6 +41,7 @@ const TOM_VEREDITO: Record<SituacaoVeredito, string> = {
   em_observacao: "border-sky-500/40 text-sky-600",
   ainda_nao: "border-destructive/40 text-destructive",
   sem_base: "text-muted-foreground",
+  pouco_movimento: "border-amber-500/40 text-amber-600",
 };
 
 const capturado = (l: TotaisComparacao) => l.id + l.id_outro + l.aprox_conf;
@@ -79,7 +80,10 @@ export default function ComparacaoKurierTeste() {
   const [progresso, setProgresso] = useState<string | null>(null);
   const atualizar = useAtualizarComparacao((feitas, total) => setProgresso(total > 1 ? `${feitas} de ${total}` : null));
   const [aberto, setAberto] = useState<ItemComparacao | null>(null);
-  const diasParaLiberar = configQ.data ?? 10;
+  const diasParaLiberar = configQ.data?.dias ?? 10;
+  const minimoPublicacoes = configQ.data?.minimo ?? 20;
+  const [minimoDigitado, setMinimoDigitado] = useState(String(minimoPublicacoes));
+  useEffect(() => setMinimoDigitado(String(minimoPublicacoes)), [minimoPublicacoes]);
   const [diasDigitados, setDiasDigitados] = useState(String(diasParaLiberar));
   useEffect(() => setDiasDigitados(String(diasParaLiberar)), [diasParaLiberar]);
 
@@ -95,8 +99,8 @@ export default function ComparacaoKurierTeste() {
   const outroTermo = useMemo(() => agruparOutroTermo(dias), [dias]);
   const fontesFora = useMemo(() => fontesForaDjen(dias), [dias]);
   const vereditos = useMemo(
-    () => montarVereditos(diasQ.data ?? [], kurierQ.data ?? [], diasParaLiberar),
-    [diasQ.data, kurierQ.data, diasParaLiberar],
+    () => montarVereditos(diasQ.data ?? [], kurierQ.data ?? [], diasParaLiberar, minimoPublicacoes),
+    [diasQ.data, kurierQ.data, diasParaLiberar, minimoPublicacoes],
   );
   const aproximados = useMemo(() => itensKurier.filter((i) => i.categoria.startsWith("aproximado")), [itensKurier]);
   const soKurier = useMemo(() => itensKurier.filter((i) => !i.categoria.startsWith("aproximado")), [itensKurier]);
@@ -140,12 +144,18 @@ export default function ComparacaoKurierTeste() {
       setDiasDigitados(String(diasParaLiberar));
       return toast.error("Informe um número de 1 a 60 dias úteis.");
     }
-    if (n === diasParaLiberar) return;
+    const minimo = Number(minimoDigitado);
+    if (!Number.isInteger(minimo) || minimo < 1 || minimo > 10000) {
+      setMinimoDigitado(String(minimoPublicacoes));
+      return toast.error("Informe de 1 a 10000 publicações.");
+    }
+    if (n === diasParaLiberar && minimo === minimoPublicacoes) return;
     try {
-      await salvarDias.mutateAsync({ dias: n, userId: user?.id ?? null });
+      await salvarDias.mutateAsync({ dias: n, minimo, userId: user?.id ?? null });
       toast.success("Regra atualizada.");
     } catch (e: any) {
       setDiasDigitados(String(diasParaLiberar));
+      setMinimoDigitado(String(minimoPublicacoes));
       toast.error(e?.message || "Não foi possível gravar a regra.");
     }
   }
@@ -153,7 +163,7 @@ export default function ComparacaoKurierTeste() {
   function aoBaixar() {
     baixarPlanilhaComparacao({
       de, ate, atualizadoEm: dataHoraBrasilia(ultimaAtualizacao), totais, ind, porTermo, porTribunal, soKurier, aproximados,
-      testeSemKurier: itensTeste, outroTermo, vereditos, fontesFora, diasParaLiberar,
+      testeSemKurier: itensTeste, outroTermo, vereditos, fontesFora, diasParaLiberar, minimoPublicacoes,
     });
   }
 
@@ -161,7 +171,7 @@ export default function ComparacaoKurierTeste() {
   if (!authLoading && !roleLoading && !!user && !isAdmin) return <Navigate to="/" replace />;
 
   const carregando = diasQ.isLoading || kurierQ.isLoading;
-  const erro = diasQ.error || kurierQ.error || testeQ.error;
+  const erro = diasQ.error || kurierQ.error || testeQ.error || configQ.error;
   const semDados = !carregando && dias.length === 0;
 
   return (
@@ -350,14 +360,21 @@ export default function ComparacaoKurierTeste() {
                       <div className="space-y-1">
                         <Label htmlFor="dias-liberar">Dias úteis seguidos sem perda real para liberar um termo</Label>
                         <Input
-                          id="dias-liberar" type="number" min={1} max={60} className="w-28" value={diasDigitados}
+                          disabled={configQ.isLoading || salvarDias.isPending} id="dias-liberar" type="number" min={1} max={60} className="w-28" value={diasDigitados}
                           onChange={(e) => setDiasDigitados(e.target.value)} onBlur={aoSalvarDias}
                           onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
                         />
                       </div>
+                      <div className="space-y-1">
+                        <Label htmlFor="minimo-publicacoes">Mínimo de publicações do Kurier para liberar</Label>
+                        <Input id="minimo-publicacoes" type="number" min={1} max={10000} className="w-28"
+                          value={minimoDigitado} onChange={(e) => setMinimoDigitado(e.target.value)} onBlur={aoSalvarDias}
+                          disabled={configQ.isLoading || salvarDias.isPending}
+                          onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()} />
+                      </div>
                       <p className="max-w-2xl text-xs text-muted-foreground">
                         O veredito usa os últimos {DIAS_HISTORICO} dias comparados, não só o período escolhido acima. Perda real é a publicação
-                        em que o termo consta e a Teste não capturou, descontado o que a conferência manual marcou como ruído, sem interesse ou mesma publicação.
+                        em que o termo consta e a Teste não capturou, descontado o que a conferência manual marcou como ruído, sem interesse ou mesma publicação. Termos com menos de {minimoPublicacoes} publicações na janela ficam como Pouco movimento — aguardar.
                       </p>
                     </div>
                     <Table>
