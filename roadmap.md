@@ -388,3 +388,9 @@
 - [x] Filtro, contagens, exportação e ocultação do cadastro principal representado pelas parcelas, sem mudar registros
 - [x] 16 testes aprovados; calendário com filtro Parcelamentos e busca, mudança de mês, Lista, Excel baixado com duas parcelas/datas e abertura da segunda parcela conferidos com dados simulados; versão 10.5.96 e manuais
 - [ ] Conferência com login da Jéssica após publicar: sessão real indisponível
+
+## Parcelas: linha repetida e responsável (29/12/2026)
+- [x] Conferir dados: PARCELAMENTO CPC (0020922-22.2020.5.04.0003) tem 3 parcelas; a 4ª linha era o cadastro principal vindo da busca por processo; Felipe Leite gravado como participante só no principal
+- [x] Lista/Equipe ocultam o principal em qualquer leitura; parcelas mostram as pessoas do principal na tela e na planilha (10.5.97)
+- [x] 6 testes da regra e teste de navegador com dados simulados (scripts/test_parcelas_responsavel.py)
+- [ ] Conferência com login da Jéssica após publicar: sessão real indisponível

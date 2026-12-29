@@ -30,6 +30,20 @@ export async function buscarPessoasItens(itens: { id: unknown; _fonte: Fonte }[]
       }
     }
   }
+  // Parcelamentos gravam a pessoa em participantes_evento: vale como responsável
+  // quando o evento não tem responsáveis próprios.
+  const eventos = [...(porFonte.get("eventos") ?? [])];
+  if (eventos.length) {
+    const comResp = new Set(ligacoes.filter((l) => l.papel === "resp").map((l) => l.chave));
+    for (let k = 0; k < eventos.length; k += 200) {
+      const { data, error } = await (supabase as any).from("participantes_evento").select("evento_id, usuario_id").in("evento_id", eventos.slice(k, k + 200));
+      if (error) throw error;
+      (data ?? []).forEach((r: any) => {
+        const chave = `eventos:${r.evento_id}`;
+        if (!comResp.has(chave)) ligacoes.push({ chave, usuario: r.usuario_id, papel: "resp" });
+      });
+    }
+  }
   const uids = [...new Set(ligacoes.map((l) => l.usuario))];
   const nomes = new Map<string, string>();
   for (let k = 0; k < uids.length; k += 200) {

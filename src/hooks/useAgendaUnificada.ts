@@ -1549,6 +1549,8 @@ export async function fetchAgendaPage(
               numero_parcela: p.numero ?? null,
               valor_parcela: p.valor ?? null,
               criado_por: parent.criado_por,
+              // Pessoas ficam no cadastro principal; a parcela as herda para filtros e listas.
+              participantes: (parent as any).participantes ?? [],
               dias_restantes: diasRestantes,
               is_atrasado: isAtrasado,
             });

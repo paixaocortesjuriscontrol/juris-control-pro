@@ -1,4 +1,4 @@
-import { isParcelaAgenda, isParcelamentoAgenda, semPaisDeParcelas } from "@/lib/parcelasAgenda";
+import { eventoPaiDaParcela, isParcelaAgenda, isParcelamentoAgenda, semPaisDeParcelas } from "@/lib/parcelasAgenda";
 import { poloAtivoComSubstituido } from "@/lib/poloAtivoComSubstituido";
 import { isPrazoDefesa, contarDefesas, tiposConsultaExportacao, itemCasaTiposExportacao } from "@/lib/prazoDefesa";
 import { itemCasaNumeroBusca } from "@/lib/numerosBuscaItem";
@@ -1336,7 +1336,7 @@ export default function PainelControle() {
 
   // Itens vencidos (anteriores ao mês exibido) ainda não tratados/cancelados,
   // mesclados às visões Lista e Equipe.
-  const itensListaEquipe = useMemo(() => {
+  const itensListaEquipeBruta = useMemo(() => {
     let base = itensPainelFiltrados;
     if (drill) {
       const doDrill = (drillQuery.data ?? []).filter((item: any) => passaFiltrosPainel(item, true));
@@ -1370,6 +1370,8 @@ export default function PainelControle() {
     }
     return base;
   }, [vencidosAtivo, vencidosQuery.data, itensPainelFiltrados, passaFiltrosPainel, drill, drillQuery.data, hoje_str, modoProtocoladosBaixados, buscaGlobalAtiva, buscaGlobalQuery.data, situacoesPainelEfetivas, painelFiltros.statusGroup, situacaoFilter]);
+  // Junta várias leituras: o cadastro principal não repete as parcelas já listadas.
+  const itensListaEquipe = useMemo(() => semPaisDeParcelas(itensListaEquipeBruta), [itensListaEquipeBruta]);
 
   // ===== Visão Lista: só o dia escolhido (quando não há período, ranking ou busca) =====
   const diaListaEfetivo = diaLista || hoje_str;
@@ -1489,7 +1491,9 @@ export default function PainelControle() {
             (i: any) => passaFiltrosPainel(i) && itemCaiNoDia(i, diaListaEfetivo, usarFatalLista),
           )
         : itensListaExibidos;
-    return listaPorDia && listaSemProcesso ? base.filter(itemSemProcesso) : base;
+    // As leituras são juntadas depois de filtradas uma a uma: o cadastro principal
+    // de um parcelamento pode voltar por outra leitura (busca, vencidos, dia).
+    return semPaisDeParcelas(listaPorDia && listaSemProcesso ? base.filter(itemSemProcesso) : base);
   }, [listaRefAtiva, itensListaRefBase, usarListaDiaRapida, listaDiaQuery.data, passaFiltrosPainel, usarFatalLista, diaListaEfetivo, itensListaExibidos, listaPorDia, listaSemProcesso]);
   // Linhas que já chegaram aparecem na hora; leituras que só acrescentam itens
   // (vencidos anteriores, resto do período) não escondem a Lista.
@@ -1669,8 +1673,12 @@ export default function PainelControle() {
       const rawId = String(it.id);
       if (rawId.startsWith("audiencia-det-")) {
         audienciaIds.push(rawId.replace("audiencia-det-", ""));
+      } else if (eventoPaiDaParcela(it)) {
+        // Parcela: as pessoas ficam no cadastro principal.
+        const pai = eventoPaiDaParcela(it)!;
+        if (!eventoIds.includes(pai)) eventoIds.push(pai);
       } else if (rawId.startsWith("prazo-tst-") || rawId.startsWith("parcela-")) {
-        // sem N:N próprio (parcelas usam ID composto) — ignorar
+        // sem N:N próprio — ignorar
       } else if (it.origem === "tarefa") {
         // Ocorrências de tarefas recorrentes chegam como "<uuid>:<data>".
         const base = rawId.split(":")[0];
@@ -1686,7 +1694,7 @@ export default function PainelControle() {
       ids: string[],
       consulta: (lote: string[]) => any,
     ) => ({ data: await inChunks(consulta, ids) });
-    const [tarefaResp, tarefaEnv, eventoResp, eventoEnv, audAdv, audEnv] = await Promise.all([
+    const [tarefaResp, tarefaEnv, eventoResp, eventoEnv, audAdv, audEnv, eventoPart] = await Promise.all([
       lerVinculosEmLotes(tarefaIds, (lote) =>
         supabase.from("tarefa_responsaveis").select("tarefa_id, usuario_id").in("tarefa_id", lote)),
       lerVinculosEmLotes(tarefaIds, (lote) =>
@@ -1699,7 +1707,13 @@ export default function PainelControle() {
         supabase.from("audiencias_advogados").select("audiencia_id, advogado_id").in("audiencia_id", lote)),
       lerVinculosEmLotes(audienciaIds, (lote) =>
         supabase.from("audiencia_envolvidos").select("audiencia_id, usuario_id").in("audiencia_id", lote)),
+      lerVinculosEmLotes(eventoIds, (lote) =>
+        supabase.from("participantes_evento").select("evento_id, usuario_id").in("evento_id", lote)),
     ]);
+    // Parcelamentos gravam a pessoa como participante: vale como responsável
+    // quando o evento não tem responsáveis próprios (mesma regra da tela).
+    const eventosComResp = new Set(((eventoResp.data as any[]) || []).map((r) => r.evento_id));
+    const eventoPartResp = ((eventoPart.data as any[]) || []).filter((r) => !eventosComResp.has(r.evento_id));
 
     // Detalhes completos das audiências (pauta): tipo, modalidade, partes,
     // preposto, testemunhas, fórum/vara — usados nas colunas da planilha.
@@ -1722,6 +1736,7 @@ export default function PainelControle() {
     ((tarefaEnv.data as any[]) || []).forEach((r) => r.usuario_id && allProfileIds.add(r.usuario_id));
     ((eventoResp.data as any[]) || []).forEach((r) => r.usuario_id && allProfileIds.add(r.usuario_id));
     ((eventoEnv.data as any[]) || []).forEach((r) => r.usuario_id && allProfileIds.add(r.usuario_id));
+    eventoPartResp.forEach((r) => r.usuario_id && allProfileIds.add(r.usuario_id));
     ((audAdv.data as any[]) || []).forEach((r) => r.advogado_id && allProfileIds.add(r.advogado_id));
     ((audEnv.data as any[]) || []).forEach((r) => r.usuario_id && allProfileIds.add(r.usuario_id));
     const nomeById = new Map<string, string>();
@@ -1752,6 +1767,7 @@ export default function PainelControle() {
     ((tarefaResp.data as any[]) || []).forEach((r) => { pushNome(respMap, `t:${r.tarefa_id}`, nomeById.get(r.usuario_id)); pushId(respIdsMap, `t:${r.tarefa_id}`, r.usuario_id); });
     ((tarefaEnv.data as any[]) || []).forEach((r) => { pushNome(envMap, `t:${r.tarefa_id}`, nomeById.get(r.usuario_id)); pushId(envIdsMap, `t:${r.tarefa_id}`, r.usuario_id); });
     ((eventoResp.data as any[]) || []).forEach((r) => { pushNome(respMap, `e:${r.evento_id}`, nomeById.get(r.usuario_id)); pushId(respIdsMap, `e:${r.evento_id}`, r.usuario_id); });
+    eventoPartResp.forEach((r) => { pushNome(respMap, `e:${r.evento_id}`, nomeById.get(r.usuario_id)); pushId(respIdsMap, `e:${r.evento_id}`, r.usuario_id); });
     ((eventoEnv.data as any[]) || []).forEach((r) => { pushNome(envMap, `e:${r.evento_id}`, nomeById.get(r.usuario_id)); pushId(envIdsMap, `e:${r.evento_id}`, r.usuario_id); });
     ((audAdv.data as any[]) || []).forEach((r) => { pushNome(respMap, `a:${r.audiencia_id}`, nomeById.get(r.advogado_id)); pushId(respIdsMap, `a:${r.audiencia_id}`, r.advogado_id); });
     ((audEnv.data as any[]) || []).forEach((r) => { pushNome(envMap, `a:${r.audiencia_id}`, nomeById.get(r.usuario_id)); pushId(envIdsMap, `a:${r.audiencia_id}`, r.usuario_id); });
@@ -1782,7 +1798,7 @@ export default function PainelControle() {
         : it.origem === "tarefa"
           ? `t:${rawId.split(":")[0]}`
           : it.origem === "evento"
-            ? `e:${rawId.split("::")[0]}`
+            ? `e:${eventoPaiDaParcela(it) ?? rawId.split("::")[0]}`
             : "";
       const respIds = new Set(respIdsMap.get(key) ?? []);
       if (it.responsavel_id) respIds.add(String(it.responsavel_id));
@@ -1892,7 +1908,7 @@ export default function PainelControle() {
         key = `t:${rawId.split(":")[0]}`;
         horario = (it.hora_fatal ?? "").slice(0, 5);
       } else if (it.origem === "evento") {
-        key = `e:${rawId.split("::")[0]}`;
+        key = `e:${eventoPaiDaParcela(it) ?? rawId.split("::")[0]}`;
         horario = it.dia_inteiro ? "" : extractHora(it.data_inicio);
       }
       const responsaveisArr = respMap.get(key) ?? [];

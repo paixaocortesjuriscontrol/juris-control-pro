@@ -1,9 +1,12 @@
 """User-facing additions to the official manuals, verified against release features."""
 
-VERSION = "10.5.96"
+VERSION = "10.5.97"
 RELEASE_DATE = "29 de dezembro de 2026"
 
 CHAPTERS = [
+    ("Novidades da versão 10.5.97", "Parcelas sem linha repetida e com o responsável.", [
+        ("Parcelamentos", ["Na Lista, inclusive ao pesquisar pelo número do processo, o cadastro principal do parcelamento não aparece mais como uma linha a mais junto das parcelas. Um parcelamento de três parcelas mostra três linhas.", "Cada parcela mostra os responsáveis e envolvidos do cadastro principal, na Lista, no painel do dia, no quadro e na planilha. Ao trocar a pessoa no cadastro principal, todas as parcelas acompanham.", "Nenhuma data, parcela ou pessoa é alterada por essa mudança de apresentação."]),
+    ]),
     ("Novidades da versão 10.5.96", "Parcelas individuais no calendário e nas listas.", [
         ("Parcelamentos", ["O filtro Parcelamentos inclui cada parcela na data de vencimento gravada. As parcelas continuam disponíveis em Prazos e na exportação.", "Quando as parcelas estão carregadas, o cadastro principal não aparece como outra cobrança. Cadastros sem parcelas carregadas continuam visíveis. Cadastros separados não são unidos ou apagados.", "Clique em uma parcela para abrir sua ficha e acessar o parcelamento correspondente. As datas e valores não foram alterados."]),
     ]),

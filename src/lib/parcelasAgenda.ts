@@ -12,3 +12,10 @@ export function semPaisDeParcelas<T extends { id: string; tipo?: string; grupo_p
   const pais = new Set(itens.filter(isParcelaAgenda).map(i => i.grupo_parcelas).filter(Boolean));
   return itens.filter(i => i.tipo !== "parcelamento" || !pais.has(i.id));
 }
+
+/** ID do cadastro principal de uma parcela: as pessoas (responsáveis/envolvidos) ficam só nele. */
+export function eventoPaiDaParcela(item: { id?: unknown; tipo?: string; grupo_parcelas?: string | null } | null | undefined): string | null {
+  if (!item) return null;
+  const ehParcela = item.tipo === "prazo_parcela" || String(item.id ?? "").startsWith("parcela-");
+  return ehParcela && item.grupo_parcelas ? String(item.grupo_parcelas) : null;
+}

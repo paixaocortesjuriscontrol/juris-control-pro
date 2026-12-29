@@ -2,6 +2,7 @@ import { useEffect, useMemo } from "react";
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { CHAVES_ITENS_AGENDA } from "@/lib/invalidarItensAgenda";
 import { buscarPessoasItens, idBaseItem } from "@/lib/pessoasItensExportacao";
+import { eventoPaiDaParcela } from "@/lib/parcelasAgenda";
 
 export type PessoasItem = { resp: string[]; env: string[] };
 
@@ -11,15 +12,20 @@ export function fonteDoItem(i: any): string | null {
   if (i._fonte) return i._fonte;
   const id = String(i.id ?? "");
   if (id.startsWith("audiencia-det-")) return "audiencias";
+  // Parcela não tem pessoas próprias: usa as do cadastro principal (evento).
+  if (eventoPaiDaParcela(i)) return "eventos";
   if (id.startsWith("parcela-") || id.startsWith("prazo-tst-")) return null;
   if (i.origem === "tarefa") return "tarefas";
   if (i.origem === "evento") return "eventos";
   return null;
 }
 
+/** ID usado para ler as pessoas: o do próprio item ou, na parcela, o do cadastro principal. */
+export const idPessoasItem = (i: any) => eventoPaiDaParcela(i) ?? idBaseItem(i?.id);
+
 export const chavePessoasItem = (i: any) => {
   const f = fonteDoItem(i);
-  return f ? `${f}:${idBaseItem(i.id)}` : "";
+  return f ? `${f}:${idPessoasItem(i)}` : "";
 };
 
 /**
@@ -52,7 +58,7 @@ export function usePessoasItens(itens: any[], fonteFixa?: string) {
     (itens ?? []).forEach((i) => {
       const f = fonteFixa ?? fonteDoItem(i);
       if (!f) return;
-      const id = idBaseItem(i.id);
+      const id = idPessoasItem(i);
       const k = `${f}:${id}`;
       if (!id || s.has(k)) return;
       s.add(k);
@@ -71,6 +77,6 @@ export function usePessoasItens(itens: any[], fonteFixa?: string) {
   });
   return (i: any): PessoasItem | undefined => {
     const f = fonteFixa ?? fonteDoItem(i);
-    return f ? q.data?.get(`${f}:${idBaseItem(i.id)}`) : undefined;
+    return f ? q.data?.get(`${f}:${idPessoasItem(i)}`) : undefined;
   };
 }

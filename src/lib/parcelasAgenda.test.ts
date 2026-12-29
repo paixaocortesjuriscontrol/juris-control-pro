@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isParcelamentoAgenda, semPaisDeParcelas } from "./parcelasAgenda";
+import { eventoPaiDaParcela, isParcelamentoAgenda, semPaisDeParcelas } from "./parcelasAgenda";
 import { itemCasaTiposExportacao } from "./prazoDefesa";
 const itens = [
   { id: "pai", tipo: "parcelamento", data_inicio: "2027-01-04" },
@@ -28,4 +28,23 @@ test("exportação das parcelas aceita Parcelamentos, Prazos e ambos sem duplica
     assert.equal(itemCasaTiposExportacao(itens[1], "parcelamento", tipos), true);
   }
   assert.equal(itemCasaTiposExportacao(itens[1], "parcelamento", ["tarefa"]), false);
+});
+
+test("Três parcelas e o cadastro principal vindos de leituras diferentes viram três linhas", () => {
+  const leituraDoMes = [
+    { id: "parcela-a", tipo: "prazo_parcela", grupo_parcelas: "cpc" },
+    { id: "parcela-b", tipo: "prazo_parcela", grupo_parcelas: "cpc" },
+    { id: "parcela-c", tipo: "prazo_parcela", grupo_parcelas: "cpc" },
+  ];
+  const outraLeitura = [{ id: "cpc", tipo: "parcelamento" }];
+  const lista = semPaisDeParcelas([...outraLeitura, ...leituraDoMes]);
+  assert.deepEqual(lista.map(i => i.id), ["parcela-a", "parcela-b", "parcela-c"]);
+});
+
+test("Parcela usa as pessoas do cadastro principal; os demais itens usam as próprias", () => {
+  assert.equal(eventoPaiDaParcela({ id: "parcela-a", tipo: "prazo_parcela", grupo_parcelas: "cpc" }), "cpc");
+  assert.equal(eventoPaiDaParcela({ id: "parcela-a", grupo_parcelas: "cpc" }), "cpc");
+  assert.equal(eventoPaiDaParcela({ id: "cpc", tipo: "parcelamento" }), null);
+  assert.equal(eventoPaiDaParcela({ id: "t1", tipo: "tarefa", grupo_parcelas: null }), null);
+  assert.equal(eventoPaiDaParcela({ id: "parcela-a", tipo: "prazo_parcela" }), null);
 });
