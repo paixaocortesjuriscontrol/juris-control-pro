@@ -378,6 +378,7 @@
 
 ## Todos os termos da Coordenação Teste (29/12/2026)
 - [x] Backup dos 39 termos; ativados os 25 restantes em Geral, outros campos e coordenações preservados
-- [x] Sete buscas históricas enfileiradas somente para os 25 termos; dia 29 coberto pela rotina normal
+- [x] Nove buscas históricas enfileiradas somente para os 25 termos: todos os dias de segunda a sexta de 17 a 29/12, incluindo 25 e repetição explícita do dia 29
 - [ ] Resultado das buscas históricas e atualização da comparação de 17 a 29/12: aguarda o servidor
-- [ ] Mínimo de 20 publicações ajustável, testes, tela e planilha, versão 10.5.95 e manuais
+- [x] Mínimo de 20 publicações ajustável, 10 testes das regras aprovados, tela e download da planilha conferidos com dados simulados, versão 10.5.95 e manuais; compilação OK
+- [x] Revisão independente: possível falta de permissão não confirmada — consulta real confirmou UPDATE do campo mínimo para authenticated

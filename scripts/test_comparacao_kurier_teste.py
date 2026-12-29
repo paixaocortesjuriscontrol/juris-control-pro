@@ -191,6 +191,7 @@ async def main():
             await amostra.fill("101"); await amostra.press("Enter")
             await expect(sit("GOL LINHAS")).to_contain_text("Pouco movimento — aguardar")
             assert any(x.get("minimo_publicacoes") == 101 for x in patches), patches
+            await page.screenshot(path=str(SHOTS / "4_pouco_movimento.png"))
             await amostra.fill("20"); await amostra.press("Enter")
             await expect(sit("GOL LINHAS")).to_contain_text("Pode sair")
             print("check mínimo ok: amostra insuficiente impede liberar e alteração renova a tela")
