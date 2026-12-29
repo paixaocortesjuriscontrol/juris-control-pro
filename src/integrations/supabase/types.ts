@@ -15027,6 +15027,10 @@ export type Database = {
         }
         Returns: string
       }
+      _ckt_exigir_coordenacao: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       _ckt_norm: { Args: { t: string }; Returns: string }
       _ckt_trib: { Args: { t: string }; Returns: string }
       _lembrete_feriados_nacionais: { Args: { ano: number }; Returns: string[] }
