@@ -412,3 +412,5 @@
 - [ ] Conferência com login da Jéssica após publicar: sessão real indisponível
 
 - [x] Migração Maciel: carga real concluída em 30/12/2026 (180 criados, 2 completados, 8 compartilhados, 380 vínculos de responsáveis); 190 conferidos campo a campo contra a planilha, 0 divergências; rotina temporária de carga removida.
+- [x] Planilha de conferência da migração Maciel refeita com uma aba por item do resumo (Todos, Criados, Já eram da coordenação, Compartilhados e uma por cliente).
+- [x] Termos DJEN na Coordenação Dra. Isabela Ribeiro: um por cliente (Protege, PROAIR, SEG, PROSESP, Marcelo Baptista de Oliveira), Busca Geral, 24 TRTs, nome completo com variações (escolha confirmada pelo usuário).
