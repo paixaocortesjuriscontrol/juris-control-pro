@@ -410,3 +410,5 @@
 - [x] Lista/Equipe ocultam o principal em qualquer leitura; parcelas mostram as pessoas do principal na tela e na planilha (10.5.97)
 - [x] 6 testes da regra e teste de navegador com dados simulados (scripts/test_parcelas_responsavel.py)
 - [ ] Conferência com login da Jéssica após publicar: sessão real indisponível
+
+- [x] Migração Maciel: carga real concluída em 30/12/2026 (180 criados, 2 completados, 8 compartilhados, 380 vínculos de responsáveis); 190 conferidos campo a campo contra a planilha, 0 divergências; rotina temporária de carga removida.
