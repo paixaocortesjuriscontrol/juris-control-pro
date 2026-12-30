@@ -45,7 +45,7 @@ import { useMenuPermissions } from "@/hooks/useMenuPermissions";
 import { useMensagensNaoLidas } from "@/hooks/useMensagensNaoLidas";
 import { useMonitoramentoCounts } from "@/hooks/useMonitoramentoCounts";
 import { usePautasAutoCount } from "@/hooks/usePautasAutoCount";
-import { menuItemsPublicos, menuItemsAdmin, type MenuItem } from "@/config/menuItems";
+import { menuItemsPublicos, menuItemsAdmin, ordenarMenu, COR_BLOCO_MENU, type MenuItem } from "@/config/menuItems";
 import { Button } from "@/components/ui/button";
 
 export function Sidebar() {
@@ -111,24 +111,23 @@ export function Sidebar() {
 
       {/* Navigation */}
       <nav className="flex-1 py-4 lg:py-6 px-2 lg:px-3 space-y-1 overflow-y-auto">
-        {[
+        {ordenarMenu([
           ...visiblePublicos,
           ...(isAdminOrCoordinator && !isAdvogadoTemporario
             ? menuItemsAdmin.filter((item) => !item.adminOnly || isAdmin)
             : []),
         ]
-          .filter((item) => isMenuAllowed(item.path))
+          .filter((item) => isMenuAllowed(item.path)))
           .map((item) => (
           <NavLink
-            key={item.path}
+            key={`${item.path}|${item.label}`}
             to={item.path}
             onClick={() => setMobileOpen(false)}
             className={({ isActive }) =>
               cn(
                 "nav-item relative",
                 isActive && "nav-item-active",
-                item.highlight && "text-amber-400",
-                item.color
+                COR_BLOCO_MENU[item.bloco]
               )
             }
           >

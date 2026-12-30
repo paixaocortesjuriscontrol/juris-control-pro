@@ -16,7 +16,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
-import { menuItemsPublicos, menuItemsAdmin, type MenuItem } from "@/config/menuItems";
+import { menuItemsPublicos, menuItemsAdmin, ordenarMenu, type MenuItem } from "@/config/menuItems";
 
 interface NivelAcessoDialogProps {
   open: boolean;
@@ -44,8 +44,8 @@ export function NivelAcessoDialog({
 
   const grupos = useMemo(
     () => [
-      { titulo: "Menu principal", itens: menuItemsPublicos },
-      { titulo: "Administração", itens: menuItemsAdmin },
+      { titulo: "Menu principal", itens: ordenarMenu(menuItemsPublicos) },
+      { titulo: "Administração", itens: ordenarMenu(menuItemsAdmin) },
     ],
     []
   );

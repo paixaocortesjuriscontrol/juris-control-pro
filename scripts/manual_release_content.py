@@ -1,9 +1,12 @@
 """User-facing additions to the official manuals, verified against release features."""
 
-VERSION = "10.5.99"
+VERSION = "10.5.100"
 RELEASE_DATE = "30 de dezembro de 2026"
 
 CHAPTERS = [
+    ("Novidades da versão 10.5.100", "Menu lateral em blocos de cor e em ordem alfabética.", [
+        ("Menu lateral", ["O menu lateral passa a ser dividido em blocos de cor, nesta sequência: amarelo, branco, azul, verde, roxo e, no final, Administração. As cores não se misturam e, dentro de cada bloco, os itens ficam em ordem alfabética.", "Amarelo reúne as telas do dia a dia (Análise DJEN, Minhas responsabilidades, Monitoramento, Painel de Controle, Processos e Casos e Termos DJEN). Azul reúne as telas do TST e do Benner. Verde reúne Indicadores, Ranking Atendimento e Rel. Auditoria. Roxo reúne inteligência artificial, jurisprudência, documentos e manual.", "Nomes das telas e permissões de cada perfil não mudaram: cada pessoa continua vendo somente os itens liberados para ela. A tela de nível de acesso mostra os menus na mesma ordem."]),
+    ]),
     ("Novidades da versão 10.5.99", "Envio em lote reconhece a planilha de migração Maciel.", [
         ("Migração Maciel", ["Em Envio em lote de processos, escolha a Coordenação Dra. Isabela Ribeiro e envie a planilha com a aba Arquivo Ativos Projuris. A rotina reconhece o formato e confere os números antes de gravar.", "A conferência mostra os totais por cliente: Protege, PROAIR, SEG, PROSESP e Marcelo Baptista de Oliveira. A Protege já cadastrada é reutilizada; os demais clientes são criados e vinculados à coordenação.", "Os processos novos ficam com Isabela Ribeiro como responsável principal e com Isabela Ribeiro e Gisele Santos nos responsáveis. Os campos novos da planilha são preservados nas observações do processo, com seus rótulos e datas em DD/MM/AAAA.", "Processos já existentes em outras coordenações são somente compartilhados com a Dra. Isabela: cliente, partes, situação, observações e demais dados da coordenação de origem não são alterados."]),
     ]),

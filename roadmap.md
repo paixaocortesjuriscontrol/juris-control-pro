@@ -1,5 +1,11 @@
 # Roadmap
 
+## Menu lateral por blocos de cor (30/12/2026)
+- [x] Blocos amarelo, branco, azul, verde, roxo e Administração conforme a lista enviada, em ordem alfabética dentro de cada um
+- [x] Regras de visibilidade preservadas (itens continuam nas mesmas listas; só a ordem e a cor mudam); teste da ordem completa e de menu parcial
+- [x] Versão 10.5.100 e manuais
+- [ ] Conferência visual com login real após publicar; a sessão autenticada não está disponível daqui
+
 ## Migração Maciel para a Coordenação Dra. Isabela Ribeiro (30/12/2026)
 - [x] Conferir a planilha: 190 processos, 180 novos, 2 já na Dra. Isabela e 8 em outras coordenações
 - [x] Definir clientes: Protege 120, PROAIR 25, SEG 15, PROSESP 28 e Marcelo Baptista de Oliveira 2

@@ -1,8 +1,9 @@
 // Versão do sistema - atualizar a cada release
-export const APP_VERSION = "10.5.99";
+export const APP_VERSION = "10.5.100";
 
 // Changelog resumido (opcional, para referência interna)
 export const VERSION_HISTORY = [
+  { version: "10.5.100", date: "2026-12-30", notes: "Menu lateral reorganizado em blocos de cor (amarelo, branco, azul, verde, roxo e Administração), sem misturar cores e em ordem alfabética dentro de cada bloco. Telas, nomes e permissões preservados." },
   { version: "10.5.99", date: "2026-12-30", notes: "Envio em lote de processos reconhece a planilha de migração Maciel: consolida Protege, cria PROAIR, SEG, PROSESP e Marcelo, vincula clientes à coordenação, grava Isabela Ribeiro e Gisele Santos como responsáveis, preserva os campos novos nas observações e compartilha processos já existentes sem alterar a coordenação de origem." },
   { version: "10.5.98", date: "2026-12-29", notes: "Novo parcelamento: processos e responsáveis/envolvidos passam a ser escolhidos em listas suspensas com busca, filtro por coordenação e seleção múltipla. Os selecionados ficam em etiquetas compactas; gravação, vínculos e validações preservados." },
   { version: "10.5.97", date: "2026-12-29", notes: "Parcelamentos: a Lista (inclusive na busca por processo) não repete o cadastro principal junto das parcelas, e cada parcela mostra os responsáveis e envolvidos do cadastro principal, também na planilha. Nenhum dado alterado." },
