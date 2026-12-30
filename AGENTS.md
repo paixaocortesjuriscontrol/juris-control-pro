@@ -41,7 +41,7 @@
 - `get_agenda_pessoal`, the Painel "Sou responsável" filter and Minhas responsabilidades show tasks/hearings only to responsible/involved users, never to the creator alone (events keep creator, since they lack a responsible list).
 - Links from Análise DJEN Servidor items resolve the legacy publication to publicacoes_djen and, when no copy exists, create one via `garantir_publicacao_unificada` (checks coordination access), because the link tables only reference publicacoes_djen.
 - TST distribution lists from DJEN are imported by `gerar_distribuicoes_tst_auto` via the same post-run cron as Pautas (plus `buscar_distribuicoes_tst_agora`), never overwriting filled dados_benner fields and recording `importado_djen_em`/`ja_existia_antes_djen` so monthly reports can separate new from pre-existing processes.
-- `reaper_execucoes_servidor_travadas` notifies admins, enqueues one resume (`payload.retomada_de`); never resumes a resume.
+- Server queue: slotted runs lease before slotless manual ones; the reaper resumes only scheduled runs, once.
 - Each coordination can turn off full office view (`coordenacoes.escritorio_visao_completa`); `escopoEscritorio` then drops it from the office scope, and when only such coordinations remain the user sees only items where they are responsible/involved. Coordinators and admins are exempt; it is a Painel filter, not RLS, to avoid breaking other screens.
 - Task/hearing SELECT RLS also allows participants (`sou_participante_tarefa`/`_audiencia`); edits unchanged.
 - Scheduling permissions: `permissoes_agendamento_coordenacao` (no row = allowed) enforced by trigger `trg_bloquear_config_agendamento`; `origem = workflow` inserts are exempt; it compares normalized values and keeps auto-derived fields so status-only edits never block.
@@ -67,7 +67,6 @@
 
 - Active (or blank-situation) Distribuição TST rows link to `processos` by CNJ via trigger `trg_vincular_dados_benner_processo`; missing ones created in a fixed coordination, existing ones only fill empty fields; trigger-managed tag DISTRIBUICAO_TST (UI never edits).
 - Tasks without processo_id are linked by trigger `trg_vincular_tarefa_processo_texto` when observations/description hold a 20-digit CNJ matching exactly one process (teams type it there when the process is missing); number search also matches item text via `itemCasaNumeroBusca`.
-- No automatic 20/12–20/01 recess skip; only coordination holidays (user rejected).
 - Activity lists show responsible/involved people via `usePessoasItens` + `PessoasDoItem` (one source).
 - Renamed activity → model of its current title: `modeloAtualDoRegistro` (read) + `modeloParaTituloEditado` (save); no match keeps the link.
 - Kurier×Teste comparison: DB routine `gerar_comparacao_kurier_teste` from the existing post-run cron; screen only reads; upserts keep manual review.
