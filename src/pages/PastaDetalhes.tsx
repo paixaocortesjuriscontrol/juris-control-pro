@@ -33,7 +33,7 @@ import {
   Link,
 } from "lucide-react";
 import { usePasta, useDeletePasta, useVincularProcessoPasta } from "@/hooks/usePastas";
-import { useDocumentos, useDeleteDocumento } from "@/hooks/useDocumentos";
+import { useDocumentosDaPasta, useDeleteDocumento } from "@/hooks/useDocumentos";
 import { useProcessos } from "@/hooks/useProcessos";
 import { PastaDialog } from "@/components/pastas/PastaDialog";
 import { UploadDocumentoDialog } from "@/components/pastas/UploadDocumentoDialog";
@@ -66,14 +66,14 @@ export default function PastaDetalhes() {
   const [docToDelete, setDocToDelete] = useState<string | null>(null);
 
   const { data: pasta, isLoading } = usePasta(id);
-  const { data: allDocumentos } = useDocumentos();
+  const { data: documentosDaPasta } = useDocumentosDaPasta(id);
   const { data: allProcessos } = useProcessos();
   const deletePasta = useDeletePasta();
   const deleteDocumento = useDeleteDocumento();
   const desvincularProcesso = useVincularProcessoPasta();
 
   // Filter documents and processes for this pasta
-  const documentos = allDocumentos?.filter((d) => d.pasta_id === id) || [];
+  const documentos = documentosDaPasta || [];
   const processos = allProcessos?.filter((p) => p.pasta_id === id) || [];
 
   const handleDeletePasta = async () => {

@@ -1,5 +1,11 @@
 # Roadmap
 
+## Tela Documentos travando (30/12/2026)
+- [x] Causa: a tela lia os 44.104 documentos de uma vez, sem índice por data
+- [x] Lista em páginas de 50, busca e tipo no banco, totais em consulta separada; pasta lê só os seus documentos
+- [x] Índices por data de cadastro, processo e pasta (nenhum dado ou regra de acesso alterado)
+- [ ] Conferência com login real após publicar; a sessão autenticada não está disponível daqui
+
 ## Menu lateral por blocos de cor (30/12/2026)
 - [x] Blocos amarelo, branco, azul, verde, roxo e Administração conforme a lista enviada, em ordem alfabética dentro de cada um
 - [x] Regras de visibilidade preservadas (itens continuam nas mesmas listas; só a ordem e a cor mudam); teste da ordem completa e de menu parcial

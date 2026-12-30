@@ -1,5 +1,5 @@
 import { baixarDocumentoArmazenado } from "@/utils/signedUrl";
-import { useState, useMemo } from "react";
+import { useState, useEffect } from "react";
 import {
   FileText,
   Filter,
@@ -53,7 +53,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useDocumentos, useDeleteDocumento, type Documento } from "@/hooks/useDocumentos";
+import { useDocumentosPagina, useDocumentosTotais, useDeleteDocumento, type Documento } from "@/hooks/useDocumentos";
 import { DocumentoDialog } from "@/components/documentos/DocumentoDialog";
 import { format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -82,42 +82,26 @@ const Documentos = () => {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [documentoToDelete, setDocumentoToDelete] = useState<string | null>(null);
 
-  const { data: documentos, isLoading } = useDocumentos();
+  // A busca só vai ao banco depois de uma pausa na digitação.
+  const [buscaAplicada, setBuscaAplicada] = useState("");
+  const [pagina, setPagina] = useState(0);
+  useEffect(() => {
+    const t = setTimeout(() => setBuscaAplicada(searchQuery), 400);
+    return () => clearTimeout(t);
+  }, [searchQuery]);
+  useEffect(() => { setPagina(0); }, [buscaAplicada, tipoFilter]);
+
+  const { data: paginaAtual, isLoading, isFetching, isError, refetch } = useDocumentosPagina({
+    pagina,
+    busca: buscaAplicada,
+    tipo: tipoFilter,
+  });
+  const { data: totais, isLoading: totaisCarregando } = useDocumentosTotais();
   const deleteDocumento = useDeleteDocumento();
 
-  // Calcula estatísticas
-  const stats = useMemo(() => {
-    if (!documentos) return { total: 0, comProcesso: 0, semProcesso: 0 };
-
-    const total = documentos.length;
-    const comProcesso = documentos.filter((d) => d.processo_id).length;
-    const semProcesso = total - comProcesso;
-
-    return { total, comProcesso, semProcesso };
-  }, [documentos]);
-
-  // Filtra documentos
-  const filteredDocumentos = useMemo(() => {
-    if (!documentos) return [];
-
-    return documentos.filter((documento) => {
-      // Busca
-      if (searchQuery) {
-        const query = searchQuery.toLowerCase();
-        const matchNome = documento.nome.toLowerCase().includes(query);
-        const matchProcesso = documento.processo?.numero.toLowerCase().includes(query);
-        const matchUploader = documento.uploader?.nome.toLowerCase().includes(query);
-        if (!matchNome && !matchProcesso && !matchUploader) return false;
-      }
-
-      // Tipo filter
-      if (tipoFilter !== "all" && documento.tipo !== tipoFilter) {
-        return false;
-      }
-
-      return true;
-    });
-  }, [documentos, searchQuery, tipoFilter]);
+  const filteredDocumentos = paginaAtual?.documentos ?? [];
+  const temProxima = paginaAtual?.temProxima ?? false;
+  const stats = totais ?? { total: 0, comProcesso: 0, semProcesso: 0 };
 
   const getFileIcon = (tipo: string | null) => {
     switch (tipo) {
@@ -184,7 +168,7 @@ const Documentos = () => {
                 <FileText className="w-5 h-5 text-primary" />
               </div>
               <div>
-                <p className="text-2xl font-bold">{isLoading ? "-" : stats.total}</p>
+                <p className="text-2xl font-bold">{totaisCarregando ? "…" : stats.total.toLocaleString("pt-BR")}</p>
                 <p className="text-xs text-muted-foreground">Total</p>
               </div>
             </div>
@@ -198,7 +182,7 @@ const Documentos = () => {
                 <FileText className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
               </div>
               <div>
-                <p className="text-2xl font-bold">{isLoading ? "-" : stats.comProcesso}</p>
+                <p className="text-2xl font-bold">{totaisCarregando ? "…" : stats.comProcesso.toLocaleString("pt-BR")}</p>
                 <p className="text-xs text-muted-foreground">Vinculados</p>
               </div>
             </div>
@@ -212,7 +196,7 @@ const Documentos = () => {
                 <FileText className="w-5 h-5 text-amber-600 dark:text-amber-400" />
               </div>
               <div>
-                <p className="text-2xl font-bold">{isLoading ? "-" : stats.semProcesso}</p>
+                <p className="text-2xl font-bold">{totaisCarregando ? "…" : stats.semProcesso.toLocaleString("pt-BR")}</p>
                 <p className="text-xs text-muted-foreground">Avulsos</p>
               </div>
             </div>
@@ -283,6 +267,12 @@ const Documentos = () => {
               {[...Array(5)].map((_, i) => (
                 <Skeleton key={i} className="h-16 w-full" />
               ))}
+            </div>
+          ) : isError ? (
+            <div className="p-12 text-center">
+              <h3 className="text-lg font-medium mb-2">Não foi possível carregar os documentos</h3>
+              <p className="text-muted-foreground mb-4">A consulta demorou mais do que o esperado. Tente novamente.</p>
+              <Button variant="outline" onClick={() => refetch()}>Tentar novamente</Button>
             </div>
           ) : filteredDocumentos.length === 0 ? (
             <div className="p-12 text-center">
@@ -389,6 +379,21 @@ const Documentos = () => {
                 ))}
               </TableBody>
             </Table>
+          )}
+          {!isLoading && !isError && (pagina > 0 || temProxima) && (
+            <div className="flex items-center justify-between gap-3 border-t px-4 py-3">
+              <span className="text-sm text-muted-foreground">
+                Página {pagina + 1}{isFetching ? " · carregando…" : ""}
+              </span>
+              <div className="flex gap-2">
+                <Button variant="outline" size="sm" disabled={pagina === 0 || isFetching} onClick={() => setPagina((p) => Math.max(0, p - 1))}>
+                  Anterior
+                </Button>
+                <Button variant="outline" size="sm" disabled={!temProxima || isFetching} onClick={() => setPagina((p) => p + 1)}>
+                  Próxima
+                </Button>
+              </div>
+            </div>
           )}
         </CardContent>
       </Card>
