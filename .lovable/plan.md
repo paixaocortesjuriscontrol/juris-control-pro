@@ -1,57 +1,56 @@
-# Reduzir o tempo da busca do DJEN Servidor sem perder cobertura
+# Tirar a Busca Geral da Coordenação Teste
 
 ## O que foi confirmado
 
-- A busca agendada roda às 04:30, 10:00 e 17:15, mais a repescagem das 23:30.
-- Cada termo do tipo geral faz três consultas por nome e tribunal (texto, parte e advogado).
-- Os 39 termos da Coordenação Teste somam 107 nomes em 3.492 combinações de nome e tribunal, cerca de 10.500 consultas por busca. Todos os termos gerais das outras coordenações somados ficam abaixo de 2.000.
-- A busca das 10:00 passou de 34 minutos (28/12) para 2h11 (29/12), com a mesma taxa de bloqueio do DJEN, cerca de 11%.
-- A Teste existe só para a comparação com o Kurier; ninguém depende dela durante o expediente.
+- Os 39 termos da Coordenação Teste estão ativos e todos no tipo geral.
+- O backup de 23/12 e o de 29/12 guardam o tipo original de cada um: 33 eram de parte e 6 de advogado (Osmar, Carlos Elias, Beatriz Costa, Renata Mouta e mais dois).
+- Fora da Teste existem 11 termos no tipo geral, em quatro coordenações (lista abaixo).
 
-## O que muda
+## O que será feito
 
-1. **Teste em um único horário**
-   - A Coordenação Teste passa a rodar somente na busca das 04:30, com a Busca Geral completa (texto, parte e advogado), e na repescagem das 23:30.
-   - Nas buscas das 10:00 e das 17:15 os termos da Teste ficam de fora. As demais coordenações continuam em todos os horários, sem nenhuma mudança.
-   - Nenhum termo é desligado e nenhuma busca de dia passado é criada.
+1. Guardar um backup dos 39 termos da Teste como estão agora.
+2. Devolver cada termo da Teste ao tipo original (parte ou advogado), conforme o backup. Termos, variações e tribunais não mudam, e os 39 continuam ligados.
+3. Conferir que nenhuma outra coordenação foi alterada e que a Teste não tem mais nenhum termo geral.
+4. Não criar nenhuma busca de dia passado. A mudança vale a partir da próxima busca agendada.
+5. Atualizar a anotação da Coordenação Teste e o registro de tarefas.
 
-2. **Escolha na tela**
-   - No cartão de horários do DJEN Servidor entra a opção "Coordenações em um único horário", onde o administrador escolhe a coordenação e o horário. Começa com a Teste às 04:30.
-   - Buscas manuais pela tela continuam consultando tudo.
-
-3. **Consulta repetida aproveitada**
-   - Quando duas coordenações pedem o mesmo nome, no mesmo tribunal e no mesmo dia, o servidor faz a consulta uma vez e usa a resposta para as duas.
-
-4. **Comparação Kurier × Teste**
-   - Continua automática de segunda a sexta, usando o que a Teste coletou às 04:30 e na repescagem. A tela mostra o horário da última coleta da Teste.
+Não precisa atualizar a Hostinger nem publicar nada.
 
 ## Resultado esperado
 
-- Buscas das 10:00 e 17:15 voltam a cerca de 35 a 45 minutos.
-- A busca das 04:30 fica mais longa (cerca de 2 horas) e termina antes do expediente.
-- A cobertura da comparação não muda; apenas o horário em que a Teste coleta.
+- A Teste cai de cerca de 10.500 para cerca de 3.500 consultas por busca (uma consulta por nome e tribunal, em vez de três).
+- A comparação com o Kurier continua diária, mas volta a não achar publicações em que o nome aparece só no texto ou só na lista de advogados de um termo de parte.
+- Se a busca das 10:00 ainda ficar longa com os 39 termos ligados, o passo seguinte é desligar os 25 ligados em 29/12; isso não está neste plano.
 
-## Conferência
+## Termos que continuam no tipo geral
 
-- Testes automáticos para: Teste fora das 10:00 e 17:15, presente às 04:30, na repescagem e nas buscas manuais; demais coordenações inalteradas; consulta repetida feita uma só vez.
-- Depois da atualização, comparar a duração e o número de consultas da primeira busca das 10:00 com a de 29/12.
-- Ainda não conferido: se a busca de 29/12 terminou com algum termo sem coleta; será verificado no primeiro passo.
+| Coordenação | Termo | Variações | Tribunais |
+|---|---|---|---|
+| Dra. Isabela Ribeiro | PROTEGE S/A PROTECAO E TRANSPORTE DE VALORES | 5 | 24 |
+| Dra. Isabela Ribeiro | PROTEGE SERVICOS ESPECIAIS | 4 | 24 |
+| Dra. Isabela Ribeiro | SEG SERVICOS ESPECIAIS | 3 | 24 |
+| Dra. Isabela Ribeiro | PROAIR | 2 | 24 |
+| Dra. Isabela Ribeiro | MARCELO BAPTISTA DE OLIVEIRA | 0 | 24 |
+| Heinz e BrSpices | HEINZ BRASIL | 0 | 25 |
+| Heinz e BrSpices | BR Spices | 0 | 25 |
+| Heinz e BrSpices | Companhia Hemmer Indústria e Comércio | 0 | 25 |
+| Dr. Carlos Elias | PROTEGE | 2 | 4 |
+| Dra. Janaina Catunda | HOSPITAL SANTA LUCIA | 0 | 3 |
+| Dra. Janaina Catunda | REDE D'OR SAO LUIZ | 1 | 1 |
 
-## O que depende de você
+Juntos somam cerca de 550 combinações de nome e tribunal, ou 1.650 consultas por busca. A Dra. Isabela responde por 456 delas.
 
-- Atualizar a Hostinger e reiniciar o serviço do DJEN Servidor depois da entrega; até lá nada muda.
-- Publicar a nova versão para a opção aparecer na tela.
+## Como melhorar esses termos (para você decidir depois, nada disso é feito agora)
+
+- **Dra. Isabela, tribunais:** limitar cada termo aos TRTs onde o cliente tem processo na planilha migrada, em vez dos 24. É a maior redução possível.
+- **Dra. Isabela, variações:** retirar variações que só repetem o nome principal com pontuação diferente, mantendo as que mudam o nome de verdade (por exemplo PROSESP).
+- **Protege duplicada:** o Dr. Carlos Elias já busca PROTEGE em 4 tribunais; conferir se a Dra. Isabela precisa repetir esses mesmos tribunais.
+- **Heinz e BrSpices:** três empresas em 25 tribunais cada. Se elas só interessam como parte do processo, passar para o tipo parte reduz a um terço.
+- **Dra. Janaina:** só 5 combinações; não vale mexer.
 
 ## Detalhes técnicos
 
-- Sem mudança de esquema: a regra fica em `configuracoes_monitoramento_servidor.metadata.coordenacoes_horario_unico` (`{ coordenacao_id: "04:30" }`) do tipo `djen_paralela_servidor`.
-- `monitor-servidor/engines/paralela.js`: ao carregar os monitoramentos de uma execução com `slot_horario`, descartar os da coordenação restrita quando o horário for diferente; execuções com `payload.manual` ou `payload.repescagem` ignoram a regra. Registrar no log `paralela.start` quantos termos foram pulados. Subir `ENGINE_VERSION`.
-- Cache por execução das respostas de `buscarPaginado`, com chave nos parâmetros da consulta (campo, valor, tribunal, dia), descartado ao fim da execução.
-- `DjenServidorParalelaCard.tsx` / `HorariosDoDiaPicker.tsx`: seletor da coordenação e do horário, gravando no `metadata` existente.
-- Função pura para a regra de horário, com testes em `monitor-servidor` (node:test).
-- Registrar a decisão no `AGENTS.md` e na memória da Coordenação Teste.
-
-## Ideias opcionais
-
-- Reduzir os tribunais dos termos da Teste aos que o Kurier realmente acompanha.
-- Rodar as consultas por parte e por advogado das outras coordenações em apenas dois horários do dia.
+- Backup em `/mnt/documents/.lovable/backup-teste-volta-tipos-20261230/`.
+- UPDATE em `monitoramentos_djen` restrito a `coordenacao_id = c0bfa925-6322-4fe0-abfe-2be1daa3235c`, definindo `tipo` por `id` a partir de `backup-teste-39-termos-20261229/termos-antes.json` (23 parte e 2 advogado) e de `backup-teste-geral-20261223/termos-antes.txt` (os 14 alterados em 23/12); `ativo` e os demais campos ficam como estão.
+- Conferência por hash dos termos das outras coordenações antes e depois, como em 23/12.
+- Memória `features/monitoring/teste-djen-servidor-kurier.md` recebe a decisão de 30/12.
