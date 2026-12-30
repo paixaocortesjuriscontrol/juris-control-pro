@@ -24,9 +24,9 @@
    - Acompanhar a busca das 10:00 de 30/12 e confirmar que ela inclui os termos da Teste e que a comparação é atualizada em seguida, sem nenhuma busca avulsa.
    - Conferir a duração: a busca das 10:00 de 29/12 levou 2h10 (em 28/12 levava 33 minutos), por causa dos 25 termos novos em Busca Geral e do limite de uso da API. Informar o tempo real após a execução.
 
-## Decisão que fica com você
+## Repescagem de 28/12
 
-- A repescagem de 28/12 (todas as coordenações) e a busca das 04:30 de 30/12 foram canceladas. A das 04:30 é coberta pela das 10:00. A repescagem de 28/12 só volta se for pedida uma vez manualmente; o plano **não** a reenfileira sem a sua confirmação.
+- A repescagem de 28/12 e a busca das 04:30 de 30/12, canceladas às 09:42, **não serão refeitas**, conforme sua decisão. A das 04:30 é coberta pela busca das 10:00.
 
 ## Detalhes técnicos
 
