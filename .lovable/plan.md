@@ -1,18 +1,12 @@
-# Menu lateral em ordem alfabética, por bloco de cor
+# Menu lateral por blocos de cor, em ordem alfabética
 
-## Situação atual
+## O que muda
 
-O menu lateral tem cinco cores, mas elas aparecem misturadas: há itens amarelos no topo e outros três mais abaixo, itens brancos espalhados entre os azuis, e "Repositório IA" e "Manual Sistema" (azuis) separados do restante do bloco azul. Dentro de cada cor não há ordem alfabética.
-
-## Como vai ficar
-
-Os blocos ficam na sequência em que as cores já aparecem hoje, cada um inteiro e em ordem alfabética (ignorando acentos e maiúsculas). Nenhum item muda de cor, de nome, de endereço ou de permissão.
+O menu lateral passa a seguir exatamente os blocos que você enviou. Cada item assume a cor do bloco em que está, e dentro de cada bloco a ordem é alfabética (ignorando acentos e maiúsculas). Nomes, endereços das telas e permissões de cada perfil não mudam.
 
 ```text
 AMARELO
   Análise DJEN
-  Comparar DJEN
-  Etiquetas
   Minhas responsabilidades
   Monitoramento
   Painel de Controle
@@ -20,67 +14,73 @@ AMARELO
   Termos DJEN
 
 BRANCO
-  Assistente IA
   Assuntos
-  Banco de Teses
   Clientes
   Config. Notificações
   Coordenações
-  Documentos
   Envio em lote de processos
-  Indicadores
-  Inteligência Jurídica
-  Minhas credenciais PJe
+  Etiquetas
   Modelos de checklist
   Modelos de tarefas
-  Ranking Atendimento
   Reatribuir Processos
-  Rel. Auditoria
   Workflow
 
 AZUL
   Admin. TST
   Compara Docs TST
   Distribuição TST
-  Jurisprudência — Demais Tribunais
-  Jurisprudência TST
-  Manual Sistema
   Matérias Benner
   Pautas de Julgamento TST
   Prazos TST
   Remessas Benner
-  Repositório IA
-
-ROXO
-  Prompt IA (Publicações)
-  Prompt IA TST
 
 VERDE
-  Análise DJEN Servidor
-  Comparação Kurier × Teste
-  DJEN Cadernos
-  DJEN Local
-  DJEN Servidor
+  Indicadores
+  Ranking Atendimento
+  Rel. Auditoria
+
+ROXO
+  Assistente IA
+  Banco de Teses
+  Documentos
+  Inteligência Jurídica
+  Jurisprudência — Demais Tribunais
+  Jurisprudência TST
+  Manual Sistema
+  Minhas credenciais PJe
+  Prompt IA (Publicações)
+  Prompt IA TST
+  Repositório IA
 
 ADMINISTRAÇÃO (final do menu, branco)
   Administração
+  Análise DJEN Servidor
   Auditoria de Itens
+  Comparação Kurier × Teste
+  Comparar DJEN
   Configurações
+  DJEN Cadernos
+  DJEN Local
+  DJEN Servidor
   Migração Projuris
   Pool de Proxies DJEN
   Valida Kurier
 ```
 
-Cada pessoa continua vendo só os itens que o seu perfil permite; a ordem acima vale para os que aparecem.
+## Diferenças em relação à sua lista
+
+No bloco ROXO, a sua lista trazia "Inteligência Jurídica" depois das duas Jurisprudências e "Manual Sistema" por último. Coloquei os dois na posição alfabética; o restante está igual ao que você enviou.
 
 ## Pontos a observar
 
-- "Painel de Controle" deixa de ser o primeiro item e passa a ser o sexto do bloco amarelo, por causa da ordem alfabética. A tela inicial do sistema não muda.
-- O bloco Administração continua separado no final, como hoje, porque é a mesma divisão usada na tela de nível de acesso das coordenações.
-- A mesma ordem passa a aparecer na lista de menus da tela de nível de acesso.
+- Itens que trocam de cor: Etiquetas e Comparar DJEN deixam de ser amarelos; Indicadores, Ranking Atendimento e Rel. Auditoria passam a verde; Jurisprudências, Manual Sistema, Repositório IA, Assistente IA, Banco de Teses, Documentos, Inteligência Jurídica e Minhas credenciais PJe passam a roxo; as telas do DJEN Servidor passam a branco, no bloco Administração.
+- "Painel de Controle" passa a ser o quarto item do bloco amarelo. A tela inicial do sistema não muda.
+- Cada pessoa continua vendo só os itens que o seu perfil permite, inclusive o perfil de conferência, que mantém acesso a Comparar DJEN.
+- A tela de nível de acesso das coordenações mostra os menus na mesma ordem.
 
 ## Detalhes técnicos
 
-- Reordenar `menuItemsPublicos` e `menuItemsAdmin` em `src/config/menuItems.ts`, sem alterar campos dos itens; `Sidebar.tsx` e `NivelAcessoDialog.tsx` já leem essas listas na ordem em que estão.
-- Teste em `src/config/menuItems.test.ts`: cada cor forma um único trecho contínuo e os rótulos de cada trecho estão em ordem `localeCompare("pt-BR", { sensitivity: "base" })`; a lista de caminhos continua a mesma de antes.
-- Conferir o menu no navegador, atualizar versão/manual conforme o padrão do projeto.
+- Em `src/config/menuItems.ts`, cada item ganha um campo `bloco` (amarelo, branco, azul, verde, roxo, administracao); a cor do texto passa a vir do bloco, substituindo `highlight`/`color` por item. Os itens continuam nas listas `menuItemsPublicos` e `menuItemsAdmin` em que estão hoje, para não alterar as regras de visibilidade (o perfil advogado temporário filtra `menuItemsPublicos`).
+- Um helper `ordenarMenu(itens)` no mesmo arquivo ordena pela sequência fixa dos blocos e, dentro do bloco, por `localeCompare("pt-BR", { sensitivity: "base" })`. `Sidebar.tsx` aplica o helper depois dos filtros de permissão; `NivelAcessoDialog.tsx` usa o mesmo helper em cada grupo.
+- Teste em `src/config/menuItems.test.ts`: a ordem resultante é igual à lista acima, cada bloco é um trecho contínuo e o conjunto de caminhos permanece o mesmo.
+- Conferir o menu no navegador e atualizar versão e manual conforme o padrão do projeto.
