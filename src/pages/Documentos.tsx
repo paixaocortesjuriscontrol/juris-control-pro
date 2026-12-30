@@ -59,19 +59,8 @@ import { format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { cn } from "@/lib/utils";
 import { useNavigate } from "react-router-dom";
+import { rotuloTipoDocumento, TIPOS_DOCUMENTO_FILTRO } from "@/lib/documentosBusca";
 
-const tipoLabels: Record<string, string> = {
-  peticao: "Petição",
-  contrato: "Contrato",
-  procuracao: "Procuração",
-  sentenca: "Sentença",
-  acordao: "Acórdão",
-  recurso: "Recurso",
-  notificacao: "Notificação",
-  certidao: "Certidão",
-  comprovante: "Comprovante",
-  outros: "Outros",
-};
 
 const Documentos = () => {
   const navigate = useNavigate();
@@ -105,16 +94,25 @@ const Documentos = () => {
 
   const getFileIcon = (tipo: string | null) => {
     switch (tipo) {
+      case "application/pdf":
       case "peticao":
       case "recurso":
       case "sentenca":
       case "acordao":
         return <FileText className="w-5 h-5 text-blue-500" />;
+      case "application/msword":
+      case "application/vnd.openxmlformats-officedocument.wordprocessingml.document":
       case "contrato":
       case "procuracao":
         return <FileType className="w-5 h-5 text-purple-500" />;
+      case "image/png":
+      case "image/jpeg":
+      case "image/jpg":
       case "comprovante":
         return <FileImage className="w-5 h-5 text-green-500" />;
+      case "application/vnd.ms-excel":
+      case "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":
+      case "text/csv":
       case "certidao":
         return <FileSpreadsheet className="w-5 h-5 text-amber-500" />;
       default:
@@ -219,12 +217,11 @@ const Documentos = () => {
             </div>
 
             <Select value={tipoFilter} onValueChange={setTipoFilter}>
-              <SelectTrigger className="w-full md:w-[180px]">
+              <SelectTrigger className="w-full md:w-[180px]" aria-label="Filtrar por tipo">
                 <SelectValue placeholder="Tipo" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">Todos os Tipos</SelectItem>
-                {Object.entries(tipoLabels).map(([value, label]) => (
+                {TIPOS_DOCUMENTO_FILTRO.map(({ value, label }) => (
                   <SelectItem key={value} value={value}>
                     {label}
                   </SelectItem>
@@ -248,7 +245,7 @@ const Documentos = () => {
               )}
               {tipoFilter !== "all" && (
                 <Badge variant="secondary" className="cursor-pointer" onClick={() => setTipoFilter("all")}>
-                  {tipoLabels[tipoFilter]} ×
+                  {TIPOS_DOCUMENTO_FILTRO.find(({ value }) => value === tipoFilter)?.label} ×
                 </Badge>
               )}
               <Button variant="ghost" size="sm" onClick={clearFilters}>
@@ -313,13 +310,9 @@ const Documentos = () => {
                       </div>
                     </TableCell>
                     <TableCell>
-                      {documento.tipo ? (
-                        <Badge variant="secondary">
-                          {tipoLabels[documento.tipo] || documento.tipo}
-                        </Badge>
-                      ) : (
-                        <span className="text-muted-foreground">-</span>
-                      )}
+                      <Badge variant={documento.tipo ? "secondary" : "outline"}>
+                        {rotuloTipoDocumento(documento.tipo)}
+                      </Badge>
                     </TableCell>
                     <TableCell>
                       {documento.processo ? (

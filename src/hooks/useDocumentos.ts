@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient, keepPreviousData } from "@tanstack/react-query";
-import { DOCUMENTOS_POR_PAGINA, filtroBuscaDocumentos, intervaloPaginaDocumentos, termoBuscaDocumentos } from "@/lib/documentosBusca";
+import { DOCUMENTOS_POR_PAGINA, condicaoTipoDocumento, filtroBuscaDocumentos, intervaloPaginaDocumentos, termoBuscaDocumentos } from "@/lib/documentosBusca";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
@@ -68,7 +68,10 @@ export function useDocumentosPagina({ pagina, busca, tipo }: FiltrosDocumentos) 
         .order("created_at", { ascending: false })
         .order("id", { ascending: false })
         .range(de, ate);
-      if (tipo && tipo !== "all") query = query.eq("tipo", tipo);
+      const condicaoTipo = condicaoTipoDocumento(tipo);
+      if (condicaoTipo.operacao === "in") query = query.in("tipo", [...condicaoTipo.valores]);
+      if (condicaoTipo.operacao === "notIn") query = query.not("tipo", "in", `(${condicaoTipo.valores.join(",")})`);
+      if (condicaoTipo.operacao === "is") query = query.is("tipo", null);
       if (termo) query = query.or(filtroBuscaDocumentos(termo, processoIds, usuarioIds));
 
       const { data, error } = await query;

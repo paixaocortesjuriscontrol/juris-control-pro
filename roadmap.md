@@ -4,6 +4,7 @@
 - [x] Causa: a tela lia os 44.104 documentos de uma vez, sem índice por data
 - [x] Lista em páginas de 50, busca e tipo no banco, totais em consulta separada; pasta lê só os seus documentos
 - [x] Índices por data de cadastro, processo e pasta (nenhum dado ou regra de acesso alterado)
+- [x] Filtro Tipo corrigido: PDF, Word, Excel, Imagem, Sem tipo e Outros conforme os valores realmente gravados; 6 testes e conferência na tela com dados simulados; versão 10.5.101
 - [ ] Conferência com login real após publicar; a sessão autenticada não está disponível daqui
 
 ## Menu lateral por blocos de cor (30/12/2026)
