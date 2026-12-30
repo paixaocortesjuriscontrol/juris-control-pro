@@ -420,3 +420,11 @@
 - [x] Fila: buscas agendadas antes das avulsas; retomada automática só de busca agendada
 - [x] Sem novas buscas avulsas para a comparação; repescagem de 28/12 dispensada pelo usuário
 - [ ] Conferir duração e resultado da busca agendada das 10:00 de 30/12 e a atualização da comparação em seguida (só depois que ela terminar)
+
+## Redução da Busca Geral (30/12/2026)
+- [x] Backup dos 39 termos da Teste e dos 11 gerais externos, com tipos originais conferidos
+- [x] Teste devolvida a 33 Parte e 6 Advogado, todos ativos, sem nova busca passada
+- [x] 11 gerais externos convertidos a Palavra-chave; 10 cópias Parte criadas e Hospital Santa Lucia reutiliza Parte já existente
+- [x] Pares conferidos: 10 novos preservam todas as opções; cadastro Parte existente preservado
+- [x] Conferir hash dos termos não envolvidos e registrar a decisão
+- [ ] Medir duração e duplicação na próxima busca normal: depende da execução agendada; a das 10:00 foi cancelada e não foi reiniciada aqui
