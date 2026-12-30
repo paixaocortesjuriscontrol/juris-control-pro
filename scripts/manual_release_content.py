@@ -1,9 +1,12 @@
 """User-facing additions to the official manuals, verified against release features."""
 
-VERSION = "10.5.98"
-RELEASE_DATE = "29 de dezembro de 2026"
+VERSION = "10.5.99"
+RELEASE_DATE = "30 de dezembro de 2026"
 
 CHAPTERS = [
+    ("Novidades da versão 10.5.99", "Envio em lote reconhece a planilha de migração Maciel.", [
+        ("Migração Maciel", ["Em Envio em lote de processos, escolha a Coordenação Dra. Isabela Ribeiro e envie a planilha com a aba Arquivo Ativos Projuris. A rotina reconhece o formato e confere os números antes de gravar.", "A conferência mostra os totais por cliente: Protege, PROAIR, SEG, PROSESP e Marcelo Baptista de Oliveira. A Protege já cadastrada é reutilizada; os demais clientes são criados e vinculados à coordenação.", "Os processos novos ficam com Isabela Ribeiro como responsável principal e com Isabela Ribeiro e Gisele Santos nos responsáveis. Os campos novos da planilha são preservados nas observações do processo, com seus rótulos e datas em DD/MM/AAAA.", "Processos já existentes em outras coordenações são somente compartilhados com a Dra. Isabela: cliente, partes, situação, observações e demais dados da coordenação de origem não são alterados."]),
+    ]),
     ("Novidades da versão 10.5.98", "Seleção compacta de processos e responsáveis no parcelamento.", [
         ("Novo parcelamento", ["Em Vincular Processos, clique em Selecionar processos para abrir a lista suspensa. É possível pesquisar por número ou partes, filtrar pela coordenação e escolher vários processos sem fechar a lista.", "Os processos escolhidos aparecem em etiquetas compactas, cada uma com botão para remover. Quando o parcelamento é aberto pela ficha de um processo, esse processo já aparece vinculado e a busca não é exibida.", "Em Responsáveis ou envolvidos, use Selecionar responsáveis ou envolvidos para pesquisar pessoas, filtrar pela coordenação e escolher uma ou várias. As pessoas escolhidas também ficam em etiquetas, e as pessoas fixas da coordenação continuam protegidas contra remoção.", "A gravação, os vínculos, as datas, os valores e a exigência de pelo menos um responsável ou envolvido não mudaram."]),
     ]),

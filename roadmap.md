@@ -1,5 +1,14 @@
 # Roadmap
 
+## Migração Maciel para a Coordenação Dra. Isabela Ribeiro (30/12/2026)
+- [x] Conferir a planilha: 190 processos, 180 novos, 2 já na Dra. Isabela e 8 em outras coordenações
+- [x] Definir clientes: Protege 120, PROAIR 25, SEG 15, PROSESP 28 e Marcelo Baptista de Oliveira 2
+- [x] Criar leitor da aba Arquivo Ativos Projuris, com campos novos nas observações e datas em DD/MM/AAAA
+- [x] Adaptar o envio em lote para clientes novos/vinculados, Isabela + Gisele responsáveis e compartilhamento sem alterar a coordenação de origem
+- [x] Testes do leitor e teste de tela com a planilha real: 180 criados, 2 atualizados, 8 compartilhados e 380 vínculos de responsáveis simulados
+- [x] Backup dos 10 processos existentes salvo em `/mnt/documents/.lovable/backup-migracao-maciel-20261230/`
+- [ ] Executar a carga real: a sessão autenticada do Supabase externo não está disponível; depende de execução pela tela ou de decisão do usuário sobre outra forma de gravação
+
 ## Seletores do novo parcelamento (29/12/2026)
 - [x] Processos em lista suspensa com busca, filtro por coordenação, seleção múltipla e etiquetas dos selecionados
 - [x] Responsáveis/envolvidos no seletor suspenso compartilhado, com pessoas fixas protegidas e validação obrigatória preservada
