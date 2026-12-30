@@ -10,7 +10,7 @@
 
 1. Guardar um backup dos 39 termos da Teste como estão agora.
 2. Devolver cada termo da Teste ao tipo original (parte ou advogado), conforme o backup. Termos, variações e tribunais não mudam, e os 39 continuam ligados.
-3. Conferir que nenhuma outra coordenação foi alterada e que a Teste não tem mais nenhum termo geral.
+3. Conferir que nesse passo nenhuma outra coordenação foi alterada e que a Teste não tem mais nenhum termo geral.
 4. Não criar nenhuma busca de dia passado. A mudança vale a partir da próxima busca agendada.
 5. Atualizar a anotação da Coordenação Teste e o registro de tarefas.
 
@@ -22,7 +22,7 @@ Não precisa atualizar a Hostinger nem publicar nada.
 - A comparação com o Kurier continua diária, mas volta a não achar publicações em que o nome aparece só no texto ou só na lista de advogados de um termo de parte.
 - Se a busca das 10:00 ainda ficar longa com os 39 termos ligados, o passo seguinte é desligar os 25 ligados em 29/12; isso não está neste plano.
 
-## Termos que continuam no tipo geral
+## Termos no tipo geral nas outras coordenações
 
 | Coordenação | Termo | Variações | Tribunais |
 |---|---|---|---|
