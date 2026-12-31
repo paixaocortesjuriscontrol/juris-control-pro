@@ -540,8 +540,8 @@ const arquiteturaExecucaoInfo = {
 
 const storageBucketsInfo = [
   { name: "projuris_planilhas", description: "Planilhas importadas do Projuris e processos.", public: true },
-  { name: "equipe", description: "Fotos de perfil e arquivos da equipe.", public: true },
-  { name: "documentos_processos", description: "Documentos anexados a processos.", public: true },
+  { name: "equipe", description: "Fotos de perfil e arquivos da equipe.", public: false },
+  { name: "documentos_processos", description: "Documentos anexados a processos.", public: false },
   { name: "repositorio_documentos", description: "Documentos do repositório com análise IA.", public: false },
 ];
 

@@ -1,8 +1,9 @@
 // Versão do sistema - atualizar a cada release
-export const APP_VERSION = "10.5.102";
+export const APP_VERSION = "10.5.103";
 
 // Changelog resumido (opcional, para referência interna)
 export const VERSION_HISTORY = [
+  { version: "10.5.103", date: "2026-12-31", notes: "Segurança: as pastas de documentos dos processos e de arquivos da equipe deixam de abrir por endereço público; os documentos continuam abrindo normalmente pelo sistema, com link temporário. Contas criadas fora da Administração nascem inativas." },
   { version: "10.5.102", date: "2026-12-31", notes: "Segurança: a tela de entrada não oferece mais Criar conta; usuários são criados somente pela Administração, com conferência no servidor de que quem cria é administrador. Contas criadas por outro caminho nascem sem perfil, e só administradores ativam ou desativam contas. Análise de documento do processo passa a gerar link novo antes de ler o arquivo." },
   { version: "10.5.101", date: "2026-12-30", notes: "Documentos: o filtro Tipo passa a usar os formatos realmente gravados (PDF, Word, Excel, Imagem), com Sem tipo e Outros separados; a lista mostra nomes compreensíveis em vez dos códigos técnicos. Nenhum documento ou permissão alterado." },
   { version: "10.5.100", date: "2026-12-30", notes: "Menu lateral reorganizado em blocos de cor (amarelo, branco, azul, verde, roxo e Administração), sem misturar cores e em ordem alfabética dentro de cada bloco. Tela Documentos deixa de carregar todos os registros de uma vez: mostra 50 por página, com busca e tipo filtrados no banco; a pasta carrega só os seus documentos. Telas, nomes e permissões preservados." },
