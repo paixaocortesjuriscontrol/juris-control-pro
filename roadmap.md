@@ -1,5 +1,11 @@
 # Roadmap
 
+## Testar Kurier pela Hostinger (31/12/2026)
+- [x] Teste autenticado do proxy existente: recusou o destino Kurier com `forbidden_host`; permite apenas `comunicaapi.pje.jus.br`, portanto não chegou ao Kurier
+- [x] Preparar teste direto, sem credenciais e sem confirmação de publicações, para executar no terminal da Hostinger; rotina normal e DJEN inalterados
+- [ ] Obter a resposta do teste direto na VPS: acesso SSH indisponível nesta sessão; depende do usuário executar o comando no terminal
+- [ ] Se o bloqueio inicial desaparecer, conferir uma consulta autenticada de leitura e o IP de saída observado pelo Kurier antes de propor mudança da rotina
+
 ## Tela Documentos travando (30/12/2026)
 - [x] Causa: a tela lia os 44.104 documentos de uma vez, sem índice por data
 - [x] Lista em páginas de 50, busca e tipo no banco, totais em consulta separada; pasta lê só os seus documentos
