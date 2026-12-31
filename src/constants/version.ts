@@ -1,8 +1,9 @@
 // Versão do sistema - atualizar a cada release
-export const APP_VERSION = "10.5.103";
+export const APP_VERSION = "10.5.104";
 
 // Changelog resumido (opcional, para referência interna)
 export const VERSION_HISTORY = [
+  { version: "10.5.104", date: "2026-12-31", notes: "Administração: novo botão Teste geral, que confere em um painel lateral se documentos abrem, se as pastas seguem fechadas, se as buscas automáticas (DJEN Servidor, Kurier, DEJT/Pautas), os avisos e as rotinas agendadas estão em ordem. Só leitura: não altera nada nem faz consulta paga." },
   { version: "10.5.103", date: "2026-12-31", notes: "Segurança: as pastas de documentos dos processos e de arquivos da equipe deixam de abrir por endereço público; os documentos continuam abrindo normalmente pelo sistema, com link temporário. Contas criadas fora da Administração nascem inativas." },
   { version: "10.5.102", date: "2026-12-31", notes: "Segurança: a tela de entrada não oferece mais Criar conta; usuários são criados somente pela Administração, com conferência no servidor de que quem cria é administrador. Contas criadas por outro caminho nascem sem perfil, e só administradores ativam ou desativam contas. Análise de documento do processo passa a gerar link novo antes de ler o arquivo." },
   { version: "10.5.101", date: "2026-12-30", notes: "Documentos: o filtro Tipo passa a usar os formatos realmente gravados (PDF, Word, Excel, Imagem), com Sem tipo e Outros separados; a lista mostra nomes compreensíveis em vez dos códigos técnicos. Nenhum documento ou permissão alterado." },

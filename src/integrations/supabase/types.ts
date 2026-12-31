@@ -16568,6 +16568,10 @@ export type Database = {
         }
         Returns: boolean
       }
+      teste_geral_sistema_banco: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       tipo_permissao_da_tarefa: { Args: { _tipo: string }; Returns: string }
       try_uuid: { Args: { _txt: string }; Returns: string }
       tst_pendencias_count: {

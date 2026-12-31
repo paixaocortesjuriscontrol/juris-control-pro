@@ -33,6 +33,7 @@ import { cn } from "@/lib/utils";
 import type { Database } from "@/integrations/supabase/types";
 import { motivoFalhaFuncao } from "@/lib/motivoFalhaFuncao";
 import { InfoSistemaTab } from "@/components/admin/InfoSistemaTab";
+import { TesteGeralButton } from "@/components/admin/TesteGeralSheet";
 import { gerarRelatorioUsuariosPdf } from "@/lib/relatorioUsuariosPdf";
 import { gerarPlanilhaUsuariosCoordenacoes } from "@/lib/exportarUsuariosCoordenacoes";
 
@@ -554,6 +555,8 @@ const Administracao = () => {
             </div>
           </div>
           
+          <div className="flex items-center gap-2">
+          <TesteGeralButton />
           <Dialog open={createDialogOpen} onOpenChange={setCreateDialogOpen}>
               <DialogTrigger asChild>
                 <Button>
@@ -672,6 +675,7 @@ const Administracao = () => {
               </div>
             </DialogContent>
           </Dialog>
+          </div>
         </div>
 
         <Card>

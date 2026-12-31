@@ -3,14 +3,20 @@
 ## Plano de segurança (31/12/2026) — nada pode parar de funcionar
 - [x] Contas jm@mail.com e jaca@paladium.com (criadas pela tela aberta em 21/12) desativadas e sem perfil; registro em `/mnt/documents/.lovable/backup-seguranca-20261231/`
 - [x] Etapa 1: "Criar conta" retirada da tela de entrada; criação pela Administração via rotina que confere administrador; conta nova nasce sem perfil; só administrador ativa/desativa conta (trava testada no banco); rotina antiga `cadastrar-equipe` (senha fixa, sem conferência) removida; versão 10.5.102
-- [ ] Depois de publicar a 10.5.102: conta nova passar a nascer desativada (hoje nasce ativa para a tela antiga de Administração não derrubar o login do administrador) e usuário desligar "Allow new users to sign up" no Supabase
+- [x] Conta nova nasce desativada e sem perfil (31/12 20:33 BRT, após a 10.5.102 publicada)
+- [ ] Usuário: desligar "Allow new users to sign up" no Supabase
 - [ ] Usuário: excluir/banir as duas contas no Supabase (sessões abertas continuam válidas) e trocar a senha de quem ainda usa a senha inicial padrão da carga da equipe
 - [x] Etapa 5 (parte): proteção ligada nas duas tabelas de backup, leitura só por administrador
-- [ ] Etapa 2: tornar `documentos_processos` e `equipe` privadas depois de publicar (2 documentos antigos ainda têm endereço público; a leitura deles já gera link novo na 10.5.102); `projuris_planilhas` guarda só 4 modelos de planilha e a tela publicada abre um deles por endereço público
+- [x] Etapa 2: `documentos_processos` e `equipe` privadas (31/12 20:31 BRT); 2 endereços públicos antigos convertidos, backup guardado; `projuris_planilhas` segue pública (modelos)
 - [ ] Etapa 2: reescrever regras das pastas (processos-autos, dje-pdfs, dj-estaduais-pdfs, avatars) medindo o uso antes
 - [ ] Etapa 3: rotinas do servidor em duas fases (registrar chamadas sem identificação; recusar só depois de dias úteis sem chamada legítima)
 - [ ] Etapa 4: regras das tabelas por blocos, fora do horário de uso, com volta pronta
 - [ ] Etapa 5: fechar 10 funções a quem não está logado (medir antes), corrigir as duas que montam comandos, lista das tabelas de backup para decisão
+- [x] Botão "Teste geral" na Administração (10.5.104): rotina `teste-geral-sistema` só leitura, regras em `src/lib/testeGeral.ts`; caminho com login de administrador ainda não exercitado
+- [ ] Usuário: roteiro de 5 minutos com login (abrir/anexar documento, anexo de tarefa, anexo Judit, criar usuário de teste, portal do cliente)
+- [ ] Conferir buscas de segunda 04/01/2027 (07:00 e 10:00): DJEN Servidor, Kurier, DEJT/Pautas, comparação, e-mails
+- [ ] Lembretes de audiência por WhatsApp: rotina lê só 50 pendentes sem ordem entre 5.889; último envio em 10/12/2026 — aguardando decisão do usuário
+- [ ] 3 testes antigos em `tests/` falham (AudienciaFormSimplificado salvar/ler ×2, workflowProcessoNumero) — sem relação com segurança
 - Fora desta rodada por decisão do usuário: verificação em duas etapas, CAPTCHA, senha maior, passkeys
 
 ## Testar Kurier pela Hostinger (31/12/2026)
