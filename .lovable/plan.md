@@ -24,7 +24,7 @@ Não tenho acesso à conta nem às configurações de login do Supabase, então 
 - Remover da organização quem não precisa mais de acesso; reduzir donos/administradores.
 - Trocar chaves antigas: chave de serviço, tokens pessoais e qualquer senha ou chave que já tenha sido colada em conversa, ticket ou repositório.
 - Em Authentication: ligar proteção contra senhas vazadas, aumentar o tamanho mínimo de senha, manter a confirmação de e-mail, revisar os limites de tentativas (login, cadastro, e-mail).
-- CAPTCHA: só ligar depois da etapa 6 deste plano, senão o login para de funcionar.
+- CAPTCHA: não ligar agora; sem a parte correspondente na tela, o login para de funcionar.
 - Restrição de rede no banco: só depois de eu listar os endereços que precisam continuar entrando (VPS da Hostinger e Google).
 - Depois da etapa 1: desligar "Allow new users to sign up".
 
@@ -54,20 +54,27 @@ Cada etapa com backup das regras antigas, teste e conferência depois; nenhuma a
 - Fechar para quem não está logado as 10 funções que não precisam; corrigir as duas que montam comandos.
 - Ligar a proteção nas duas tabelas de backup e te entregar a lista das 31 tabelas de backup/temporárias para você decidir quais podem ser exportadas e removidas.
 
-**Etapa 6 — Proteção das contas**
-- Verificação em duas etapas por aplicativo autenticador em Minha conta, obrigatória para administradores, coordenadores e controladoria; opcional para os demais.
-- Senha mínima maior na tela, igual à do Supabase.
-- CAPTCHA em entrar e recuperar senha (precisa de uma chave gratuita do Cloudflare Turnstile, que você cria).
-- Passkeys ficam fora por enquanto: ganho pequeno com cadastro fechado e duas etapas ligadas.
+**Fora desta rodada, por decisão sua:** proteção das contas (verificação em duas etapas, CAPTCHA, senha maior na tela, passkeys). Por isso o CAPTCHA também não deve ser ligado no painel do Supabase por enquanto.
+
+## Como garantir que nada pare
+
+Regra para todas as etapas: nenhuma tela, busca automática, aviso ou acesso de cliente pode deixar de funcionar.
+
+- **Medir antes de fechar.** Antes de restringir qualquer regra, levanto pelo uso real quem depende dela: telas que leem ou gravam, rotinas agendadas, a VPS da Hostinger/Google e o portal do cliente. Só fecho o que comprovadamente ninguém legítimo usa.
+- **Rotinas do servidor em duas fases.** Primeiro passam a aceitar a chave interna e apenas registram as chamadas que chegariam sem identificação, sem recusar nada. Depois de alguns dias úteis sem chamada legítima no registro, a recusa é ligada, rotina por rotina.
+- **Um bloco por vez, com volta imediata.** Cada mudança de regra guarda a regra anterior e tem o comando de volta pronto; se algo falhar, desfaço na hora.
+- **Conferência depois de cada bloco:** execução seguinte do DJEN Servidor, Kurier, DEJT/Pautas, avisos por e-mail, portal do cliente e as telas principais com perfis diferentes.
+- **Fora do horário de uso:** mudanças no banco à noite ou no fim de semana, nunca perto das buscas de 07:00 e 10:00.
+- **Sem desligar o cadastro no Supabase antes da hora:** só depois de a criação de usuários pela Administração e o convite de cliente estarem testados no caminho novo.
+- **Arquivos:** a pasta de documentos só vira privada depois de eu confirmar que nenhum registro guarda endereço público antigo; se houver, converto os registros antes.
 
 ## Detalhes técnicos
 
 - Etapa 1: nova edge function `admin-criar-usuario` (verifica `has_role(admin)`, usa `auth.admin.createUser`); `handle_new_user` deixa de inserir `advogado` e grava `profiles.ativo = false` quando não vier do caminho administrativo; `Administracao.tsx` e `Auth.tsx` ajustados. O fluxo de convite de cliente (`aceitar-convite-cliente`) é mantido e revisado.
 - Etapa 2: `supabase--storage_update_bucket` para `public=false`; políticas em `storage.objects` por migration, amarradas ao caminho/`documentos`.
-- Etapa 3: `verify_jwt = true` onde há chamada por usuário; para cron, cabeçalho com segredo gerado (`generate_secret`) conferido no handler e atualizado nos jobs `pg_cron`.
+- Etapa 3: validação do login no código (`getClaims`) onde há chamada por usuário, primeiro em modo somente registro; para cron, cabeçalho com segredo gerado (`generate_secret`) conferido no handler e atualizado nos jobs `pg_cron`.
 - Etapa 4: migrations por bloco, com `pg_policies` anteriores salvas em tabela de backup datada; reaproveitar `is_member_of_coordenacao`, `can_access_processo`, `has_role`. Sem mudar as regras já registradas (assistente geral lê tudo; participantes veem tarefas/audiências).
 - Etapa 5: `REVOKE EXECUTE ... FROM anon, public`; `ENABLE ROW LEVEL SECURITY` nos dois backups; `deve_rodar_monitoramento` sem SQL dinâmico e restrita ao `service_role`.
-- Etapa 6: `supabase.auth.mfa.enroll/challenge/verify` (TOTP), checagem de `aal2` em `ProtectedRoute` para perfis privilegiados; `captchaToken` em `signInWithPassword` e `resetPasswordForEmail`.
 - Fora do escopo desta rodada: avisos de desempenho do verificador (529 regras lentas, 139 duplicadas, 27 índices repetidos, 80 chaves sem índice).
 
 ## Ordem sugerida e risco
