@@ -1,0 +1,2 @@
+ALTER TABLE public.backup_audiencia_ano_22027_20261203 ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.backup_djen_leituras_isabela_20261202_disp26 ENABLE ROW LEVEL SECURITY;
