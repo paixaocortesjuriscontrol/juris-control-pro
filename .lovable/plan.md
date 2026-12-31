@@ -46,9 +46,21 @@ Descobrir por que os 50 lembretes ficam pendentes e te dizer o que são antes de
 - Contas: volto a regra anterior de conta nova ativa.
 Os endereços antigos e as regras anteriores estão guardados em backup.
 
-## Opcional
+## Botão "Teste geral" na Administração
 
-Um botão "Teste geral" na Administração, que roda as conferências 2 e 5 com o login do administrador e mostra verde/vermelho por item, para repetir depois de cada bloco de segurança.
+Só administradores veem. Ao clicar, abre um painel lateral à direita com a lista de conferências, cada uma com verde (ok), vermelho (falhou, com o motivo em linguagem simples) ou cinza (não foi possível conferir), e a data e hora de Brasília do teste.
+
+Conferências do botão, todas só de leitura:
+- **Login e perfil:** sua sessão é válida e o perfil é reconhecido.
+- **Documentos:** gera link temporário de uma amostra de arquivos (documento de processo, anexo de tarefa, anexo da Judit) e confirma que cada um abre.
+- **Pastas fechadas:** confirma que documento de processo não abre por endereço público.
+- **Modelo de importação:** continua abrindo.
+- **Cadastro:** confirma que a tela de entrada não cria conta com perfil (lê a regra, sem criar conta).
+- **Buscas automáticas:** última execução do DJEN Servidor, Kurier e DEJT/Pautas, com situação e horário; vermelho se a última falhou ou se passou do horário previsto em dia útil.
+- **Avisos:** filas de e-mail e lembretes sem itens parados há mais de 1 hora.
+- **Rotinas agendadas:** nenhuma com falha nas últimas 24 horas.
+
+O botão não cria, altera nem apaga nada, e não faz consulta paga (Judit, Kurier). Serve para repetir depois de cada bloco de segurança.
 
 ## Detalhes técnicos
 
@@ -56,4 +68,5 @@ Um botão "Teste geral" na Administração, que roda as conferências 2 e 5 com 
 - Item 2: leitura via `supabase--curl_edge_functions` em função existente que assina com a chave de serviço, ou consulta em `storage.objects` casando com `documentos.url`, `judit_anexos.storage_path` e `processos_documentos_download.storage_path` para achar caminhos sem objeto.
 - Item 3: `admin-criar-usuario` exige sessão de admin; sem ela, o teste do caminho administrativo fica no roteiro do item 4 e eu testo só o cadastro comum (conta `teste-seguranca-…@juriscontrol.adv.br`, removida ao final pelo painel de usuários, já que não tenho a chave de serviço).
 - Item 5: `execucoes_servidor`, `kurier_execucoes`, `execucoes_agendadas`, `cron.job_run_details` e registros `function_edge_logs` com status ≥ 400.
+- Botão: nova edge function `teste-geral-sistema` (confere `user_roles.role = admin` pelo login, lê `execucoes_servidor`, `kurier_execucoes`, `execucoes_agendadas`, `notificacoes_fila`, `lembretes_audiencia` e uma função do banco restrita ao servidor para `cron.job_run_details`; assina e faz HEAD em amostra de `documentos_processos`); regras de verde/vermelho em `src/lib/testeGeral.ts` com teste; painel `TesteGeralSheet.tsx` em `Sheet side="right"` chamado de `Administracao.tsx`; versão 10.5.104.
 - Item 6: `lembretes_audiencia` pendentes por data e erro da função `processar-lembretes-audiencia`.
