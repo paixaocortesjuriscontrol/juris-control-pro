@@ -36,6 +36,16 @@ export async function getSignedUrlOrEmpty(
 }
 
 /**
+ * Devolve um link válido para o endereço gravado de um documento: quando ele aponta para
+ * documentos_processos (link público antigo ou temporário vencido), gera um link novo.
+ */
+export async function urlAtualDocumento(urlGravada: string): Promise<string> {
+  const m = (urlGravada || "").match(/\/object\/(?:sign|public)\/documentos_processos\/([^?]+)/);
+  if (!m) return urlGravada || "";
+  return (await getSignedDocumentUrl("documentos_processos", decodeURIComponent(m[1]))) ?? urlGravada;
+}
+
+/**
  * Baixa um documento do bucket documentos_processos sempre gerando um link novo
  * (os links gravados no banco expiram). Retorna false se não conseguiu.
  */

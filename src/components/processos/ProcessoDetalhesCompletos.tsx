@@ -91,7 +91,7 @@ import {
 } from "@/utils/recorrencia";
 import { nomesResponsaveisDeLinha } from "@/lib/nomesResponsaveisTarefa";
 
-import { getSignedUrlOrEmpty, baixarDocumentoArmazenado } from "@/utils/signedUrl";
+import { getSignedUrlOrEmpty, baixarDocumentoArmazenado, urlAtualDocumento } from "@/utils/signedUrl";
 import { useToast } from "@/hooks/use-toast";
 import { 
   ArrowLeft,
@@ -959,7 +959,7 @@ export function ProcessoDetalhesCompletos({
         fileContent = doc.conteudo_extraido;
       } else {
         // Fetch the file from URL
-        const response = await fetch(doc.url);
+        const response = await fetch(await urlAtualDocumento(doc.url));
         const blob = await response.blob();
         const file = new File([blob], doc.nome, { type: doc.tipo || 'application/octet-stream' });
 

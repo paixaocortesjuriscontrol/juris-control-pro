@@ -12,3 +12,5 @@
 
 - Kurier outbound calls (consulta, teste, quantidade e confirmação) go through the Hostinger `/kurier` proxy using the existing `djen_proxy_pool` token, because the Supabase egress IP is blocked by the Kurier Cloudflare; the proxy accepts only the official Kurier API paths.
 - Kurier queue size is read only through `_kurier-shared/quantidadeFila.ts` (unrecognised answer = `null`, never 0); a login's fetch ends via `filaEsvaziou` (everything the API returned fit the processed slice) and the orchestrator stops after `MAX_ETAPAS_SEM_CONFIRMAR` hops with no confirmation, because ending on "API returned < 50" left up to 45 items per login for the next day.
+
+- Accounts get a role only from server routines that verify the caller (`_shared/conta-criada.ts`: `admin-criar-usuario`, invitations, placeholder profiles); the signup trigger creates the profile without a role and `trg_proteger_ativo_profile` lets only admins/service change `profiles.ativo`, so browser signup can never grant access.

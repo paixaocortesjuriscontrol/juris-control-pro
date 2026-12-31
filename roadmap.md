@@ -1,5 +1,18 @@
 # Roadmap
 
+## Plano de segurança (31/12/2026) — nada pode parar de funcionar
+- [x] Contas jm@mail.com e jaca@paladium.com (criadas pela tela aberta em 21/12) desativadas e sem perfil; registro em `/mnt/documents/.lovable/backup-seguranca-20261231/`
+- [x] Etapa 1: "Criar conta" retirada da tela de entrada; criação pela Administração via rotina que confere administrador; conta nova nasce sem perfil; só administrador ativa/desativa conta (trava testada no banco); rotina antiga `cadastrar-equipe` (senha fixa, sem conferência) removida; versão 10.5.102
+- [ ] Depois de publicar a 10.5.102: conta nova passar a nascer desativada (hoje nasce ativa para a tela antiga de Administração não derrubar o login do administrador) e usuário desligar "Allow new users to sign up" no Supabase
+- [ ] Usuário: excluir/banir as duas contas no Supabase (sessões abertas continuam válidas) e trocar a senha de quem ainda usa a senha inicial padrão da carga da equipe
+- [x] Etapa 5 (parte): proteção ligada nas duas tabelas de backup, leitura só por administrador
+- [ ] Etapa 2: tornar `documentos_processos` e `equipe` privadas depois de publicar (2 documentos antigos ainda têm endereço público; a leitura deles já gera link novo na 10.5.102); `projuris_planilhas` guarda só 4 modelos de planilha e a tela publicada abre um deles por endereço público
+- [ ] Etapa 2: reescrever regras das pastas (processos-autos, dje-pdfs, dj-estaduais-pdfs, avatars) medindo o uso antes
+- [ ] Etapa 3: rotinas do servidor em duas fases (registrar chamadas sem identificação; recusar só depois de dias úteis sem chamada legítima)
+- [ ] Etapa 4: regras das tabelas por blocos, fora do horário de uso, com volta pronta
+- [ ] Etapa 5: fechar 10 funções a quem não está logado (medir antes), corrigir as duas que montam comandos, lista das tabelas de backup para decisão
+- Fora desta rodada por decisão do usuário: verificação em duas etapas, CAPTCHA, senha maior, passkeys
+
 ## Testar Kurier pela Hostinger (31/12/2026)
 - [x] Teste autenticado do proxy existente: recusou o destino Kurier com `forbidden_host`; permite apenas `comunicaapi.pje.jus.br`, portanto não chegou ao Kurier
 - [x] Teste direto sem credenciais na VPS: HTTP 401 com `www-authenticate: Basic` — a Cloudflare deixou passar e chegou à autenticação do Kurier
