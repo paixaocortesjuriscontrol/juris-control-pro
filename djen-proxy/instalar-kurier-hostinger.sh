@@ -7,10 +7,13 @@ set -euo pipefail
 DIR=/opt/kurier-proxy
 DYN=/root/traefik-dynamic
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-SERVICE_FILE=/etc/systemd/system/djen-cadernos.service
-
-if [ -z "${PROXY_TOKEN:-}" ] && [ -f "$SERVICE_FILE" ]; then
-  PROXY_TOKEN="$(sed -n 's/^Environment=PROXY_TOKEN=//p' "$SERVICE_FILE" | head -1)"
+if [ -z "${PROXY_TOKEN:-}" ]; then
+  PROXY_TOKEN="$(grep -h '^Environment=PROXY_TOKEN=' /etc/systemd/system/*.service 2>/dev/null | head -1 | cut -d= -f2- || true)"
+fi
+if [ -z "${PROXY_TOKEN:-}" ]; then
+  for TOKEN_FILE in /root/djen-proxy/.token /opt/djen-proxy/.token; do
+    [ -f "$TOKEN_FILE" ] && PROXY_TOKEN="$(cat "$TOKEN_FILE")" && break
+  done
 fi
 : "${PROXY_TOKEN:?Não encontrei o token da VPS. Defina PROXY_TOKEN com o token da Hostinger VPS 1.}"
 command -v node >/dev/null
