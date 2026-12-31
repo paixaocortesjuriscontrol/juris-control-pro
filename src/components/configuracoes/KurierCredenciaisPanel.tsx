@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { useKurierCredenciais } from "@/hooks/useKurierCredenciais";
-import { CheckCircle2, KeyRound, Loader2, Plus, Trash2, XCircle, Users, Waves } from "lucide-react";
+import { CheckCircle2, Inbox, KeyRound, Loader2, Plus, Trash2, XCircle, Users, Waves } from "lucide-react";
 import { toast } from "sonner";
 import { Progress } from "@/components/ui/progress";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -14,6 +14,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { useCoordenacoesFull } from "@/hooks/useCoordenacoes";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { motivoFalhaFuncao } from "@/lib/motivoFalhaFuncao";
+import { dataHoraBrasilia, filaValida, textoTotalFila, type FilaKurier } from "@/lib/kurierFila";
 
 
 type KurierTrackView = {
@@ -136,6 +138,47 @@ export function KurierCredenciaisPanel() {
   const [testandoId, setTestandoId] = useState<string | null>(null);
   const [drenandoId, setDrenandoId] = useState<string | null>(null);
   const [drenagemAtiva, setDrenagemAtiva] = useState<{ execId: string; login: string } | null>(null);
+
+  const [filaManual, setFilaManual] = useState<FilaKurier | null>(null);
+  const [consultandoFila, setConsultandoFila] = useState(false);
+
+  // Última busca automática encerrada: traz a fila registrada ao fim dela.
+  const { data: ultimaBusca } = useQuery({
+    queryKey: ["kurier-ultima-busca-fila"],
+    queryFn: async () => {
+      const { data, error } = await (supabase as any)
+        .from("execucoes_agendadas")
+        .select("id, status, iniciado_em, finalizado_em, fila:detalhes->fila_restante")
+        .eq("tipo", "djen_kurier")
+        .eq("job_name", "DJEN Termos Kurier (Servidor)")
+        .not("finalizado_em", "is", null)
+        .order("iniciado_em", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (error) throw error;
+      return data as { id: string; status: string; iniciado_em: string; finalizado_em: string; fila: unknown } | null;
+    },
+    refetchInterval: 60_000,
+  });
+  const filaAutomatica = filaValida(ultimaBusca?.fila);
+  const filaDaLinha = filaManual ?? filaAutomatica;
+  const filaPorCred = new Map((filaDaLinha?.por_login ?? []).map((r) => [r.credencial_id, r]));
+
+  async function verFila() {
+    setConsultandoFila(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("kurier-quantidade-disponivel", { body: {} });
+      if (error) throw new Error(await motivoFalhaFuncao(error, "Não foi possível consultar a fila do Kurier"));
+      const fila = filaValida(data);
+      if (!fila) throw new Error("O Kurier não devolveu a fila");
+      setFilaManual(fila);
+      toast.success(`Fila do Kurier: ${textoTotalFila(fila)}`);
+    } catch (e) {
+      toast.error((e as Error)?.message ?? String(e));
+    } finally {
+      setConsultandoFila(false);
+    }
+  }
 
   async function drenarFila(id: string, login: string) {
     if (!confirm(`Drenar a fila acumulada do login ${login}?\n\nO sistema vai consultar esse login em etapas até a fila esvaziar, processando tudo normalmente.`)) return;
@@ -273,6 +316,10 @@ export function KurierCredenciaisPanel() {
             <Badge variant="outline">{comSenha} com senha</Badge>
           </CardTitle>
           <div className="flex items-center gap-2">
+            <Button size="sm" variant="outline" className="gap-1" disabled={consultandoFila} onClick={verFila}>
+              {consultandoFila ? <Loader2 className="h-4 w-4 animate-spin" /> : <Inbox className="h-4 w-4" />}
+              Ver publicações na fila
+            </Button>
             <Input
               value={novoLogin}
               onChange={(e) => setNovoLogin(e.target.value)}
@@ -290,6 +337,33 @@ export function KurierCredenciaisPanel() {
         </div>
       </CardHeader>
       <CardContent className="p-0">
+        {(filaManual || ultimaBusca) && (
+          <div className="px-4 pt-4 space-y-1 text-sm" data-testid="kurier-fila-resumo">
+            {filaManual && (
+              <p>
+                <span className="font-medium">Consulta de {dataHoraBrasilia(filaManual.consultado_em)}:</span>{" "}
+                <span className={filaManual.total_geral ? "font-semibold text-destructive" : ""}>
+                  {textoTotalFila(filaManual)}
+                </span>
+              </p>
+            )}
+            {ultimaBusca && (
+              <p className="text-muted-foreground">
+                <span className="font-medium text-foreground">
+                  Última busca automática: {dataHoraBrasilia(ultimaBusca.iniciado_em)}
+                  {ultimaBusca.status === "falhou" ? " (com falha)" : ""}
+                </span>
+                {" — "}
+                {filaAutomatica ? (
+                  <span className={filaAutomatica.total_geral ? "font-semibold text-destructive" : ""}>
+                    {textoTotalFila(filaAutomatica)}
+                  </span>
+                ) : "fila não registrada nessa busca"}
+                {filaAutomatica?.total_geral ? ". Use Drenar fila no login para retirar o restante." : ""}
+              </p>
+            )}
+          </div>
+        )}
         {drenagemAtiva && (
           <div className="px-4 pt-4">
             <DrenagemProgresso
@@ -315,6 +389,7 @@ export function KurierCredenciaisPanel() {
                 <TableHead>Coordenações</TableHead>
                 <TableHead>Último uso</TableHead>
                 <TableHead>Último status</TableHead>
+                <TableHead className="w-28">Na fila</TableHead>
                 <TableHead className="text-right sticky right-0 bg-background shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.2)]">Ações</TableHead>
               </TableRow>
             </TableHeader>
@@ -448,6 +523,25 @@ export function KurierCredenciaisPanel() {
                     {c.ultimo_uso ? new Date(c.ultimo_uso).toLocaleString("pt-BR") : "—"}
                   </TableCell>
                   <TableCell><StatusBadge status={c.ultimo_status} /></TableCell>
+                  <TableCell className="text-xs">
+                    {(() => {
+                      const f = filaPorCred.get(c.id);
+                      const quando = filaDaLinha ? `Consultado em ${dataHoraBrasilia(filaDaLinha.consultado_em)}` : undefined;
+                      if (!f) return <span className="text-muted-foreground">—</span>;
+                      if (f.total === null) {
+                        return (
+                          <span className="text-destructive" title={`${f.erro ?? "Sem resposta"}${quando ? ` — ${quando}` : ""}`}>
+                            não foi possível consultar
+                          </span>
+                        );
+                      }
+                      return (
+                        <Badge variant={f.total > 0 ? "destructive" : "outline"} title={quando}>
+                          {f.total}
+                        </Badge>
+                      );
+                    })()}
+                  </TableCell>
                   <TableCell className="text-right sticky right-0 bg-background shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.2)]">
                     <div className="flex justify-end gap-1">
                       <Button

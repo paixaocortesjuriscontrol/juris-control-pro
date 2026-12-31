@@ -457,3 +457,12 @@
 - [x] Pares conferidos: 10 novos preservam todas as opções; cadastro Parte existente preservado
 - [x] Conferir hash dos termos não envolvidos e registrar a decisão
 - [ ] Medir duração e duplicação na próxima busca normal: depende da execução agendada; a das 10:00 foi cancelada e não foi reiniciada aqui
+
+## Fila do Kurier (31/12/2026)
+- [x] Leitura única da fila (resposta não reconhecida = não informado, nunca zero), com 4 testes
+- [x] Registro da fila ao fim da busca automática (execucoes_agendadas.detalhes.fila_restante)
+- [x] Botão "Ver publicações na fila", coluna "Na fila" e linha da última busca automática na tela de logins
+- [x] Busca continua até esvaziar a fila de cada login; para após 2 etapas seguidas sem confirmação (itens de data futura/sem data)
+- [x] Três funções publicadas
+- [ ] Conferir o número real da fila e o formato da resposta do Kurier: depende de clique do usuário logado (tela não abre sem sessão) ou da próxima busca automática (01/01/2027 07:00)
+- [ ] Retirar hoje o acumulado de 29–31/12: depende de o usuário usar Drenar fila ou autorizar nova busca

@@ -1,5 +1,14 @@
 /** Motor Kurier em etapas curtas, retomáveis e protegidas por lease. */
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { getKurierBaseUrlFromDb } from "../_kurier-shared/crypto.ts";
+import {
+  buscarFilaNoKurier,
+  consultarFilaKurier,
+  etapasSemConfirmar,
+  MAX_ETAPAS_SEM_CONFIRMAR,
+  type CredencialFila,
+  type FilaRestante,
+} from "../_kurier-shared/quantidadeFila.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -42,6 +51,8 @@ interface KurierTrack {
   errosLimite: number;
   hopsSemErro?: number;
   adiado?: boolean;
+  /** Etapas seguidas em que o Kurier devolveu itens e nenhum foi confirmado. */
+  semConfirmar?: number;
 }
 
 interface JobOptions {
@@ -110,6 +121,7 @@ async function saveState(
   leaseToken: string,
   status = "executando",
   finalizado = false,
+  filaRestante: FilaRestante | null = null,
 ) {
   const sum = totals(state.tracks);
   const { error } = await supabase.from("execucoes_agendadas").update({
@@ -131,9 +143,37 @@ async function saveState(
       atualizado_em: new Date().toISOString(),
       lease_token: leaseToken,
       lease_until: new Date(Date.now() + 120_000).toISOString(),
+      ...(filaRestante ? { fila_restante: filaRestante } : {}),
     },
   }).eq("id", execId).neq("status", "cancelado");
   if (error) throw error;
+}
+
+/**
+ * Ao fim da busca, pergunta ao Kurier quantas publicações ficaram na fila de
+ * cada login. É só leitura e nunca muda o resultado da execução: qualquer
+ * falha aqui deixa o número como "não informado".
+ */
+async function lerFilaRestante(supabase: SupabaseClient, state: JobState): Promise<FilaRestante | null> {
+  try {
+    const ids = state.tracks.map((item) => item.credencialId);
+    if (!ids.length) return null;
+    const { data, error } = await supabase
+      .from("kurier_credenciais")
+      .select("id, login, senha_encrypted")
+      .in("id", ids)
+      .not("senha_encrypted", "is", null);
+    if (error) throw error;
+    const baseUrl = await getKurierBaseUrlFromDb(supabase);
+    return await consultarFilaKurier(
+      (data || []) as CredencialFila[],
+      buscarFilaNoKurier(supabase, baseUrl),
+      { porLoginMs: 6_000, totalMs: 25_000 },
+    );
+  } catch (error) {
+    console.error("[executar-kurier-agendado] fila restante não consultada:", error);
+    return null;
+  }
 }
 
 function parseState(details: unknown): JobState | null {
@@ -204,7 +244,7 @@ async function processHop(
     }
     const track = state.tracks[state.currentIndex];
     if (!track) {
-      await saveState(supabase, execId, state, leaseToken, "concluido", true);
+      await saveState(supabase, execId, state, leaseToken, "concluido", true, await lerFilaRestante(supabase, state));
       return;
     }
 
@@ -298,8 +338,17 @@ async function processHop(
           || result.janela_ultrapassada === true
           || recebidas === 0
           || lotes === 0;
+        track.semConfirmar = etapasSemConfirmar(
+          track.semConfirmar ?? 0, recebidas, Number(result.total_confirmadas || 0),
+        );
         if (terminou) {
           track.status = "concluido";
+          state.currentIndex++;
+        } else if (track.semConfirmar >= MAX_ETAPAS_SEM_CONFIRMAR) {
+          // O que sobrou não pode ser confirmado hoje (data futura ou sem data);
+          // insistir só repetiria os mesmos itens até o limite de etapas.
+          track.status = "concluido";
+          track.mensagem = `${track.mensagem} — restante da fila fica para a próxima busca`;
           state.currentIndex++;
         } else if (
           !state.opts.drenagem
@@ -323,7 +372,10 @@ async function processHop(
     const hasRemaining = state.currentIndex < state.tracks.length;
     const hasErrors = state.tracks.some((item) => item.status === "erro");
     if (!hasRemaining) {
-      await saveState(supabase, execId, state, leaseToken, hasErrors ? "falhou" : "concluido", true);
+      await saveState(
+        supabase, execId, state, leaseToken, hasErrors ? "falhou" : "concluido", true,
+        await lerFilaRestante(supabase, state),
+      );
     } else {
       await saveState(supabase, execId, state, leaseToken);
       scheduleNext = true;

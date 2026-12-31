@@ -286,6 +286,7 @@ import {
   jsonResponse,
 } from "../_kurier-shared/crypto.ts";
 import { fetchKurierViaHostinger } from "../_kurier-shared/kurierProxy.ts";
+import { filaEsvaziou } from "../_kurier-shared/quantidadeFila.ts";
 import {
   condicaoConcomitanteAtendida,
   extrairPalavraChavePura,
@@ -1506,7 +1507,7 @@ Deno.serve(async (req: Request) => {
         }
       }
 
-      if (!useDateMode && recebidasDaApi < LOTE_SIZE) {
+      if (!useDateMode && filaEsvaziou(recebidasDaApi, lote_size, LOTE_SIZE)) {
         filaVazia = true;
         break; // último lote da fila
       }
