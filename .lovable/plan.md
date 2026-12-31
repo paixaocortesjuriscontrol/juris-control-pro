@@ -6,11 +6,11 @@
 - A rotina roda a cada minuto, mas lê só **50 lembretes pendentes, sem ordem**, entre 5.889. Ela vem relendo sempre os mesmos 50, que são de audiências futuras, e nunca chega nos que estão na hora.
 - **Último envio: 10/12/2026 às 08:40.** Desde então, 411 lembretes de audiências que já aconteceram deixaram de ser enviados.
 - Dos 5.889 pendentes: 2.604 são de audiências que já passaram; 366 são de audiências futuras canceladas, concluídas, tratadas ou reagendadas; 2.919 são de audiências futuras válidas.
-- **Nenhum lembrete está na hora de envio agora** nem nos próximos 7 dias. O primeiro vence em 10/01/2027 às 12:00 (audiência de 11/01/2027 às 12:00).
+- **Nenhum lembrete está na hora de envio agora** nem nos próximos 7 dias. O primeiro vence em 14/01/2027 às 14:00.
 
 ## Como entendi o seu pedido
 
-Consertar a rotina sem disparar nenhuma mensagem de WhatsApp por causa do conserto: nada de mensagens atrasadas, nada de lembrete de audiência que já passou. Os lembretes voltam a sair normalmente, na hora certa, a partir do próximo que vencer (10/01/2027). Se você quiser que os lembretes fiquem desligados também daqui para frente, me diga ao rejeitar o plano.
+Consertar a rotina sem disparar nenhuma mensagem de WhatsApp por causa do conserto: nada de mensagens atrasadas, nada de lembrete de audiência que já passou. Os lembretes voltam a sair normalmente, na hora certa, a partir do próximo que vencer (14/01/2027). Se você quiser que os lembretes fiquem desligados também daqui para frente, me diga ao rejeitar o plano.
 
 ## O que vou fazer
 
@@ -41,7 +41,7 @@ A conferência "Avisos" do botão Teste geral passa a acusar também lembrete de
 
 ## O que não consigo confirmar daqui
 
-Se o WhatsApp do escritório (Z-API) está conectado. Só o primeiro envio real, em 10/01/2027 às 12:00, mostra isso. Se quiser, depois eu incluo no Teste geral uma conferência da conexão do WhatsApp.
+Se o WhatsApp do escritório (Z-API) está conectado. Só o primeiro envio real, em 14/01/2027 às 14:00, mostra isso. Se quiser, depois eu incluo no Teste geral uma conferência da conexão do WhatsApp.
 
 ## Detalhes técnicos
 
