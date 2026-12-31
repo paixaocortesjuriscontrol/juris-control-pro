@@ -21,7 +21,7 @@ verify_jwt = false
 [functions.atualizar-cron-monitoramento]
 verify_jwt = true
 
-[functions.cadastrar-equipe]
+[functions.admin-criar-usuario]
 verify_jwt = true
 
 [functions.atualizar-usuario]

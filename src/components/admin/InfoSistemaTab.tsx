@@ -334,7 +334,7 @@ const edgeFunctionsInfo = [
   // Usuários e Admin
   { name: "cadastrar-perfil", description: "Cadastro de perfis de usuários.", category: "Admin" },
   { name: "cadastrar-perfis-lote", description: "Cadastro em lote de perfis.", category: "Admin" },
-  { name: "cadastrar-equipe", description: "Cadastro de membros em coordenações.", category: "Admin" },
+  { name: "admin-criar-usuario", description: "Criação de usuários pela Administração (somente administradores).", category: "Admin" },
   { name: "atualizar-usuario", description: "Atualiza dados de usuários com permissões elevadas.", category: "Admin" },
   { name: "cofre-senhas", description: "Gerenciamento seguro de credenciais de sistemas externos.", category: "Admin" },
   { name: "enviar-convite-cliente", description: "Envia convite de acesso ao portal do cliente.", category: "Admin" },

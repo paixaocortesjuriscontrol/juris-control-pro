@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { liberarContaCriada } from "../_shared/conta-criada.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const corsHeaders = {
@@ -186,6 +187,9 @@ serve(async (req) => {
               ativo: true,
             });
         }
+
+        const erroPapel = await liberarContaCriada(supabaseAdmin, newUserId, "advogado");
+        if (erroPapel) console.error("Erro ao definir perfil:", erroPapel);
 
         // Add to coordination if provided
         if (coordenacao_id) {

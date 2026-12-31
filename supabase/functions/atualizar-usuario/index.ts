@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { deveLiberarContaRecemCriada, liberarContaCriada } from "../_shared/conta-criada.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -158,6 +159,17 @@ Deno.serve(async (req) => {
           status: 400,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
+      }
+    }
+
+    // Tela antiga de Administração: a conta acabou de ser criada pelo cadastro comum e
+    // nasce inativa e sem perfil; o administrador que a criou é quem a libera aqui.
+    const { data: papeisAlvo } = await supabaseAdmin.from("user_roles").select("id").eq("user_id", userId).limit(1);
+    if (!papeisAlvo?.length) {
+      const { data: alvo } = await supabaseAdmin.auth.admin.getUserById(userId);
+      if (deveLiberarContaRecemCriada(alvo?.user?.created_at, false)) {
+        const erroPapel = await liberarContaCriada(supabaseAdmin, userId, "advogado");
+        if (erroPapel) console.error("Erro ao liberar conta recém-criada:", erroPapel);
       }
     }
 
