@@ -2,11 +2,11 @@
 
 ## Testar Kurier pela Hostinger (31/12/2026)
 - [x] Teste autenticado do proxy existente: recusou o destino Kurier com `forbidden_host`; permite apenas `comunicaapi.pje.jus.br`, portanto não chegou ao Kurier
-- [x] Preparar teste direto, sem credenciais e sem confirmação de publicações, para executar no terminal da Hostinger; rotina normal e DJEN inalterados
-- [x] Resposta direta enviada pelo usuário: HTTP 401 com desafio Basic na Hostinger; essa requisição chegou à autenticação, sem a página de bloqueio
-- [x] Preparar teste autenticado por data de 31/12/2026, com senha digitada somente no terminal, sem confirmação nem exposição do conteúdo de publicações
-- [ ] Executar o teste autenticado: acesso SSH indisponível nesta sessão; depende do usuário informar o resultado HTTP, formato e tamanho da resposta
-- [ ] Confirmar resposta válida e IP de saída observado pelo Kurier antes de propor mudança da rotina
+- [x] Teste direto sem credenciais na VPS: HTTP 401 com `www-authenticate: Basic` — a Cloudflare deixou passar e chegou à autenticação do Kurier
+- [x] Função temporária `kurier-credencial-teste` (exige a service role key já presente na VPS) para buscar a credencial do sistema sem digitação
+- [ ] Comando autenticado executado no terminal da Hostinger: depende do usuário colar o comando
+- [ ] Remover a função temporária assim que o teste retornar
+- [ ] Se a consulta autenticada responder, conferir o IP de saída observado pelo Kurier antes de propor mudança da rotina
 
 ## Tela Documentos travando (30/12/2026)
 - [x] Causa: a tela lia os 44.104 documentos de uma vez, sem índice por data
