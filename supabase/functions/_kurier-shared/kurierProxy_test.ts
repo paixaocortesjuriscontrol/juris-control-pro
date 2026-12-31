@@ -1,4 +1,4 @@
-import { buildKurierProxyUrl } from "./kurierProxy.ts";
+import { buildKurierProxyUrl, mensagemRecusaProxy } from "./kurierProxy.ts";
 
 function igual(atual: unknown, esperado: unknown) {
   if (atual !== esperado) throw new Error(`Esperado ${esperado}, recebido ${atual}`);
@@ -20,4 +20,10 @@ Deno.test("proxy Kurier exige base HTTPS", () => {
   let erro = "";
   try { buildKurierProxyUrl("http://localhost:8092", "https://www.kurierservicos.com.br/wsservicos/api/KJuridico/ConsultarPublicacoes"); } catch (e) { erro = String(e); }
   igual(erro.includes("URL do proxy Kurier inválida"), true);
+});
+
+Deno.test("401 da VPS não é lido como login recusado pelo Kurier", () => {
+  igual(mensagemRecusaProxy(401, null), "Proxy da Hostinger não repassou a chamada ao Kurier (HTTP 401)");
+  igual(mensagemRecusaProxy(401, "hostinger"), null);
+  igual(mensagemRecusaProxy(200, "hostinger"), null);
 });

@@ -9,8 +9,12 @@
 - [x] Decisão do usuário: direcionar consulta, teste, quantidade e confirmação do Kurier pela Hostinger, mantendo logins e gravações
 - [x] Proxy `/kurier` separado do DJEN, com token do pool e destinos limitados à API oficial; quatro funções integradas e três testes passando
 - [x] Proxy instalado na Hostinger (porta 8092) e rota `/kurier` ativada no Caddy; health externo confirma `kurier-proxy` e o DJEN segue normal
-- [ ] Alinhar o token do serviço `kurier-proxy` com o token gravado em `djen_proxy_pool` (comando enviado); depende de execução no terminal da VPS
-- [ ] Testar uma credencial pela tela e conferir a próxima execução sem confirmar recebimento de publicações no teste
+- [x] Alinhar o token do serviço `kurier-proxy` com o token gravado em `djen_proxy_pool` (comando enviado); depende de execução no terminal da VPS
+- [x] Testar uma credencial pela tela e conferir a próxima execução sem confirmar recebimento de publicações no teste
+- [x] Rota `/kurier` ativada no Caddy (é ele que atende 80/443 na VPS; Traefik parado) e token do serviço igualado ao do banco
+- [x] Execução automática de 31/12/2026 às 11:10 BRT concluída pela Hostinger: 11 logins sem erro, 57 recebidas, 65 novas, 57 confirmadas
+- [x] Recusa da própria VPS (sem `x-kurier-via`) deixa de ser registrada como login recusado pelo Kurier; 4 testes
+- [ ] Conferir se sobrou fila de 29–31/12 no Kurier após a execução das 16:00 (vários logins vieram no limite de 5 por chamada)
 
 ## Tela Documentos travando (30/12/2026)
 - [x] Causa: a tela lia os 44.104 documentos de uma vez, sem índice por data
