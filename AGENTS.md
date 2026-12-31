@@ -41,7 +41,7 @@
 - `get_agenda_pessoal`, the Painel "Sou responsável" filter and Minhas responsabilidades show tasks/hearings only to responsible/involved users, never to the creator alone (events keep creator, since they lack a responsible list).
 - Links from Análise DJEN Servidor items resolve the legacy publication to publicacoes_djen and, when no copy exists, create one via `garantir_publicacao_unificada` (checks coordination access), because the link tables only reference publicacoes_djen.
 - TST distribution lists from DJEN are imported by `gerar_distribuicoes_tst_auto` via the same post-run cron as Pautas (plus `buscar_distribuicoes_tst_agora`), never overwriting filled dados_benner fields and recording `importado_djen_em`/`ja_existia_antes_djen` so monthly reports can separate new from pre-existing processes.
-- Server queue: slotted runs lease before slotless manual ones; the reaper resumes only scheduled runs, once.
+- Server queue: slotted first; reaper resumes scheduled runs once.
 - Each coordination can turn off full office view (`coordenacoes.escritorio_visao_completa`); `escopoEscritorio` then drops it from the office scope, and when only such coordinations remain the user sees only items where they are responsible/involved. Coordinators and admins are exempt; it is a Painel filter, not RLS, to avoid breaking other screens.
 - Task/hearing SELECT RLS also allows participants (`sou_participante_tarefa`/`_audiencia`); edits unchanged.
 - Scheduling permissions: `permissoes_agendamento_coordenacao` (no row = allowed) enforced by trigger `trg_bloquear_config_agendamento`; `origem = workflow` inserts are exempt; it compares normalized values and keeps auto-derived fields so status-only edits never block.

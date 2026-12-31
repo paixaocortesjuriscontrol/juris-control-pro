@@ -285,6 +285,7 @@ import {
   getKurierBaseUrlFromDb,
   jsonResponse,
 } from "../_kurier-shared/crypto.ts";
+import { fetchKurierViaHostinger } from "../_kurier-shared/kurierProxy.ts";
 import {
   condicaoConcomitanteAtendida,
   extrairPalavraChavePura,
@@ -881,7 +882,7 @@ Deno.serve(async (req: Request) => {
         let resp: Response;
         let texto = "";
         try {
-          resp = await fetch(url, { method: "GET", headers: buildKurierAuthHeaders(cred.login, senha) });
+          resp = await fetchKurierViaHostinger(admin, url, { method: "GET", headers: buildKurierAuthHeaders(cred.login, senha) });
           texto = await resp.text();
         } catch (e) {
           ultimoErro = `Falha rede lote ${lote}: ${String(e)}`;
@@ -1485,7 +1486,7 @@ Deno.serve(async (req: Request) => {
         try {
           const confirmUrl = buildKurierUrl(baseUrl, "/api/KJuridico/ConfirmarPublicacoes", {
           });
-          const cResp = await fetch(confirmUrl, {
+          const cResp = await fetchKurierViaHostinger(admin, confirmUrl, {
             method: "POST",
             headers: buildKurierAuthHeaders(cred.login, senha, { "Content-Type": "application/json" }),
             body: JSON.stringify(confirmacoes),

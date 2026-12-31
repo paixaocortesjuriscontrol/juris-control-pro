@@ -7,6 +7,7 @@ import {
   getKurierBaseUrlFromDb,
   jsonResponse,
 } from "../_kurier-shared/crypto.ts";
+import { fetchKurierViaHostinger } from "../_kurier-shared/kurierProxy.ts";
 
 // Retorna a quantidade de publicações pendentes para uma ou todas as credenciais ativas.
 // Body: { credencial_id?: uuid }
@@ -50,7 +51,7 @@ Deno.serve(async (req: Request) => {
         const senha = await decryptKurier((cred as any).senha_encrypted);
         const url = buildKurierUrl(baseUrl, "/api/KJuridico/ConsultarQuantidadePublicacoesDisponiveis", {
         });
-        const resp = await fetch(url, { headers: buildKurierAuthHeaders(cred.login, senha) });
+        const resp = await fetchKurierViaHostinger(admin, url, { headers: buildKurierAuthHeaders(cred.login, senha) });
         const texto = await resp.text();
         let total = 0;
         const n = Number(texto.trim());
@@ -69,6 +70,6 @@ Deno.serve(async (req: Request) => {
 
     return jsonResponse({ ok: true, resultados, total_geral: resultados.reduce((a, r) => a + (r.total ?? 0), 0) });
   } catch (e) {
-    return jsonResponse({ error: String(e?.message ?? e) }, 500);
+    return jsonResponse({ error: String((e as any)?.message ?? e) }, 500);
   }
 });

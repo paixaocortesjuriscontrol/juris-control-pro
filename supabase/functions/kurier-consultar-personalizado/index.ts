@@ -7,6 +7,7 @@ import {
   getKurierBaseUrlFromDb,
   jsonResponse,
 } from "../_kurier-shared/crypto.ts";
+import { fetchKurierViaHostinger } from "../_kurier-shared/kurierProxy.ts";
 
 // Consulta personalizada (NÃO confirma). Útil para reconsultar histórico.
 // Body: { credencial_id, data: 'YYYY-MM-DD', termo?, tribunal?, estado? }
@@ -48,13 +49,13 @@ Deno.serve(async (req: Request) => {
     const url = buildKurierUrl(baseUrl, "/api/KJuridico/ConsultarPublicacoesPersonalizado", {
       data, termo, tribunal, estado,
     });
-    const resp = await fetch(url, { headers: buildKurierAuthHeaders(cred.login, senha) });
+    const resp = await fetchKurierViaHostinger(admin, url, { headers: buildKurierAuthHeaders(cred.login, senha) });
     const texto = await resp.text();
     let payload: unknown;
     try { payload = JSON.parse(texto); } catch { payload = texto; }
 
     return jsonResponse({ ok: resp.ok, http: resp.status, payload });
   } catch (e) {
-    return jsonResponse({ error: String(e?.message ?? e) }, 500);
+    return jsonResponse({ error: String((e as any)?.message ?? e) }, 500);
   }
 });

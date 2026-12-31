@@ -6,7 +6,10 @@
 - [x] Função temporária `kurier-credencial-teste` (exige a service role key já presente na VPS) para buscar a credencial do sistema sem digitação
 - [x] Consulta autenticada pela Hostinger em 31/12/2026 às 10:50 BRT: HTTP 200, JSON e 2 bytes (resposta vazia), com o login informado manualmente no terminal
 - [x] Função temporária `kurier-credencial-teste` removida do código e do Supabase após o teste
-- [ ] Decisão sobre direcionar a rotina do Kurier pela Hostinger; a rotina atual não foi alterada
+- [x] Decisão do usuário: direcionar consulta, teste, quantidade e confirmação do Kurier pela Hostinger, mantendo logins e gravações
+- [x] Proxy `/kurier` separado do DJEN, com token do pool e destinos limitados à API oficial; quatro funções integradas e três testes passando
+- [ ] Instalar o proxy na Hostinger com o comando autocontido e conferir `/kurier/health`; depende de execução no terminal da VPS
+- [ ] Testar uma credencial pela tela e conferir a próxima execução sem confirmar recebimento de publicações no teste
 
 ## Tela Documentos travando (30/12/2026)
 - [x] Causa: a tela lia os 44.104 documentos de uma vez, sem índice por data

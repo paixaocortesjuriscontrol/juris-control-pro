@@ -7,6 +7,7 @@ import {
   getKurierBaseUrlFromDb,
   jsonResponse,
 } from "../_kurier-shared/crypto.ts";
+import { fetchKurierViaHostinger } from "../_kurier-shared/kurierProxy.ts";
 
 // Testa uma credencial Kurier sem confirmar publicações.
 // Body:
@@ -75,7 +76,7 @@ Deno.serve(async (req: Request) => {
     let httpStatus = 0;
     let texto = "";
     try {
-      const resp = await fetch(url, { method: "GET", headers: buildKurierAuthHeaders(login, senha) });
+      const resp = await fetchKurierViaHostinger(admin, url, { method: "GET", headers: buildKurierAuthHeaders(login, senha) });
       httpStatus = resp.status;
       texto = await resp.text();
     } catch (e) {
@@ -136,6 +137,6 @@ Deno.serve(async (req: Request) => {
       ms,
     });
   } catch (e) {
-    return jsonResponse({ error: String(e?.message ?? e) }, 500);
+    return jsonResponse({ error: String((e as any)?.message ?? e) }, 500);
   }
 });
