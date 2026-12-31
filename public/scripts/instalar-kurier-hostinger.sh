@@ -56,7 +56,11 @@ out = re.sub(r"^\s*serversTransport:.*\n", "", out, flags=re.M)
 open(sys.argv[2], "w").write(out)
 PY
 
-docker restart root-traefik-1 >/dev/null
+if systemctl is-active --quiet nginx; then
+  systemctl stop nginx
+  systemctl disable nginx >/dev/null 2>&1 || true
+fi
+docker restart root-traefik-1 >/dev/null || docker start root-traefik-1 >/dev/null
 for i in $(seq 1 20); do
   if curl -fsS https://djen-hostinger.juriscontrol.adv.br/kurier/health; then echo; break; fi
   sleep 1
