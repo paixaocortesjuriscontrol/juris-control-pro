@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { Scale, Eye, EyeOff, Loader2, Mail, Lock, User } from "lucide-react";
+import { Scale, Eye, EyeOff, Loader2, Mail, Lock } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,27 +21,16 @@ const loginSchema = z.object({
   password: z.string().min(6, "Senha deve ter no mínimo 6 caracteres"),
 });
 
-const signupSchema = loginSchema.extend({
-  nome: z.string().min(2, "Nome deve ter no mínimo 2 caracteres"),
-  confirmPassword: z.string(),
-}).refine((data) => data.password === data.confirmPassword, {
-  message: "Senhas não coincidem",
-  path: ["confirmPassword"],
-});
-
 const Auth = () => {
-  const [isLogin, setIsLogin] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
     email: "",
     password: "",
-    confirmPassword: "",
-    nome: "",
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  const { signIn, signUp, user } = useAuth();
+  const { signIn, user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
@@ -86,11 +75,7 @@ const Auth = () => {
 
   const validateForm = () => {
     try {
-      if (isLogin) {
-        loginSchema.parse(formData);
-      } else {
-        signupSchema.parse(formData);
-      }
+      loginSchema.parse(formData);
       return true;
     } catch (error) {
       if (error instanceof z.ZodError) {
@@ -114,32 +99,18 @@ const Auth = () => {
     setLoading(true);
 
     try {
-      if (isLogin) {
-        const { error, isInactive } = await signIn(formData.email, formData.password);
-        if (error) {
-          if (isInactive) {
-            toast.error("Sua conta está desativada. Entre em contato com o administrador.");
-          } else if (error.message.includes("Invalid login credentials")) {
-            toast.error("Email ou senha incorretos");
-          } else {
-            toast.error(mensagemErroAuth(error.message));
-          }
+      const { error, isInactive } = await signIn(formData.email, formData.password);
+      if (error) {
+        if (isInactive) {
+          toast.error("Sua conta está desativada. Entre em contato com o administrador.");
+        } else if (error.message.includes("Invalid login credentials")) {
+          toast.error("Email ou senha incorretos");
         } else {
-          toast.success("Login realizado com sucesso!");
-          goToDestination();
+          toast.error(mensagemErroAuth(error.message));
         }
       } else {
-        const { error } = await signUp(formData.email, formData.password, formData.nome);
-        if (error) {
-          if (error.message.includes("already registered")) {
-            toast.error("Este email já está cadastrado");
-          } else {
-            toast.error(mensagemErroAuth(error.message));
-          }
-        } else {
-          toast.success("Conta criada com sucesso!");
-          navigate(destination, { replace: true });
-        }
+        toast.success("Login realizado com sucesso!");
+        goToDestination();
       }
     } catch {
       toast.error("Ocorreu um erro. Tente novamente.");
@@ -164,38 +135,15 @@ const Auth = () => {
         <Card className="border-0 shadow-strong">
           <CardHeader className="text-center pb-4">
             <CardTitle className="font-serif text-2xl">
-              {isLogin ? "Bem-vindo de volta" : "Criar conta"}
+              Bem-vindo de volta
             </CardTitle>
             <CardDescription>
-              {isLogin
-                ? "Entre com suas credenciais para acessar o sistema"
-                : "Preencha os dados abaixo para criar sua conta"}
+              Entre com suas credenciais para acessar o sistema
             </CardDescription>
           </CardHeader>
 
           <CardContent>
             <form onSubmit={handleSubmit} className="space-y-4">
-              {!isLogin && (
-                <div className="space-y-2">
-                  <Label htmlFor="nome">Nome completo</Label>
-                  <div className="relative">
-                    <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                    <Input
-                      id="nome"
-                      name="nome"
-                      type="text"
-                      placeholder="Dr. João Silva"
-                      value={formData.nome}
-                      onChange={handleChange}
-                      className="pl-9"
-                    />
-                  </div>
-                  {errors.nome && (
-                    <p className="text-sm text-destructive">{errors.nome}</p>
-                  )}
-                </div>
-              )}
-
               <div className="space-y-2">
                 <Label htmlFor="email">Email</Label>
                 <div className="relative">
@@ -245,27 +193,6 @@ const Auth = () => {
                 )}
               </div>
 
-              {!isLogin && (
-                <div className="space-y-2">
-                  <Label htmlFor="confirmPassword">Confirmar senha</Label>
-                  <div className="relative">
-                    <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                    <Input
-                      id="confirmPassword"
-                      name="confirmPassword"
-                      type={showPassword ? "text" : "password"}
-                      placeholder="••••••••"
-                      value={formData.confirmPassword}
-                      onChange={handleChange}
-                      className="pl-9"
-                    />
-                  </div>
-                  {errors.confirmPassword && (
-                    <p className="text-sm text-destructive">{errors.confirmPassword}</p>
-                  )}
-                </div>
-              )}
-
               <Button
                 type="submit"
                 className="w-full bg-primary hover:bg-primary/90"
@@ -274,29 +201,17 @@ const Auth = () => {
                 {loading ? (
                   <>
                     <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                    {isLogin ? "Entrando..." : "Criando conta..."}
+                    Entrando...
                   </>
                 ) : (
-                  <>{isLogin ? "Entrar" : "Criar conta"}</>
+                  <>Entrar</>
                 )}
               </Button>
             </form>
 
-            <div className="mt-6 text-center">
-              <p className="text-sm text-muted-foreground">
-                {isLogin ? "Não tem uma conta?" : "Já tem uma conta?"}{" "}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsLogin(!isLogin);
-                    setErrors({});
-                  }}
-                  className="text-primary font-medium hover:underline"
-                >
-                  {isLogin ? "Criar conta" : "Fazer login"}
-                </button>
-              </p>
-            </div>
+            <p className="mt-6 text-center text-sm text-muted-foreground">
+              O acesso é criado pela administração do escritório.
+            </p>
           </CardContent>
         </Card>
 

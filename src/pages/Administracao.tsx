@@ -31,6 +31,7 @@ import { ptBR } from "date-fns/locale";
 import { toZonedTime } from "date-fns-tz";
 import { cn } from "@/lib/utils";
 import type { Database } from "@/integrations/supabase/types";
+import { motivoFalhaFuncao } from "@/lib/motivoFalhaFuncao";
 import { InfoSistemaTab } from "@/components/admin/InfoSistemaTab";
 import { gerarRelatorioUsuariosPdf } from "@/lib/relatorioUsuariosPdf";
 import { gerarPlanilhaUsuariosCoordenacoes } from "@/lib/exportarUsuariosCoordenacoes";
@@ -320,75 +321,23 @@ const Administracao = () => {
     setCreating(true);
 
     try {
-      // Store current admin session before creating user
-      const { data: currentSession } = await supabase.auth.getSession();
-      const adminSession = currentSession?.session;
-
-      if (!adminSession) {
-        toast.error("Sessão expirada. Faça login novamente.");
-        setCreating(false);
-        return;
-      }
-
-      // Create user via Supabase Auth
-      const { data: authData, error: authError } = await supabase.auth.signUp({
-        email: newUserData.email,
-        password: newUserData.senha,
-        options: {
-          data: {
-            nome: newUserData.nome,
-          },
-        },
-      });
-
-      if (authError) {
-        if (authError.message.includes("already registered")) {
-          toast.error("Este email já está cadastrado");
-        } else {
-          toast.error(authError.message);
-        }
-        setCreating(false);
-        return;
-      }
-
-      if (!authData.user) {
-        toast.error("Erro ao criar usuário");
-        setCreating(false);
-        return;
-      }
-
-      const newUserId = authData.user.id;
-
-      // Restore admin session immediately
-      await supabase.auth.setSession({
-        access_token: adminSession.access_token,
-        refresh_token: adminSession.refresh_token,
-      });
-
-      // Atualizar profile com dados adicionais (via Edge Function com Service Role)
-      const { error: profileError } = await supabase.functions.invoke("atualizar-usuario", {
+      // A conta é criada pelo servidor, que confere se quem pede é administrador.
+      const { data: resposta, error: erroCriar } = await supabase.functions.invoke("admin-criar-usuario", {
         body: {
-          userId: newUserId,
           nome: newUserData.nome.trim(),
+          email: newUserData.email.trim(),
+          senha: newUserData.senha,
+          role: newUserData.role,
           oab: newUserData.oab.trim() || null,
           telefone: newUserData.telefone.trim() || null,
           filial: newUserData.filial.trim() || null,
         },
       });
 
-      if (profileError) {
-        console.error("Erro ao atualizar profile via edge function:", profileError);
-        toast.error(profileError.message || "Erro ao salvar dados do perfil");
-      }
-
-      // Set user role (now as admin)
-      const { error: roleError } = await supabase
-        .from("user_roles")
-        .update({ role: newUserData.role })
-        .eq("user_id", newUserId);
-
-      if (roleError) {
-        console.error("Erro ao definir role:", roleError);
+      if (erroCriar || !resposta?.success) {
+        toast.error(await motivoFalhaFuncao(erroCriar, resposta?.error || "Erro ao criar usuário"));
+        setCreating(false);
+        return;
       }
 
       toast.success(`Usuário ${newUserData.nome} criado com sucesso!`);

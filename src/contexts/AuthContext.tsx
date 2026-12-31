@@ -9,7 +9,6 @@ interface AuthContextType {
   session: Session | null;
   loading: boolean;
   signIn: (email: string, password: string) => Promise<{ error: Error | null; isInactive?: boolean }>;
-  signUp: (email: string, password: string, nome: string) => Promise<{ error: Error | null }>;
   signOut: () => Promise<void>;
 }
 
@@ -19,7 +18,6 @@ const defaultAuthContext: AuthContextType = {
   session: null,
   loading: true,
   signIn: async () => ({ error: new Error("Auth not initialized") }),
-  signUp: async () => ({ error: new Error("Auth not initialized") }),
   signOut: async () => {},
 };
 
@@ -196,22 +194,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { error: null };
   };
 
-  const signUp = async (email: string, password: string, nome: string) => {
-    const redirectUrl = `${window.location.origin}/`;
-    
-    const { error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        emailRedirectTo: redirectUrl,
-        data: {
-          nome,
-        },
-      },
-    });
-    return { error };
-  };
-
   const signOut = async () => {
     // Atualiza o estado local imediatamente para garantir redirecionamento no mobile
     setSession(null);
@@ -223,7 +205,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, session, loading, signIn, signUp, signOut }}>
+    <AuthContext.Provider value={{ user, session, loading, signIn, signOut }}>
       {children}
     </AuthContext.Provider>
   );
