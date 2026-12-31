@@ -8,7 +8,8 @@
 - [x] Função temporária `kurier-credencial-teste` removida do código e do Supabase após o teste
 - [x] Decisão do usuário: direcionar consulta, teste, quantidade e confirmação do Kurier pela Hostinger, mantendo logins e gravações
 - [x] Proxy `/kurier` separado do DJEN, com token do pool e destinos limitados à API oficial; quatro funções integradas e três testes passando
-- [ ] Instalar o proxy na Hostinger com o comando autocontido e conferir `/kurier/health`; depende de execução no terminal da VPS
+- [x] Proxy instalado na Hostinger (porta 8092) e rota `/kurier` ativada no Caddy; health externo confirma `kurier-proxy` e o DJEN segue normal
+- [ ] Alinhar o token do serviço `kurier-proxy` com o token gravado em `djen_proxy_pool` (comando enviado); depende de execução no terminal da VPS
 - [ ] Testar uma credencial pela tela e conferir a próxima execução sem confirmar recebimento de publicações no teste
 
 ## Tela Documentos travando (30/12/2026)

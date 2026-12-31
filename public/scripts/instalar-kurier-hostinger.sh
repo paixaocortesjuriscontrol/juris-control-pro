@@ -2,13 +2,18 @@
 # Instala o proxy Kurier separado, sem alterar o proxy do DJEN.
 # Uso na Hostinger, como root, na pasta com os dois arquivos:
 #   bash instalar-kurier-hostinger.sh
-# O token é reaproveitado do serviço DJEN Cadernos já instalado.
+# O token deve ser o mesmo gravado em djen_proxy_pool (linha djen-hostinger).
+# Sem PROXY_TOKEN no ambiente, procura nos serviços djen/proxy antes de qualquer outro.
 set -euo pipefail
 DIR=/opt/kurier-proxy
 DYN=/root/traefik-dynamic
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 if [ -z "${PROXY_TOKEN:-}" ]; then
-  PROXY_TOKEN="$(grep -h '^Environment=PROXY_TOKEN=' /etc/systemd/system/*.service 2>/dev/null | head -1 | cut -d= -f2- || true)"
+  for SVC in /etc/systemd/system/*djen*.service /etc/systemd/system/*proxy*.service /etc/systemd/system/*.service; do
+    [ -f "$SVC" ] || continue
+    PROXY_TOKEN="$(grep -m1 '^Environment=PROXY_TOKEN=' "$SVC" 2>/dev/null | cut -d= -f2- || true)"
+    [ -n "$PROXY_TOKEN" ] && break
+  done
 fi
 if [ -z "${PROXY_TOKEN:-}" ]; then
   for TOKEN_FILE in /root/djen-proxy/.token /opt/djen-proxy/.token; do
