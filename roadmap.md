@@ -492,3 +492,13 @@
 - [x] Três funções publicadas
 - [ ] Conferir o número real da fila e o formato da resposta do Kurier: depende de clique do usuário logado (tela não abre sem sessão) ou da próxima busca automática (01/01/2027 07:00)
 - [ ] Retirar hoje o acumulado de 29–31/12: depende de o usuário usar Drenar fila ou autorizar nova busca
+
+## Alertas de segurança em blocos (plano de 31/12/2026)
+- [x] Bloco 1: trava "somente equipe ativa" em 121 tabelas e 7 pastas; 111 de 111 contas ativas passam; cópia das regras e comando de volta em backup-seguranca-20261231
+- [ ] Bloco 0: desligar "Allow new users to sign up" no Supabase (depende do usuário)
+- [ ] Conferir o Bloco 1 no primeiro dia útil (04/01/2027): Teste geral, buscas das 07:00 e 10:00 e uso normal da equipe
+- [ ] Bloco 2: rotinas do banco (só depois do Bloco 1 conferido em dia útil)
+- [ ] Bloco 3: alterar/apagar por coordenação, uma família por vez
+- [ ] Bloco 4: inclusões em históricos e avisos
+- [ ] Bloco 5: arquivos por processo e exclusão de autos
+- [ ] Bloco 6: nova verificação e registro do que fica aceito

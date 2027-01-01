@@ -16614,6 +16614,14 @@ export type Database = {
         Args: { _publicacao_id: string; _user_id: string }
         Returns: boolean
       }
+      usuario_ativo_com_papel: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      usuario_interno_ativo: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       vincular_pautas_distribuicao: {
         Args: { _somente_ids?: string[] }
         Returns: number
