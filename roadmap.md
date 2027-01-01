@@ -1,5 +1,12 @@
 # Roadmap
 
+## Kanban em páginas de 50
+- [x] Paginação independente por coluna, totais completos e detalhes só das páginas exibidas
+- [x] Painel não duplica a consulta geral de workflows fora do Calendário; publicação mantida para ordenar e filtrar
+- [x] 13 testes passaram; navegador conferiu 3.434 concluídos, navegação por 69 páginas, detalhes dos visíveis, filtros, clique e celular com dados simulados
+- [x] Cenário integrado do Painel conferiu Kanban, abertura da ficha de parcela, Calendário, Lista e busca com respostas simuladas
+- [ ] Conferência com login real da equipe: depende de sessão disponível
+
 ## Preferências nos lembretes de audiência
 - [x] Filtrar destinatários por WhatsApp, coordenação e janela de Brasília antes de enviar
 - [x] Distinguir bloqueio esperado de falha no Teste geral

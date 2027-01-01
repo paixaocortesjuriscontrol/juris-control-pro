@@ -1,6 +1,9 @@
 import { usePessoasItens } from "@/hooks/usePessoasItens";
 import { PessoasDoItem } from "@/components/comum/PessoasDoItem";
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
+import { useSearchParams } from "react-router-dom";
+import { paginaKanban } from "@/lib/paginacaoKanban";
+import { Button } from "@/components/ui/button";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Card } from "@/components/ui/card";
@@ -31,6 +34,8 @@ interface KanbanItensAgendaProps {
   emptyLabel?: string;
   /** IDs de processo em Acompanhamento Especial: mostra a bolinha vermelha "A". */
   processosAcompanhados?: ReadonlySet<string>;
+  /** Muda somente quando o usuário troca o recorte, não quando chegam detalhes. */
+  escopoPaginacao?: string;
 }
 
 type ColunaKey = "vencidos" | "hoje" | "proximos" | "futuro" | "concluidos";
@@ -114,13 +119,19 @@ function usePartesDosProcessos(itens: ItemAgendaUnificado[]) {
   });
 }
 
-export function KanbanItensAgenda({ itens, onItemClick, emptyLabel = "Nenhum item", processosAcompanhados }: KanbanItensAgendaProps) {
-  const pessoasDe = usePessoasItens(itens as any[]);
-  const { data: itensComAtividades = new Set<string>() } = useItensComAtividades(itens);
-  const { data: itensDeWorkflow = new Set<string>() } = useItensDeWorkflow(itens);
-  const { data: itensComComentarios = new Set<string>() } = useItensComComentarios(itens);
-  const { data: partesPorProcesso } = usePartesDosProcessos(itens);
-
+export function KanbanItensAgenda({ itens, onItemClick, emptyLabel = "Nenhum item", processosAcompanhados, escopoPaginacao = "" }: KanbanItensAgendaProps) {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const escopoAnterior = useRef(escopoPaginacao);
+  const mudouEscopo = escopoAnterior.current !== escopoPaginacao;
+  useEffect(() => {
+    if (escopoAnterior.current === escopoPaginacao) return;
+    escopoAnterior.current = escopoPaginacao;
+    setSearchParams((anteriores) => {
+      const proximos = new URLSearchParams(anteriores);
+      COLUNAS.forEach((c) => proximos.delete(`kb-${c.key}`));
+      return proximos;
+    }, { replace: true });
+  }, [escopoPaginacao, setSearchParams]);
 
   const grupos = useMemo(() => {
     const m = new Map<ColunaKey, ItemAgendaUnificado[]>();
@@ -140,19 +151,49 @@ export function KanbanItensAgenda({ itens, onItemClick, emptyLabel = "Nenhum ite
     return m;
   }, [itens]);
 
+  const paginas = useMemo(() => new Map(COLUNAS.map((col) => [
+    col.key,
+    paginaKanban(grupos.get(col.key) ?? [], mudouEscopo ? 0 : Number(searchParams.get(`kb-${col.key}`) ?? 0)),
+  ])), [grupos, searchParams, mudouEscopo]);
+  const itensVisiveis = useMemo(() => COLUNAS.flatMap((col) => paginas.get(col.key)!.itens), [paginas]);
+  const pessoasDe = usePessoasItens(itensVisiveis as any[]);
+  const { data: itensComAtividades = new Set<string>() } = useItensComAtividades(itensVisiveis);
+  const { data: itensDeWorkflow = new Set<string>() } = useItensDeWorkflow(itensVisiveis);
+  const { data: itensComComentarios = new Set<string>() } = useItensComComentarios(itensVisiveis);
+  const { data: partesPorProcesso } = usePartesDosProcessos(itensVisiveis);
+
+  const mudarPagina = (coluna: ColunaKey, pagina: number) => {
+    setSearchParams((anteriores) => {
+      const proximos = new URLSearchParams(anteriores);
+      if (pagina === 0) proximos.delete(`kb-${coluna}`);
+      else proximos.set(`kb-${coluna}`, String(pagina));
+      return proximos;
+    }, { replace: true });
+  };
+
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-3">
       {COLUNAS.map((col) => {
-        const items = grupos.get(col.key) ?? [];
+        const pagina = paginas.get(col.key)!;
+        const items = pagina.itens;
         const Icon = col.icon;
         return (
-          <div key={col.key} className={cn("rounded-lg border p-2 flex flex-col min-h-[200px]", col.color, col.ring)}>
+          <section key={col.key} aria-label={col.label} className={cn("rounded-lg border p-2 flex flex-col min-h-[200px]", col.color, col.ring)}>
             <div className="flex items-center gap-2 mb-2 px-1">
               <Icon className="w-4 h-4" />
               <span className="font-semibold text-sm">{col.label}</span>
-              <Badge variant="secondary" className="ml-auto text-xs">{items.length}</Badge>
+              <Badge variant="secondary" className="ml-auto text-xs">{pagina.total}</Badge>
             </div>
-            <div className="flex flex-col gap-2 overflow-y-auto">
+            {pagina.total > 0 && (
+              <div className="flex flex-wrap items-center justify-between gap-1 mb-2 px-1">
+                <span className="text-xs text-muted-foreground" aria-live="polite">{pagina.inicio}–{pagina.fim} de {pagina.total.toLocaleString("pt-BR")}</span>
+                {pagina.total > 50 && <div className="flex gap-1">
+                  <Button variant="outline" size="sm" className="h-7 px-2 text-xs" aria-label={`Anterior — ${col.label}`} disabled={!pagina.temAnterior} onClick={() => mudarPagina(col.key, pagina.pagina - 1)}>Anterior</Button>
+                  <Button variant="outline" size="sm" className="h-7 px-2 text-xs" aria-label={`Próxima — ${col.label}`} disabled={!pagina.temProxima} onClick={() => mudarPagina(col.key, pagina.pagina + 1)}>Próxima</Button>
+                </div>}
+              </div>
+            )}
+            <div key={pagina.pagina} className="flex flex-col gap-2 overflow-y-auto">
               {items.length === 0 && (
                 <p className="text-xs text-muted-foreground text-center py-4">{emptyLabel}</p>
               )}
@@ -218,7 +259,7 @@ export function KanbanItensAgenda({ itens, onItemClick, emptyLabel = "Nenhum ite
                 );
               })}
             </div>
-          </div>
+          </section>
         );
       })}
     </div>

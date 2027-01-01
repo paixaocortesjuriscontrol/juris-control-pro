@@ -2698,7 +2698,7 @@ export default function PainelControle() {
   }, [atividadesCalendario]);
 
   // Itens materializados por Workflow (indicador verde "W")
-  const { data: itensDeWorkflow = new Set<string>() } = useItensDeWorkflow(itensAgenda);
+  const { data: itensDeWorkflow = new Set<string>() } = useItensDeWorkflow(viewMode === "agenda" ? itensAgenda : undefined);
 
   const { marcarVisto, temNaoVisto } = useComentariosVistos();
 
@@ -3792,6 +3792,7 @@ export default function PainelControle() {
           <div className="flex-1 min-h-0 overflow-auto p-4 md:p-6">
             <KanbanItensAgenda
               itens={comDataPublicacao(itensPainelFiltrados)}
+              escopoPaginacao={JSON.stringify([user?.id, tabMode, adminCoordFilter, mesAtual.getFullYear(), mesAtual.getMonth(), situacaoFilter, painelFiltros, buscaProcesso, somenteHoje, somenteCobrados, escopoCobranca])}
               onItemClick={handleItemClick}
               processosAcompanhados={processosAcompanhados}
             />
