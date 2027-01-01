@@ -99,6 +99,8 @@ serve(async (req) => {
         continue;
       }
 
+      let reservadoPorMim = false;
+      let enviados = 0;
       try {
         const decisao = decidirLembrete(now.getTime(), audiencia.data_audiencia, lembrete.minutos_antes, audiencia.status);
         if (decisao === "aguardar") {
@@ -122,6 +124,7 @@ serve(async (req) => {
           results.push({ lembrete_id: lembreteId, audiencia_id: audiencia.id, status: "ignorado" });
           continue;
         }
+        reservadoPorMim = true;
 
         // Regra unificada: telefones de advogados + envolvidos + criador + responsável do processo + destinatários da config
         const usuariosSet = new Set<string>();
@@ -207,27 +210,31 @@ serve(async (req) => {
 
         // Enviar via Z-API
         const zapiUrl = `https://api.z-api.io/instances/${ZAPI_INSTANCE_ID}/token/${ZAPI_TOKEN}/send-text`;
-        let enviados = 0;
 
         for (const tel of telefones) {
           const telFmt = formatarTelefone(tel);
           if (!telFmt) continue;
 
-          const resp = await fetch(zapiUrl, {
-            method: "POST",
-            headers: { 
-              "Content-Type": "application/json",
-              "Client-Token": ZAPI_CLIENT_TOKEN,
-            },
-            body: JSON.stringify({ phone: telFmt, message: mensagem }),
-          });
+          try {
+            const resp = await fetch(zapiUrl, {
+              method: "POST",
+              headers: { 
+                "Content-Type": "application/json",
+                "Client-Token": ZAPI_CLIENT_TOKEN,
+              },
+              body: JSON.stringify({ phone: telFmt, message: mensagem }),
+            });
 
-          const respJson = await resp.json().catch(() => ({}));
+            const respJson = await resp.json().catch(() => ({}));
 
-          if (resp.ok && !respJson?.error) {
-            enviados++;
-          } else {
-            console.log(`[processar-lembretes-audiencia] Falha Z-API tel=${telFmt}`, respJson);
+            if (resp.ok && !respJson?.error) {
+              enviados++;
+            } else {
+              console.log(`[processar-lembretes-audiencia] Falha Z-API tel=${telFmt}`, respJson);
+            }
+          } catch (erroEnvio) {
+            // Falha de rede neste telefone: conta como não enviado e segue para os demais.
+            console.log(`[processar-lembretes-audiencia] Falha de rede Z-API tel=${telFmt}`, erroEnvio);
           }
         }
 
@@ -245,6 +252,11 @@ serve(async (req) => {
 
       } catch (err: any) {
         console.error(`[processar-lembretes-audiencia] Erro lembrete_id=${lembreteId}`, err);
+        // Reservado e nada saiu: registra como encerrado sem envio, nunca como enviado.
+        if (reservadoPorMim && enviados === 0) {
+          await supabase.from("lembretes_audiencia").update({ enviado_em: null }).eq("id", lembreteId)
+            .then(() => undefined, () => undefined);
+        }
         results.push({
           lembrete_id: lembreteId,
           audiencia_id: lembrete.audiencia_id,
