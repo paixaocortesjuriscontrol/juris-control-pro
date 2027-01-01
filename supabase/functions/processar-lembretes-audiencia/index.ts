@@ -1,23 +1,9 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { ATRASO_MAXIMO_MIN, decidirLembrete } from "./regras.ts";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
-
-function formatarTelefone(telefone: string): string | null {
-  if (!telefone) return null;
-  let numeros = telefone.replace(/\D/g, "");
-  if (numeros.startsWith("0")) numeros = numeros.substring(1);
-  if (numeros.length === 10 || numeros.length === 11) numeros = "55" + numeros;
-  if (numeros.length < 12 || numeros.length > 13) {
-    console.log(`Telefone inválido após formatação: ${telefone} -> ${numeros}`);
-    return null;
-  }
-  return numeros;
-}
+import { corsHeaders } from "npm:@supabase/supabase-js@2.121.0/cors";
+import { carregarTelefonesPermitidos } from "./preferencias.ts";
+import { reservarLembrete, enviarTelefones } from "./envio.ts";
 
 function formatarDataHoraBR(dateIso: string) {
   const d = new Date(dateIso);
@@ -84,7 +70,7 @@ serve(async (req) => {
     const results: Array<{
       lembrete_id: string;
       audiencia_id: string;
-      status: "enviado" | "nao_devido" | "ignorado" | "sem_telefone" | "erro";
+      status: "enviado" | "nao_devido" | "ignorado" | "sem_telefone" | "sem_destinatarios" | "preferencia" | "erro";
       erro?: string;
     }> = [];
 
@@ -115,31 +101,22 @@ serve(async (req) => {
           continue;
         }
 
-        // Reserva o lembrete antes de enviar: duas execuções simultâneas nunca mandam a mesma mensagem.
-        const { data: reservado, error: reservaError } = await supabase.from("lembretes_audiencia")
-          .update({ enviado: true, enviado_em: now.toISOString() })
-          .eq("id", lembreteId).eq("enviado", false).select("id");
-        if (reservaError) throw reservaError;
-        if (!reservado?.length) {
-          results.push({ lembrete_id: lembreteId, audiencia_id: audiencia.id, status: "ignorado" });
-          continue;
-        }
-        reservadoPorMim = true;
-
         // Regra unificada: telefones de advogados + envolvidos + criador + responsável do processo + destinatários da config
         const usuariosSet = new Set<string>();
         if (audiencia.criado_por) usuariosSet.add(audiencia.criado_por);
 
-        const { data: advs } = await supabase
+        const { data: advs, error: advsError } = await supabase
           .from("audiencias_advogados")
           .select("advogado_id")
           .eq("audiencia_id", audiencia.id);
+        if (advsError) throw advsError;
         (advs ?? []).forEach((a: any) => a.advogado_id && usuariosSet.add(a.advogado_id));
 
-        const { data: envs } = await supabase
+        const { data: envs, error: envsError } = await supabase
           .from("audiencia_envolvidos")
           .select("usuario_id")
           .eq("audiencia_id", audiencia.id);
+        if (envsError) throw envsError;
         (envs ?? []).forEach((e: any) => e.usuario_id && usuariosSet.add(e.usuario_id));
 
         let coordenacaoId: string | null = audiencia.coordenacao_id ?? null;
@@ -154,34 +131,36 @@ serve(async (req) => {
         }
 
         if (coordenacaoId) {
-          const { data: cfgDet } = await supabase
+          const { data: cfgDet, error: cfgError } = await supabase
             .from("config_deteccao_coordenacao")
             .select("destinatarios_audiencias_ids")
             .eq("coordenacao_id", coordenacaoId)
             .maybeSingle();
+          if (cfgError) throw cfgError;
           ((cfgDet?.destinatarios_audiencias_ids || []) as string[]).forEach((uid) => uid && usuariosSet.add(uid));
         }
 
-        const telefones: string[] = [];
-        if (usuariosSet.size > 0) {
-          const { data: perfis } = await supabase
-            .from("profiles")
-            .select("telefone")
-            .in("id", [...usuariosSet]);
-          const vistos = new Set<string>();
-          (perfis ?? []).forEach((p: any) => {
-            if (p?.telefone && !vistos.has(p.telefone)) {
-              vistos.add(p.telefone);
-              telefones.push(p.telefone);
-            }
-          });
-        }
-
-        if (telefones.length === 0) {
-          await supabase.from("lembretes_audiencia").update({ enviado_em: null }).eq("id", lembreteId);
-          results.push({ lembrete_id: lembreteId, audiencia_id: audiencia.id, status: "sem_telefone" });
+        const { telefones, motivo } = await carregarTelefonesPermitidos(supabase, [...usuariosSet], coordenacaoId, new Date());
+        if (!telefones.length) {
+          const { error } = await supabase.from("lembretes_audiencia")
+            .update({ enviado: true, enviado_em: null, motivo_sem_envio: motivo })
+            .eq("id", lembreteId).eq("enviado", false);
+          if (error) throw error;
+          results.push({ lembrete_id: lembreteId, audiencia_id: audiencia.id, status: motivo as "preferencia" | "sem_telefone" | "sem_destinatarios" });
           continue;
         }
+
+        // Reconfere a hora após as leituras; só então reserva atomicamente antes do envio.
+        const instanteEnvio = new Date();
+        if (decidirLembrete(instanteEnvio.getTime(), audiencia.data_audiencia, lembrete.minutos_antes, audiencia.status) !== "enviar") {
+          results.push({ lembrete_id: lembreteId, audiencia_id: audiencia.id, status: "nao_devido" });
+          continue;
+        }
+        if (!await reservarLembrete(supabase, lembreteId, instanteEnvio)) {
+          results.push({ lembrete_id: lembreteId, audiencia_id: audiencia.id, status: "ignorado" });
+          continue;
+        }
+        reservadoPorMim = true;
 
         // Montar mensagem
         const { data: dataFormatada, hora: horaFormatada } = formatarDataHoraBR(audiencia.data_audiencia);
@@ -211,9 +190,8 @@ serve(async (req) => {
         // Enviar via Z-API
         const zapiUrl = `https://api.z-api.io/instances/${ZAPI_INSTANCE_ID}/token/${ZAPI_TOKEN}/send-text`;
 
-        for (const tel of telefones) {
-          const telFmt = formatarTelefone(tel);
-          if (!telFmt) continue;
+        enviados = await enviarTelefones(telefones, async (tel) => {
+          const telFmt = tel;
 
           try {
             const resp = await fetch(zapiUrl, {
@@ -228,7 +206,7 @@ serve(async (req) => {
             const respJson = await resp.json().catch(() => ({}));
 
             if (resp.ok && !respJson?.error) {
-              enviados++;
+              return true;
             } else {
               console.log(`[processar-lembretes-audiencia] Falha Z-API tel=${telFmt}`, respJson);
             }
@@ -236,11 +214,13 @@ serve(async (req) => {
             // Falha de rede neste telefone: conta como não enviado e segue para os demais.
             console.log(`[processar-lembretes-audiencia] Falha de rede Z-API tel=${telFmt}`, erroEnvio);
           }
-        }
+          return false;
+        });
 
         // Já reservado acima; se nenhuma mensagem saiu, fica registrado como encerrado sem envio.
         if (enviados === 0) {
-          await supabase.from("lembretes_audiencia").update({ enviado_em: null }).eq("id", lembreteId);
+          const { error } = await supabase.from("lembretes_audiencia").update({ enviado_em: null, motivo_sem_envio: "falha_envio" }).eq("id", lembreteId);
+          if (error) throw error;
         }
 
         results.push({ 
@@ -254,7 +234,7 @@ serve(async (req) => {
         console.error(`[processar-lembretes-audiencia] Erro lembrete_id=${lembreteId}`, err);
         // Reservado e nada saiu: registra como encerrado sem envio, nunca como enviado.
         if (reservadoPorMim && enviados === 0) {
-          await supabase.from("lembretes_audiencia").update({ enviado_em: null }).eq("id", lembreteId)
+          await supabase.from("lembretes_audiencia").update({ enviado_em: null, motivo_sem_envio: "falha_envio" }).eq("id", lembreteId)
             .then(() => undefined, () => undefined);
         }
         results.push({

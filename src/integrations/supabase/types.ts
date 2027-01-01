@@ -9059,6 +9059,7 @@ export type Database = {
           enviado_em: string | null
           id: string
           minutos_antes: number
+          motivo_sem_envio: string | null
         }
         ComputedFields: never
         Insert: {
@@ -9068,6 +9069,7 @@ export type Database = {
           enviado_em?: string | null
           id?: string
           minutos_antes?: number
+          motivo_sem_envio?: string | null
         }
         Update: {
           audiencia_id?: string
@@ -9076,6 +9078,7 @@ export type Database = {
           enviado_em?: string | null
           id?: string
           minutos_antes?: number
+          motivo_sem_envio?: string | null
         }
         Relationships: [
           {

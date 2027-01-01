@@ -1,5 +1,11 @@
 # Roadmap
 
+## Preferências nos lembretes de audiência
+- [x] Filtrar destinatários por WhatsApp, coordenação e janela de Brasília antes de enviar
+- [x] Distinguir bloqueio esperado de falha no Teste geral
+- [x] 24 testes da rotina e 9 dos lembretes personalizados passaram; função publicada sem envio manual
+- [x] Revisão independente: corrigidas janelas que atravessam meia-noite, com dois testes adicionais
+
 ## Plano de segurança (31/12/2026) — nada pode parar de funcionar
 - [x] Contas jm@mail.com e jaca@paladium.com (criadas pela tela aberta em 21/12) desativadas e sem perfil; registro em `/mnt/documents/.lovable/backup-seguranca-20261231/`
 - [x] Etapa 1: "Criar conta" retirada da tela de entrada; criação pela Administração via rotina que confere administrador; conta nova nasce sem perfil; só administrador ativa/desativa conta (trava testada no banco); rotina antiga `cadastrar-equipe` (senha fixa, sem conferência) removida; versão 10.5.102

@@ -7,10 +7,11 @@ export type ConfigNotif = Record<string, any>;
 export async function carregarConfigsUsuarios(supabase: any, usuarioIds: string[]) {
   const mapa = new Map<string, { padrao: ConfigNotif | null; porCoord: Map<string, ConfigNotif> }>();
   if (usuarioIds.length === 0) return mapa;
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("config_notificacoes_usuario")
     .select("*")
     .in("usuario_id", [...new Set(usuarioIds)]);
+  if (error) throw error;
   for (const c of (data ?? []) as ConfigNotif[]) {
     if (!mapa.has(c.usuario_id)) mapa.set(c.usuario_id, { padrao: null, porCoord: new Map() });
     const m = mapa.get(c.usuario_id);
