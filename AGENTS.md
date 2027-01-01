@@ -70,4 +70,4 @@
 - Activity lists show responsible/involved people via `usePessoasItens` + `PessoasDoItem` (one source).
 - Renamed activity → model of its current title: `modeloAtualDoRegistro` (read) + `modeloParaTituloEditado` (save); no match keeps the link.
 - Kurier×Teste comparison: DB routine `gerar_comparacao_kurier_teste` from the existing post-run cron; screen only reads; upserts keep manual review.
-- Open tables: RESTRICTIVE policy `somente_equipe_ativa` blocks inactive accounts; permissive policies untouched.
+- Open tables: RESTRICTIVE policy `somente_equipe_ativa` blocks inactive accounts; others untouched.
