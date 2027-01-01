@@ -15359,6 +15359,10 @@ export type Database = {
         }[]
       }
       djen_strip_destinatarios: { Args: { p_text: string }; Returns: string }
+      encerrar_lembretes_audiencia_vencidos: {
+        Args: { p_atraso_max_min?: number }
+        Returns: number
+      }
       encerrar_saneamento_carteira: { Args: { _id: string }; Returns: string }
       enfileirar_aviso_item: {
         Args: {
@@ -16276,6 +16280,24 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      lembretes_audiencia_devidos: {
+        Args: { p_atraso_max_min?: number; p_limite?: number }
+        Returns: {
+          audiencia_id: string
+          cliente: string
+          comarca: string
+          coordenacao_id: string
+          criado_por: string
+          data_audiencia: string
+          hora: string
+          hora_brasilia: string
+          id: string
+          minutos_antes: number
+          processo_numero: string
+          status: string
+          tipo_audiencia: string
+        }[]
       }
       limpar_auditoria_distribuicao_tst_antiga: {
         Args: Record<PropertyKey, never>

@@ -15,7 +15,8 @@
 - [x] Botão "Teste geral" na Administração (10.5.104): rotina `teste-geral-sistema` só leitura, regras em `src/lib/testeGeral.ts`; caminho com login de administrador ainda não exercitado
 - [ ] Usuário: roteiro de 5 minutos com login (abrir/anexar documento, anexo de tarefa, anexo Judit, criar usuário de teste, portal do cliente)
 - [ ] Conferir buscas de segunda 04/01/2027 (07:00 e 10:00): DJEN Servidor, Kurier, DEJT/Pautas, comparação, e-mails
-- [ ] Lembretes de audiência por WhatsApp: rotina lê só 50 pendentes sem ordem entre 5.889; último envio em 10/12/2026 — aguardando decisão do usuário
+- [x] Lembretes de audiência por WhatsApp (31/12 21:00 BRT): rotina lê só o que está na hora, trava de 30 min de atraso, reserva antes de enviar; 2.970 encerrados sem envio (enviado_em nulo), 2.919 válidos intactos, 0 mensagens enviadas
+- [ ] Conferir o primeiro envio real de lembrete em 14/01/2027 às 14:00 BRT (mostra se o WhatsApp/Z-API está conectado)
 - [ ] 3 testes antigos em `tests/` falham (AudienciaFormSimplificado salvar/ler ×2, workflowProcessoNumero) — sem relação com segurança
 - Fora desta rodada por decisão do usuário: verificação em duas etapas, CAPTCHA, senha maior, passkeys
 

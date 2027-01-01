@@ -115,7 +115,7 @@ export function avaliarTesteGeral(f: FatosTesteGeral, agora: number = Date.now()
 
     const partes: string[] = [];
     if (b.avisos_parados > 0) partes.push(`${b.avisos_parados} aviso(s) na fila há mais de 1 hora`);
-    if (b.lembretes_parados > 0) partes.push(`${b.lembretes_parados} lembrete(s) de audiência atrasado(s) há mais de 1 hora`);
+    if (b.lembretes_parados > 0) partes.push(`${b.lembretes_parados} lembrete(s) de audiência sem envio nas últimas 24 horas`);
     lista.push({
       chave: "avisos", titulo: "Avisos",
       situacao: partes.length ? "falhou" : "ok",

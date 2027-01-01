@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { ATRASO_MAXIMO_MIN, decidirLembrete } from "./regras.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -63,23 +64,22 @@ serve(async (req) => {
     const now = new Date();
     console.log(`[processar-lembretes-audiencia] Início ${now.toISOString()}`);
 
-    // Buscar lembretes pendentes com audiências
-    const { data: lembretes, error: lembretesError } = await supabase
-      .from("lembretes_audiencia")
-      .select(`
-        id, audiencia_id, minutos_antes, enviado,
-        audiencia:audiencias_detectadas!inner(
-          id, processo_numero, data_audiencia, hora_brasilia, hora,
-          tipo_audiencia, cliente, advogado, comarca, status, criado_por, coordenacao_id, lembrete_dias
-        )
-      `)
-      .eq("enviado", false)
-      .limit(50);
+    // 1) Encerra sem enviar o que não deve mais sair (audiência passada, encerrada ou lembrete atrasado).
+    const { data: encerrados, error: encerrarError } = await supabase
+      .rpc("encerrar_lembretes_audiencia_vencidos", { p_atraso_max_min: ATRASO_MAXIMO_MIN });
+    if (encerrarError) throw encerrarError;
 
+    // 2) Lê só os lembretes que estão na hora, do mais antigo para o mais novo.
+    const { data: lembretes, error: lembretesError } = await supabase
+      .rpc("lembretes_audiencia_devidos", { p_limite: 50, p_atraso_max_min: ATRASO_MAXIMO_MIN });
     if (lembretesError) throw lembretesError;
 
-    const lista = (lembretes ?? []) as unknown as Array<any>;
-    console.log(`[processar-lembretes-audiencia] Lembretes pendentes: ${lista.length}`);
+    // deno-lint-ignore no-explicit-any
+    const lista = ((lembretes ?? []) as Array<any>).map((l) => ({
+      id: l.id, audiencia_id: l.audiencia_id, minutos_antes: l.minutos_antes,
+      audiencia: { ...l, id: l.audiencia_id },
+    }));
+    console.log(`[processar-lembretes-audiencia] Na hora de envio: ${lista.length} | encerrados sem envio: ${encerrados ?? 0}`);
 
     const results: Array<{
       lembrete_id: string;
@@ -93,7 +93,6 @@ serve(async (req) => {
       const audienciaRaw = lembrete?.audiencia;
       const audiencia = Array.isArray(audienciaRaw) ? audienciaRaw[0] : audienciaRaw;
       const lembreteId: string = lembrete?.id;
-      if (audiencia?.lembrete_dias != null) continue;
 
       if (!lembreteId || !audiencia) {
         results.push({ lembrete_id: lembreteId || "(sem-id)", audiencia_id: lembrete?.audiencia_id, status: "erro", erro: "Dados inválidos" });
@@ -101,34 +100,25 @@ serve(async (req) => {
       }
 
       try {
-        // Verificar se audiência ainda está pendente
-        if (audiencia.status !== "pendente" && audiencia.status !== "confirmado") {
-          await supabase
-            .from("lembretes_audiencia")
-            .update({ enviado: true, enviado_em: now.toISOString() })
-            .eq("id", lembreteId);
-          
+        const decisao = decidirLembrete(now.getTime(), audiencia.data_audiencia, lembrete.minutos_antes, audiencia.status);
+        if (decisao === "aguardar") {
+          results.push({ lembrete_id: lembreteId, audiencia_id: audiencia.id, status: "nao_devido" });
+          continue;
+        }
+        if (decisao === "encerrar") {
+          // Encerrado sem envio: enviado_em fica vazio para não se confundir com o que saiu.
+          await supabase.from("lembretes_audiencia").update({ enviado: true, enviado_em: null })
+            .eq("id", lembreteId).eq("enviado", false);
           results.push({ lembrete_id: lembreteId, audiencia_id: audiencia.id, status: "ignorado" });
           continue;
         }
 
-        // Calcular horário de disparo
-        const dataAudiencia = new Date(audiencia.data_audiencia);
-        const dueAt = new Date(dataAudiencia.getTime() - lembrete.minutos_antes * 60_000);
-
-        // Se ainda não chegou no horário de disparo
-        if (now.getTime() < dueAt.getTime()) {
-          results.push({ lembrete_id: lembreteId, audiencia_id: audiencia.id, status: "nao_devido" });
-          continue;
-        }
-
-        // Evitar envio para audiências muito no passado (mais de 1 hora depois)
-        if (now.getTime() > dataAudiencia.getTime() + 60 * 60_000) {
-          await supabase
-            .from("lembretes_audiencia")
-            .update({ enviado: true, enviado_em: now.toISOString() })
-            .eq("id", lembreteId);
-          
+        // Reserva o lembrete antes de enviar: duas execuções simultâneas nunca mandam a mesma mensagem.
+        const { data: reservado, error: reservaError } = await supabase.from("lembretes_audiencia")
+          .update({ enviado: true, enviado_em: now.toISOString() })
+          .eq("id", lembreteId).eq("enviado", false).select("id");
+        if (reservaError) throw reservaError;
+        if (!reservado?.length) {
           results.push({ lembrete_id: lembreteId, audiencia_id: audiencia.id, status: "ignorado" });
           continue;
         }
@@ -185,6 +175,7 @@ serve(async (req) => {
         }
 
         if (telefones.length === 0) {
+          await supabase.from("lembretes_audiencia").update({ enviado_em: null }).eq("id", lembreteId);
           results.push({ lembrete_id: lembreteId, audiencia_id: audiencia.id, status: "sem_telefone" });
           continue;
         }
@@ -240,11 +231,10 @@ serve(async (req) => {
           }
         }
 
-        // Marcar como enviado
-        await supabase
-          .from("lembretes_audiencia")
-          .update({ enviado: true, enviado_em: now.toISOString() })
-          .eq("id", lembreteId);
+        // Já reservado acima; se nenhuma mensagem saiu, fica registrado como encerrado sem envio.
+        if (enviados === 0) {
+          await supabase.from("lembretes_audiencia").update({ enviado_em: null }).eq("id", lembreteId);
+        }
 
         results.push({ 
           lembrete_id: lembreteId, 
@@ -271,6 +261,7 @@ serve(async (req) => {
       JSON.stringify({
         ok: true,
         checked: lista.length,
+        encerrados_sem_envio: encerrados ?? 0,
         results,
         elapsedMs,
       }),
