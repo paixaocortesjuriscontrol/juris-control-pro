@@ -29,7 +29,7 @@
 - DJEN Servidor schedule slots carry a mode in configuracoes_monitoramento_servidor.metadata.modos_horarios (normal|repescagem); repescagem re-runs the last prior day with a normal scheduled run, once per day, because DJEN sometimes indexes publications after the day's last run.
 - The "assistente_juridico_geral" role reads all coordinations via dedicated SELECT policies, while edits to tasks, events and hearings are enforced by a DB trigger allowing only items where the user is responsible/involved; the UI uses `podeVerTodasCoordenacoes` only for viewing scope, so security never depends on the screen.
 
-- Painel cards count open items from the fully loaded agenda; while loading (no extra client filters) they show the partial count with "…"; never call `get_painel_totais`.
+- Painel cards count open items from the loaded agenda (partial count with "…" while loading); never call `get_painel_totais`.
 - Painel Escritório loads the month by coordination scope (`escopoEscritorio`; people filter only for Protocolados/Baixados with people chosen); reads go through `resolverModoBuscaAgenda` → `get_agenda_pessoal`/`get_agenda_escritorio` (STABLE, INVOKER) one source at a time, so the browser never sends item ID lists.
 - Agenda task/hearing reads never put linked IDs in `or(...)` or long `in(...)` (URL limit caused endless retries); ready-made searches cover Pessoal/Escritório, other filter combos keep browser queries loading linked items in ID batches merged on page 0.
 - The CAPTURA tag on processes is maintained by the `trg_sync_etiqueta_captura` trigger on `processos.acompanhamento_especial` (one tag per coordination, created on demand); the UI must not add or remove it, so every screen that shows tags stays consistent.
@@ -70,4 +70,4 @@
 - Activity lists show responsible/involved people via `usePessoasItens` + `PessoasDoItem` (one source).
 - Renamed activity → model of its current title: `modeloAtualDoRegistro` (read) + `modeloParaTituloEditado` (save); no match keeps the link.
 - Kurier×Teste comparison: DB routine `gerar_comparacao_kurier_teste` from the existing post-run cron; screen only reads; upserts keep manual review.
-- Open tables carry RESTRICTIVE policy `somente_equipe_ativa` (`usuario_interno_ativo()`): inactive accounts lose access, permissive policies stay untouched.
+- Open tables: RESTRICTIVE policy `somente_equipe_ativa` blocks inactive accounts; permissive policies untouched.
